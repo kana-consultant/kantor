@@ -210,9 +210,17 @@ var baselinePermissionVersions = map[int][]string{
 		"operational:legal_document:manage",
 		"operational:legal_document:send",
 	},
+	// v4: Kasbon. Staff and Viewer get view (Staff also create) for their own
+	// kasbon; view_all and manage stay Admin only.
+	4: {
+		"hris:debt:view",
+		"hris:debt:create",
+		"hris:debt:view_all",
+		"hris:debt:manage",
+	},
 }
 
-const currentBaselineVersion = 3
+const currentBaselineVersion = 4
 
 func ensureBaselinePermissions(ctx context.Context, tx pgx.Tx, roleIDs map[string]string) error {
 	// The applied version is the highest of the legacy marker

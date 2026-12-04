@@ -78,6 +78,8 @@ type App struct {
 	auditRepository *auditrepo.Repository
 	// legalHandler serves /operational/legal-documents and legal-parties.
 	legalHandler *legalhandler.Handler
+	// debtsHandler serves /hris/debts (Kasbon).
+	debtsHandler *hrishandler.DebtsHandler
 }
 
 func New(ctx context.Context, cfg config.Config) (*App, error) {
@@ -235,7 +237,9 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	adsMetricsService := marketingservice.NewAdsMetricsService(adsMetricsRepository)
 	leadsService := marketingservice.NewLeadsService(leadsRepository, authRepository, notificationsService)
 	marketingOverviewService := marketingservice.NewOverviewService(marketingOverviewRepository)
-	filesService := filesservice.New(cfg.UploadsDir, reimbursementsRepository, campaignsRepository, employeesRepository)
+	debtsRepository := hrisrepo.NewDebtsRepository(pool)
+	debtsService := hrisservice.NewDebtsService(debtsRepository, employeesRepository)
+	filesService := filesservice.New(cfg.UploadsDir, reimbursementsRepository, campaignsRepository, employeesRepository, debtsRepository)
 
 	// WhatsApp Broadcast (per-tenant: client loaded from DB config on demand)
 	waRepository := warepo.New(pool)
@@ -304,6 +308,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		accessTokenBlacklist: accessTokenBlacklist,
 		auditRepository:      auditRepository,
 		legalHandler:         legalhandler.NewHandler(legalService),
+		debtsHandler:         hrishandler.NewDebtsHandler(debtsService, cfg.UploadsDir),
 	}
 	router, err := application.buildRouter(
 		auditService,
@@ -613,6 +618,9 @@ func (a *App) buildRouter(
 					module.With(platformmiddleware.RequirePermission("hris:bonus:approve")).Patch("/bonuses/{bonusID}/reject", compensationHandler.RejectBonus)
 					module.Route("/finance", financeHandler.RegisterRoutes)
 					module.Route("/reimbursements", reimbursementsHandler.RegisterRoutes)
+					if a.debtsHandler != nil {
+						module.Route("/debts", a.debtsHandler.RegisterRoutes)
+					}
 					module.Route("/subscriptions", subscriptionsHandler.RegisterRoutes)
 				})
 

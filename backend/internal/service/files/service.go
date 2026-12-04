@@ -32,6 +32,11 @@ type filesCampaignsRepository interface {
 	FindAttachmentPath(ctx context.Context, campaignID string, filename string) (string, error)
 }
 
+type filesDebtsRepository interface {
+	FindAttachmentPath(ctx context.Context, debtID string, filename string) (string, error)
+	Get(ctx context.Context, id string) (model.Debt, error)
+}
+
 type filesEmployeesRepository interface {
 	FindAvatarPath(ctx context.Context, employeeID string, filename string) (string, error)
 	GetEmployeeByID(ctx context.Context, employeeID string) (model.Employee, error)
@@ -42,6 +47,7 @@ type Service struct {
 	reimbursementsRepo filesReimbursementsRepository
 	campaignsRepo      filesCampaignsRepository
 	employeesRepo      filesEmployeesRepository
+	debtsRepo          filesDebtsRepository
 }
 
 func New(
@@ -49,12 +55,14 @@ func New(
 	reimbursementsRepo filesReimbursementsRepository,
 	campaignsRepo filesCampaignsRepository,
 	employeesRepo filesEmployeesRepository,
+	debtsRepo filesDebtsRepository,
 ) *Service {
 	return &Service{
 		uploadsDir:         uploadsDir,
 		reimbursementsRepo: reimbursementsRepo,
 		campaignsRepo:      campaignsRepo,
 		employeesRepo:      employeesRepo,
+		debtsRepo:          debtsRepo,
 	}
 }
 
@@ -102,6 +110,26 @@ func (s *Service) Resolve(ctx context.Context, fileType string, resourceID strin
 			return ResolvedFile{}, err
 		}
 		ownerUserID = employee.UserID
+	case "debts":
+		// Kasbon proofs: HR with view_all, or the employee whose kasbon it is.
+		permission = "hris:debt:view_all"
+		relativePath, err = s.debtsRepo.FindAttachmentPath(ctx, resourceID, filename)
+		if err != nil {
+			if errors.Is(err, hrisrepo.ErrDebtNotFound) || errors.Is(err, hrisrepo.ErrDebtAttachmentNotFound) {
+				return ResolvedFile{}, ErrFileNotFound
+			}
+			return ResolvedFile{}, err
+		}
+		debt, err := s.debtsRepo.Get(ctx, resourceID)
+		if err != nil {
+			if errors.Is(err, hrisrepo.ErrDebtNotFound) {
+				return ResolvedFile{}, ErrFileNotFound
+			}
+			return ResolvedFile{}, err
+		}
+		if debt.Kind == model.DebtKindEmployee {
+			ownerUserID = debt.EmployeeUserID
+		}
 	case "profiles":
 		permission = ""
 		relativePath = filepath.Join("profiles", resourceID, filename)

@@ -16,9 +16,9 @@ var (
 	ErrEmployeeNotFound        = errors.New("employee not found")
 	ErrEmployeeEmailExists     = errors.New("employee email already exists")
 	ErrEmployeeUserLinkedTwice = errors.New("user account is already linked to another employee")
-	// ErrEmployeeHasDocuments: payslips (and contracts) reference the
-	// employee with ON DELETE RESTRICT; they are legal records.
-	ErrEmployeeHasDocuments = errors.New("karyawan memiliki slip gaji atau kontrak kerja yang harus disimpan; ubah status karyawan menjadi resigned/terminated alih-alih menghapus")
+	// ErrEmployeeHasDocuments: payslips, contracts and kasbon reference the
+	// employee with ON DELETE RESTRICT; they are legal and financial records.
+	ErrEmployeeHasDocuments = errors.New("karyawan memiliki slip gaji, kontrak kerja, atau kasbon yang harus disimpan; ubah status karyawan menjadi resigned/terminated alih-alih menghapus")
 	// ErrEmployeeLinkedEmailLocked: a linked employee's e-mail is the
 	// user's login e-mail, where payslips and contracts are sent; only the
 	// user changes it (with their password).

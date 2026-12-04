@@ -8,6 +8,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   Megaphone,
+  HandCoins,
   Receipt,
   UserPlus,
   Users,
@@ -94,6 +95,10 @@ const breadcrumbRules: Array<{
   {
     match: (pathname) => pathname.startsWith("/hris/reimbursements"),
     meta: { module: moduleThemes.hr, title: "Reimbursements", icon: Receipt },
+  },
+  {
+    match: (pathname) => pathname.startsWith("/hris/kasbon"),
+    meta: { module: moduleThemes.hr, title: "Kasbon", icon: HandCoins },
   },
   {
     match: (pathname) => pathname.startsWith("/hris/payslips"),

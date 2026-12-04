@@ -21,9 +21,9 @@ var (
 	ErrEmployeeEmailExists     = errors.New("employee email already exists")
 	ErrEmployeeUserAlreadyUsed = errors.New("user account is already linked to another employee")
 	ErrEmployeeAvatarNotFound  = errors.New("employee avatar not found")
-	// ErrEmployeeHasDocuments: a payslip or an employment contract (both ON
-	// DELETE RESTRICT) still references the employee.
-	ErrEmployeeHasDocuments = errors.New("employee has payslips or contracts")
+	// ErrEmployeeHasDocuments: a payslip, an employment contract or a kasbon
+	// (all ON DELETE RESTRICT) still references the employee.
+	ErrEmployeeHasDocuments = errors.New("employee has payslips, contracts or kasbon")
 )
 
 type EmployeesRepository struct {

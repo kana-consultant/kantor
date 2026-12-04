@@ -87,6 +87,53 @@ var endpointAnnotations = map[string]EndpointMeta{
 		Query:       []QueryParam{qi("month", "Month 1-12."), qi("year", "Year.")},
 	},
 
+	// ---- HRIS: Kasbon ----
+	// kind employee = an employee owes the company (submitted -> approved ->
+	// active once paid out -> paid_off); kind external = the company owes an
+	// outside party (starts active). Without hris:debt:view_all a caller only
+	// sees and files their own kasbon. Proof files are uploaded on the web.
+	"GET /api/v1/hris/debts": {
+		Description: "List kasbon: employee loans and the company's debts to outside parties, with principal_amount, paid_amount, outstanding_amount, installment_count and status. Callers without view_all only get their own kasbon",
+		Paginated:   true, PerPageDefault: 20, PerPageMax: 100,
+		Query: []QueryParam{
+			qe("kind", "employee (an employee owes the company) or external (the company owes an outside party).", "employee", "external"),
+			qe("status", "Status filter.", "submitted", "approved", "rejected", "cancelled", "active", "paid_off"),
+			qs("employee_id", "Only this employee's kasbon (uuid)."),
+			qs("search", "Search the title, employee name or lender name."),
+		},
+	},
+	"GET /api/v1/hris/debts/summary": {
+		Description: "Kasbon totals: outstanding amount and count of active employee loans, pending requests, approved but not paid out, and the company's outstanding debt to outside parties (self=true: only the caller's own kasbon)",
+	},
+	"GET /api/v1/hris/debts/{debtID}": {
+		Description: "One kasbon with its installments (date, amount, method, notes) and actions (what the caller may do now)",
+	},
+	"POST /api/v1/hris/debts": {
+		Description: "File a kasbon request (kind employee: starts submitted and waits for HR approval) or, with hris:debt:manage, record a debt the company owes an outside party (kind external: starts active)",
+		Body:        "{kind: \"employee\" | \"external\", employee_id?: uuid (employee kind, HR only; omit to file for yourself), counterparty_name?: string (external: who lent the money), counterparty_contact?: string, title: string (purpose), principal_amount: integer rupiah, planned_installments?: 1-120, due_date?: \"YYYY-MM-DD\", received_on?: \"YYYY-MM-DD\" (external: when the company got the money), notes?: string}",
+	},
+	"PUT /api/v1/hris/debts/{debtID}": {
+		Description: "Edit a kasbon request before it is reviewed, or an external debt before its first installment",
+		Body:        "{title, principal_amount, planned_installments?, due_date?, notes?, counterparty_name?, counterparty_contact?, received_on? (the last three for external debts)}",
+	},
+	"POST /api/v1/hris/debts/{debtID}/cancel": {
+		Description: "Withdraw a kasbon request that is not reviewed yet (HR can also cancel an approved one that was not paid out)",
+		Body:        "{} (no fields)",
+		Destructive: true,
+	},
+	"PATCH /api/v1/hris/debts/{debtID}/review": {
+		Description: "Approve or reject a submitted kasbon request (HR)",
+		Body:        "{decision: \"approved\" | \"rejected\", notes?: string}",
+	},
+	"POST /api/v1/hris/debts/{debtID}/disburse": {
+		Description: "Record that an approved kasbon was paid out to the employee; it becomes active and installments can be recorded (HR). Upload the transfer receipt on the web",
+		Body:        "{disbursed_on: \"YYYY-MM-DD\" (not in the future), notes?: string}",
+	},
+	"POST /api/v1/hris/debts/{debtID}/installments": {
+		Description: "Record one repayment of an active kasbon or external debt (HR). The amount may not exceed outstanding_amount; the debt becomes paid_off when nothing is left",
+		Body:        "{paid_on: \"YYYY-MM-DD\" (not in the future, not before disbursed_on), amount: integer rupiah, method: \"transfer\" | \"payroll\" (salary deduction, recorded by hand) | \"cash\" | \"other\", notes?: string}",
+	},
+
 	// ---- HRIS documents: payslips ----
 	// Every payslip tool needs the matching hris:payslip:* permission AND
 	// hris:salary:view. The rendered PDF/DOCX are not tools. Through MCP a

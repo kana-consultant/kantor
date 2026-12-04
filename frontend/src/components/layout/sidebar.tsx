@@ -12,6 +12,7 @@ import {
   Users,
   Building2,
   Wallet,
+  HandCoins,
   Receipt,
   CreditCard,
   BarChart3,
@@ -128,6 +129,12 @@ const sections: NavSection[] = [
         label: "Reimbursements",
         icon: Receipt,
         permission: permissions.hrisReimbursementView,
+      },
+      {
+        to: "/hris/kasbon",
+        label: "Kasbon",
+        icon: HandCoins,
+        permission: permissions.hrisDebtView,
       },
       {
         to: "/hris/subscriptions",
