@@ -24,6 +24,7 @@ const debtColumns = `
 	d.id::text, d.kind, d.employee_id::text, COALESCE(e.full_name, ''), e.user_id::text,
 	d.counterparty_name, d.counterparty_contact, d.title, d.principal_amount,
 	COALESCE(i.paid, 0), COALESCE(i.cnt, 0), to_char(i.last_paid_on, 'YYYY-MM-DD'),
+	COALESCE(i.pending, 0), COALESCE(i.pending_cnt, 0),
 	d.planned_installments, to_char(d.due_date, 'YYYY-MM-DD'), d.notes, d.status,
 	d.requested_by::text, COALESCE(rq.full_name, ''), d.reviewed_by::text, COALESCE(rv.full_name, ''),
 	d.reviewed_at, d.review_notes, to_char(d.disbursed_on, 'YYYY-MM-DD'), d.disbursement_notes,
@@ -34,7 +35,12 @@ const debtJoins = `
 	LEFT JOIN users rq ON rq.id = d.requested_by
 	LEFT JOIN users rv ON rv.id = d.reviewed_by
 	LEFT JOIN LATERAL (
-		SELECT SUM(amount)::bigint AS paid, COUNT(*)::int AS cnt, MAX(paid_on) AS last_paid_on
+		SELECT
+			SUM(amount) FILTER (WHERE status = 'confirmed')::bigint AS paid,
+			COUNT(*) FILTER (WHERE status = 'confirmed')::int AS cnt,
+			MAX(paid_on) FILTER (WHERE status = 'confirmed') AS last_paid_on,
+			SUM(amount) FILTER (WHERE status = 'pending')::bigint AS pending,
+			COUNT(*) FILTER (WHERE status = 'pending')::int AS pending_cnt
 		FROM debt_installments WHERE debt_id = d.id
 	) i ON TRUE`
 
@@ -44,6 +50,7 @@ func scanDebt(row pgx.Row, item *model.Debt) error {
 		&item.ID, &item.Kind, &item.EmployeeID, &item.EmployeeName, &item.EmployeeUserID,
 		&item.CounterpartyName, &item.CounterpartyContact, &item.Title, &item.PrincipalAmount,
 		&item.PaidAmount, &item.InstallmentCount, &item.LastPaidOn,
+		&item.PendingAmount, &item.PendingCount,
 		&item.PlannedInstallments, &item.DueDate, &item.Notes, &item.Status,
 		&item.RequestedBy, &item.RequestedByName, &item.ReviewedBy, &item.ReviewedByName,
 		&item.ReviewedAt, &item.ReviewNotes, &item.DisbursedOn, &item.DisbursementNotes,
@@ -281,13 +288,22 @@ func (r *DebtsRepository) AddAttachments(ctx context.Context, id string, paths [
 
 const installmentColumns = `
 	i.id::text, i.debt_id::text, to_char(i.paid_on, 'YYYY-MM-DD'), i.amount, i.method, i.notes,
-	i.attachments, i.recorded_by::text, COALESCE(u.full_name, ''), i.created_at`
+	i.attachments, i.status, i.recorded_by::text, COALESCE(u.full_name, ''),
+	i.submitted_by::text, COALESCE(us.full_name, ''), i.reviewed_by::text, COALESCE(ur.full_name, ''),
+	i.reviewed_at, i.review_notes, i.created_at`
+
+const installmentJoins = `
+	LEFT JOIN users u ON u.id = i.recorded_by
+	LEFT JOIN users us ON us.id = i.submitted_by
+	LEFT JOIN users ur ON ur.id = i.reviewed_by`
 
 func scanInstallment(row pgx.Row, item *model.DebtInstallment) error {
 	var attachments []byte
 	if err := row.Scan(
 		&item.ID, &item.DebtID, &item.PaidOn, &item.Amount, &item.Method, &item.Notes,
-		&attachments, &item.RecordedBy, &item.RecordedByName, &item.CreatedAt,
+		&attachments, &item.Status, &item.RecordedBy, &item.RecordedByName,
+		&item.SubmittedBy, &item.SubmittedByName, &item.ReviewedBy, &item.ReviewedByName,
+		&item.ReviewedAt, &item.ReviewNotes, &item.CreatedAt,
 	); err != nil {
 		return err
 	}
@@ -300,7 +316,7 @@ func (r *DebtsRepository) ListInstallments(ctx context.Context, debtID string) (
 
 	rows, err := repository.DB(ctx, r.db).Query(ctx, `
 		SELECT `+installmentColumns+`
-		FROM debt_installments i LEFT JOIN users u ON u.id = i.recorded_by
+		FROM debt_installments i `+installmentJoins+`
 		WHERE i.debt_id = $1::uuid
 		ORDER BY i.paid_on ASC, i.created_at ASC
 	`, debtID)
@@ -327,7 +343,7 @@ func (r *DebtsRepository) GetInstallment(ctx context.Context, debtID string, ins
 	var item model.DebtInstallment
 	err := scanInstallment(repository.DB(ctx, r.db).QueryRow(ctx, `
 		SELECT `+installmentColumns+`
-		FROM debt_installments i LEFT JOIN users u ON u.id = i.recorded_by
+		FROM debt_installments i `+installmentJoins+`
 		WHERE i.debt_id = $1::uuid AND i.id = $2::uuid
 	`, debtID, installmentID), &item)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -336,12 +352,16 @@ func (r *DebtsRepository) GetInstallment(ctx context.Context, debtID string, ins
 	return item, err
 }
 
+// InstallmentParams: HR records a confirmed installment (RecordedBy); an
+// employee submits a pending one (SubmittedBy).
 type InstallmentParams struct {
-	PaidOn     string
-	Amount     int64
-	Method     string
-	Notes      string
-	RecordedBy string
+	PaidOn      string
+	Amount      int64
+	Method      string
+	Notes       string
+	Status      string
+	RecordedBy  string
+	SubmittedBy string
 }
 
 func (r *DebtsRepository) CreateInstallment(ctx context.Context, debtID string, params InstallmentParams) (string, error) {
@@ -350,11 +370,24 @@ func (r *DebtsRepository) CreateInstallment(ctx context.Context, debtID string, 
 
 	var id string
 	err := repository.DB(ctx, r.db).QueryRow(ctx, `
-		INSERT INTO debt_installments (debt_id, paid_on, amount, method, notes, recorded_by)
-		VALUES ($1::uuid, $2::date, $3, $4, $5, NULLIF($6, '')::uuid)
+		INSERT INTO debt_installments (debt_id, paid_on, amount, method, notes, status, recorded_by, submitted_by)
+		VALUES ($1::uuid, $2::date, $3, $4, $5, $6, NULLIF($7, '')::uuid, NULLIF($8, '')::uuid)
 		RETURNING id::text
-	`, debtID, params.PaidOn, params.Amount, params.Method, params.Notes, params.RecordedBy).Scan(&id)
+	`, debtID, params.PaidOn, params.Amount, params.Method, params.Notes, params.Status, params.RecordedBy, params.SubmittedBy).Scan(&id)
 	return id, err
+}
+
+// ReviewInstallment confirms or rejects a pending repayment proof.
+func (r *DebtsRepository) ReviewInstallment(ctx context.Context, debtID string, installmentID string, status string, actorID string, notes string) error {
+	ctx, cancel := repository.QueryContext(ctx)
+	defer cancel()
+
+	tag, err := repository.DB(ctx, r.db).Exec(ctx, `
+		UPDATE debt_installments
+		SET status = $3, reviewed_by = NULLIF($4, '')::uuid, reviewed_at = NOW(), review_notes = $5
+		WHERE debt_id = $1::uuid AND id = $2::uuid AND status = 'pending'
+	`, debtID, installmentID, status, actorID, notes)
+	return expectOne(tag.RowsAffected(), err, ErrDebtInstallmentNotFound)
 }
 
 func (r *DebtsRepository) DeleteInstallment(ctx context.Context, debtID string, installmentID string) error {
@@ -396,14 +429,19 @@ func (r *DebtsRepository) Summary(ctx context.Context, ownerUserID string) (mode
 			COUNT(*) FILTER (WHERE d.kind = 'employee' AND d.status = 'submitted')::int,
 			COUNT(*) FILTER (WHERE d.kind = 'employee' AND d.status = 'approved')::int,
 			COALESCE(SUM(d.principal_amount - COALESCE(i.paid, 0)) FILTER (WHERE d.kind = 'external' AND d.status = 'active'), 0)::bigint,
-			COUNT(*) FILTER (WHERE d.kind = 'external' AND d.status = 'active')::int
+			COUNT(*) FILTER (WHERE d.kind = 'external' AND d.status = 'active')::int,
+			COALESCE(SUM(i.pending_cnt), 0)::int
 		FROM debts d
 		LEFT JOIN employees e ON e.id = d.employee_id
-		LEFT JOIN LATERAL (SELECT SUM(amount)::bigint AS paid FROM debt_installments WHERE debt_id = d.id) i ON TRUE
+		LEFT JOIN LATERAL (
+			SELECT SUM(amount) FILTER (WHERE status = 'confirmed')::bigint AS paid,
+				COUNT(*) FILTER (WHERE status = 'pending') AS pending_cnt
+			FROM debt_installments WHERE debt_id = d.id
+		) i ON TRUE
 		WHERE ($1 = '' OR (d.kind = 'employee' AND e.user_id = NULLIF($1, '')::uuid))
 	`, ownerUserID).Scan(
 		&summary.EmployeeOutstanding, &summary.EmployeeActive, &summary.PendingRequests, &summary.ApprovedUnpaid,
-		&summary.ExternalOutstanding, &summary.ExternalActive,
+		&summary.ExternalOutstanding, &summary.ExternalActive, &summary.PendingRepayments,
 	)
 	return summary, err
 }

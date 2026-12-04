@@ -46,6 +46,13 @@ type CreateDebtInstallmentRequest struct {
 	Notes  string `json:"notes" validate:"max=2000"`
 }
 
+// ReviewDebtInstallmentRequest confirms or rejects an employee's repayment
+// proof; a rejection needs notes so the employee knows why.
+type ReviewDebtInstallmentRequest struct {
+	Decision string `json:"decision" validate:"required,oneof=confirmed rejected"`
+	Notes    string `json:"notes" validate:"max=2000"`
+}
+
 type ListDebtsQuery struct {
 	Page       int    `validate:"omitempty,min=1"`
 	PerPage    int    `validate:"omitempty,min=1,max=100"`
@@ -58,8 +65,21 @@ type ListDebtsQuery struct {
 // DebtDetail is a debt with its installments and what the caller may do.
 type DebtDetail struct {
 	model.Debt
-	Installments []model.DebtInstallment `json:"installments"`
-	Actions      DebtActions             `json:"actions"`
+	Installments []DebtInstallmentView `json:"installments"`
+	Actions      DebtActions           `json:"actions"`
+}
+
+// DebtInstallmentView is an installment with what the caller may do with it.
+type DebtInstallmentView struct {
+	model.DebtInstallment
+	Actions DebtInstallmentActions `json:"actions"`
+}
+
+type DebtInstallmentActions struct {
+	Review         bool `json:"review"`
+	Withdraw       bool `json:"withdraw"`
+	AddAttachments bool `json:"add_attachments"`
+	Delete         bool `json:"delete"`
 }
 
 // DebtActions tells the UI which buttons to show; the API checks the same
@@ -73,4 +93,5 @@ type DebtActions struct {
 	AddAttachments    bool `json:"add_attachments"`
 	RecordInstallment bool `json:"record_installment"`
 	ManageInstallment bool `json:"manage_installments"`
+	SubmitRepayment   bool `json:"submit_repayment"`
 }

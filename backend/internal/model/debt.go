@@ -18,12 +18,21 @@ const (
 	DebtStatusPaidOff   = "paid_off"
 )
 
+// Installment statuses: an employee's own repayment proof waits (pending)
+// until HR confirms it; only confirmed installments count.
+const (
+	DebtInstallmentPending   = "pending"
+	DebtInstallmentConfirmed = "confirmed"
+	DebtInstallmentRejected  = "rejected"
+)
+
 // Installment methods: payroll is a deduction from the employee's salary,
 // recorded by hand (the payslip is not changed).
 var DebtInstallmentMethods = []string{"transfer", "payroll", "cash", "other"}
 
 // Debt is one loan. Dates are YYYY-MM-DD. PaidAmount, OutstandingAmount and
-// InstallmentCount are computed from the recorded installments.
+// InstallmentCount count confirmed installments only; PendingAmount and
+// PendingInstallmentCount are repayment proofs waiting for HR.
 type Debt struct {
 	ID                  string     `json:"id"`
 	Kind                string     `json:"kind"`
@@ -38,6 +47,8 @@ type Debt struct {
 	OutstandingAmount   int64      `json:"outstanding_amount"`
 	PlannedInstallments *int       `json:"planned_installments"`
 	InstallmentCount    int        `json:"installment_count"`
+	PendingAmount       int64      `json:"pending_amount"`
+	PendingCount        int        `json:"pending_installment_count"`
 	LastPaidOn          *string    `json:"last_paid_on"`
 	DueDate             *string    `json:"due_date"`
 	Notes               string     `json:"notes"`
@@ -57,16 +68,23 @@ type Debt struct {
 }
 
 type DebtInstallment struct {
-	ID             string    `json:"id"`
-	DebtID         string    `json:"debt_id"`
-	PaidOn         string    `json:"paid_on"`
-	Amount         int64     `json:"amount"`
-	Method         string    `json:"method"`
-	Notes          string    `json:"notes"`
-	Attachments    []string  `json:"attachments"`
-	RecordedBy     *string   `json:"recorded_by"`
-	RecordedByName string    `json:"recorded_by_name"`
-	CreatedAt      time.Time `json:"created_at"`
+	ID              string     `json:"id"`
+	DebtID          string     `json:"debt_id"`
+	PaidOn          string     `json:"paid_on"`
+	Amount          int64      `json:"amount"`
+	Method          string     `json:"method"`
+	Notes           string     `json:"notes"`
+	Attachments     []string   `json:"attachments"`
+	Status          string     `json:"status"`
+	RecordedBy      *string    `json:"recorded_by"`
+	RecordedByName  string     `json:"recorded_by_name"`
+	SubmittedBy     *string    `json:"submitted_by"`
+	SubmittedByName string     `json:"submitted_by_name"`
+	ReviewedBy      *string    `json:"reviewed_by"`
+	ReviewedByName  string     `json:"reviewed_by_name"`
+	ReviewedAt      *time.Time `json:"reviewed_at"`
+	ReviewNotes     string     `json:"review_notes"`
+	CreatedAt       time.Time  `json:"created_at"`
 }
 
 // DebtSummary: Self is true when the totals only cover the caller's own
@@ -79,4 +97,5 @@ type DebtSummary struct {
 	ApprovedUnpaid      int   `json:"approved_unpaid"`
 	ExternalOutstanding int64 `json:"external_outstanding"`
 	ExternalActive      int   `json:"external_active"`
+	PendingRepayments   int   `json:"pending_repayments"`
 }

@@ -592,6 +592,8 @@ function resolveNotificationHref(item: NotificationItem) {
   switch (item.reference_type) {
     case "reimbursement":
       return `/hris/reimbursements/${item.reference_id}`;
+    case "debt":
+      return `/hris/kasbon/${item.reference_id}`;
     case "project":
       return `/operational/projects/${item.reference_id}`;
     case "campaign":

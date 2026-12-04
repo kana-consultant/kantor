@@ -89,7 +89,12 @@ function KasbonPage() {
       header: "Pembayaran",
       cell: (debt) =>
         debt.status === "active" || debt.status === "paid_off" ? (
-          <DebtProgress compact debt={debt} />
+          <div className="space-y-1">
+            <DebtProgress compact debt={debt} />
+            {debt.pending_installment_count > 0 ? (
+              <p className="text-[12px] font-semibold text-warning">{debt.pending_installment_count} bukti cicilan menunggu verifikasi</p>
+            ) : null}
+          </div>
         ) : (
           <span className="text-[12px] text-text-tertiary">Belum berjalan</span>
         ),
@@ -150,7 +155,13 @@ function KasbonPage() {
             value={formatIDR(summary.employee_outstanding)}
           />
           <StatCard
-            helper={summary.self ? "Pengajuan yang belum ditinjau HR" : "Perlu disetujui atau ditolak"}
+            helper={
+              summary.pending_repayments > 0
+                ? `+ ${summary.pending_repayments} bukti cicilan menunggu verifikasi`
+                : summary.self
+                  ? "Pengajuan yang belum ditinjau HR"
+                  : "Perlu disetujui atau ditolak"
+            }
             icon={Clock3}
             label="Menunggu persetujuan"
             tone="warning"

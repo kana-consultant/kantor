@@ -73,6 +73,14 @@ export function recordDebtInstallment(debtId: string, values: DebtInstallmentFor
   return sendJSON<DebtDetail & { installment_id: string }>(`/hris/debts/${debtId}/installments`, "POST", values);
 }
 
+export function submitDebtRepayment(debtId: string, values: DebtInstallmentFormValues) {
+  return sendJSON<DebtDetail & { installment_id: string }>(`/hris/debts/${debtId}/repayments`, "POST", values);
+}
+
+export function reviewDebtInstallment(debtId: string, installmentId: string, decision: "confirmed" | "rejected", notes = "") {
+  return sendJSON<DebtDetail>(`/hris/debts/${debtId}/installments/${installmentId}/review`, "PATCH", { decision, notes });
+}
+
 export function deleteDebtInstallment(debtId: string, installmentId: string) {
   return authRequestJSON<DebtDetail>(`/hris/debts/${debtId}/installments/${installmentId}`, { method: "DELETE" });
 }

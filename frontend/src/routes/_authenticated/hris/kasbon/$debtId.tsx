@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ban, Check, HandCoins, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Ban, Check, HandCoins, Pencil, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 
 import { formatShortDate } from "@/components/contracts/contract-display";
-import { DisburseDebtDialog, InstallmentDialog, ReviewDebtDialog } from "@/components/debts/debt-action-dialogs";
+import { DisburseDebtDialog, InstallmentDialog, ReviewDebtDialog, ReviewInstallmentDialog } from "@/components/debts/debt-action-dialogs";
 import {
   DebtProgress,
   DebtStatusPill,
   debtKindLabels,
+  InstallmentStatusPill,
   installmentMethodLabels,
   plannedInstallmentAmount,
   ProofList,
@@ -34,7 +35,7 @@ import {
   uploadDebtInstallmentAttachments,
 } from "@/services/hris-debts";
 import { toast } from "@/stores/toast-store";
-import type { DebtDetail, DebtInstallment } from "@/types/debts";
+import type { DebtDetail, DebtInstallmentView } from "@/types/debts";
 
 export const Route = createFileRoute("/_authenticated/hris/kasbon/$debtId")({
   beforeLoad: async () => {
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/_authenticated/hris/kasbon/$debtId")({
   component: KasbonDetailPage,
 });
 
-type Dialog = "edit" | "approve" | "reject" | "disburse" | "installment" | "cancel" | "delete" | null;
+type Dialog = "edit" | "approve" | "reject" | "disburse" | "installment" | "repayment" | "cancel" | "delete" | null;
 
 function KasbonDetailPage() {
   const { debtId } = Route.useParams();
@@ -168,6 +169,12 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
                 Catat cicilan
               </Button>
             ) : null}
+            {actions.submit_repayment && !actions.record_installment ? (
+              <Button onClick={() => setDialog("repayment")} type="button" variant="hr">
+                <Send className="h-4 w-4" />
+                Kirim bukti cicilan
+              </Button>
+            ) : null}
             {actions.edit ? (
               <Button onClick={() => setDialog("edit")} type="button" variant="outline">
                 <Pencil className="h-4 w-4" />
@@ -196,6 +203,11 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
               <Amount emphasis label="Sisa" value={running ? debt.outstanding_amount : debt.principal_amount} />
             </div>
             {running ? <DebtProgress debt={debt} /> : null}
+            {debt.pending_amount > 0 ? (
+              <p className="rounded-xl bg-warning-light px-4 py-2.5 text-[13px] text-text-primary">
+                {formatIDR(debt.pending_amount)} dari {debt.pending_installment_count} bukti cicilan menunggu verifikasi HR, belum dihitung di sisa.
+              </p>
+            ) : null}
             <p className="text-[13px] text-text-secondary">
               {perMonth
                 ? `Rencana ${debt.planned_installments}× cicilan, sekitar ${formatIDR(perMonth)} per cicilan.`
@@ -269,7 +281,13 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
 
       <Card className="space-y-4 p-6">
         <SectionHeader
-          subtitle={running ? "Setiap pembayaran beserta buktinya." : "Cicilan bisa dicatat setelah dana dicairkan."}
+          subtitle={
+            running
+              ? actions.submit_repayment && !actions.record_installment
+                ? "Sudah bayar? Kirim buktinya; cicilan dihitung setelah HR mengonfirmasi."
+                : "Setiap pembayaran beserta buktinya."
+              : "Cicilan bisa dicatat setelah dana dicairkan."
+          }
           title="Riwayat cicilan"
         />
         {debt.installments.length === 0 ? (
@@ -277,14 +295,7 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
         ) : (
           <ul className="divide-y divide-border">
             {debt.installments.map((installment, index) => (
-              <InstallmentRow
-                canManage={actions.manage_installments}
-                debtId={debt.id}
-                installment={installment}
-                key={installment.id}
-                number={index + 1}
-                onChanged={store}
-              />
+              <InstallmentRow debt={debt} installment={installment} key={installment.id} number={index + 1} onChanged={store} />
             ))}
           </ul>
         )}
@@ -299,6 +310,7 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
         </>
       ) : null}
       <InstallmentDialog debt={debt} isOpen={dialog === "installment"} onClose={() => setDialog(null)} />
+      <InstallmentDialog debt={debt} isOpen={dialog === "repayment"} mode="repayment" onClose={() => setDialog(null)} />
       <ConfirmDialog
         confirmLabel="Batalkan kasbon"
         description="Pengajuan ini akan ditutup dan tidak bisa diproses lagi. Ajukan baru kalau masih dibutuhkan."
@@ -324,19 +336,20 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
 }
 
 function InstallmentRow({
-  debtId,
+  debt,
   installment,
   number,
-  canManage,
   onChanged,
 }: {
-  debtId: string;
-  installment: DebtInstallment;
+  debt: DebtDetail;
+  installment: DebtInstallmentView;
   number: number;
-  canManage: boolean;
   onChanged: (saved: DebtDetail) => Promise<unknown>;
 }) {
+  const debtId = debt.id;
+  const { actions } = installment;
   const [confirming, setConfirming] = useState(false);
+  const [review, setReview] = useState<"confirmed" | "rejected" | null>(null);
   const uploadMutation = useMutation({
     mutationFn: (files: File[]) => uploadDebtInstallmentAttachments(debtId, installment.id, files),
     onSuccess: async (saved) => {
@@ -349,7 +362,7 @@ function InstallmentRow({
     mutationFn: () => deleteDebtInstallment(debtId, installment.id),
     onSuccess: async (saved) => {
       await onChanged(saved);
-      toast.success("Cicilan dihapus", `Sisa sekarang ${formatIDR(saved.outstanding_amount)}`);
+      toast.success(actions.withdraw ? "Bukti cicilan ditarik" : "Cicilan dihapus", `Sisa sekarang ${formatIDR(saved.outstanding_amount)}`);
       setConfirming(false);
     },
     onError: (error) => {
@@ -358,45 +371,97 @@ function InstallmentRow({
     },
   });
 
+  const rejected = installment.status === "rejected";
+  const who =
+    installment.status === "confirmed" && installment.submitted_by_name
+      ? `Dikirim ${installment.submitted_by_name}, dikonfirmasi ${installment.reviewed_by_name || "HR"}`
+      : installment.submitted_by_name
+        ? `Dikirim ${installment.submitted_by_name}`
+        : installment.recorded_by_name
+          ? `Dicatat ${installment.recorded_by_name}`
+          : "";
+
   return (
     <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 gap-3">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-hr-light text-[12px] font-semibold tabular-nums text-hr">
+        <span
+          className={
+            rejected
+              ? "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[12px] font-semibold tabular-nums text-text-tertiary"
+              : "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-hr-light text-[12px] font-semibold tabular-nums text-hr"
+          }
+        >
           {number}
         </span>
         <div className="min-w-0 space-y-1.5">
-          <p className="text-[14px] text-text-primary">
-            <span className="font-semibold tabular-nums">{formatIDR(installment.amount)}</span>
-            <span className="text-text-secondary">
-              {" "}
-              · {installmentMethodLabels[installment.method]} · {formatShortDate(installment.paid_on)}
-            </span>
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[14px] text-text-primary">
+              <span className={rejected ? "font-semibold tabular-nums text-text-tertiary line-through" : "font-semibold tabular-nums"}>
+                {formatIDR(installment.amount)}
+              </span>
+              <span className="text-text-secondary">
+                {" "}
+                · {installmentMethodLabels[installment.method]} · {formatShortDate(installment.paid_on)}
+              </span>
+            </p>
+            <InstallmentStatusPill status={installment.status} />
+          </div>
           {installment.notes ? <p className="text-[13px] text-text-secondary">{installment.notes}</p> : null}
-          <ProofList debtId={debtId} emptyLabel="Tanpa bukti." files={installment.attachments} />
-          {installment.recorded_by_name ? (
-            <p className="text-[12px] text-text-tertiary">Dicatat {installment.recorded_by_name}</p>
+          {rejected && installment.review_notes ? (
+            <p className="text-[13px] text-error-strong">Alasan ditolak: {installment.review_notes}</p>
           ) : null}
+          <ProofList debtId={debtId} emptyLabel="Tanpa bukti." files={installment.attachments} />
+          {who ? <p className="text-[12px] text-text-tertiary">{who}</p> : null}
         </div>
       </div>
-      {canManage ? (
-        <div className="flex shrink-0 gap-2 pl-10 sm:pl-0">
+      <div className="flex shrink-0 flex-wrap gap-2 pl-10 sm:pl-0">
+        {actions.review ? (
+          <>
+            <Button onClick={() => setReview("rejected")} size="sm" type="button" variant="outline">
+              <X className="h-4 w-4" />
+              Tolak
+            </Button>
+            <Button onClick={() => setReview("confirmed")} size="sm" type="button" variant="hr">
+              <Check className="h-4 w-4" />
+              Konfirmasi
+            </Button>
+          </>
+        ) : null}
+        {actions.add_attachments && !rejected ? (
           <ProofUploadButton isUploading={uploadMutation.isPending} label="Bukti" onFiles={(files) => uploadMutation.mutate(files)} size="sm" />
+        ) : null}
+        {actions.withdraw && !actions.delete ? (
+          <Button onClick={() => setConfirming(true)} size="sm" type="button" variant="ghost">
+            <Undo2 className="h-4 w-4" />
+            Tarik
+          </Button>
+        ) : null}
+        {actions.delete ? (
           <Button aria-label={`Hapus cicilan ${number}`} onClick={() => setConfirming(true)} size="icon" type="button" variant="ghost">
             <Trash2 className="h-4 w-4" />
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <ConfirmDialog
-        confirmLabel="Hapus cicilan"
-        description={`Cicilan ${formatIDR(installment.amount)} tanggal ${formatShortDate(installment.paid_on)} beserta buktinya akan dihapus. Pakai ini untuk membetulkan salah catat.`}
+        confirmLabel={actions.withdraw && !actions.delete ? "Tarik bukti" : "Hapus cicilan"}
+        description={
+          actions.withdraw && !actions.delete
+            ? `Bukti cicilan ${formatIDR(installment.amount)} batal dikirim ke HR. Kirim ulang kalau ada yang salah.`
+            : `Cicilan ${formatIDR(installment.amount)} tanggal ${formatShortDate(installment.paid_on)} beserta buktinya akan dihapus. Pakai ini untuk membetulkan salah catat.`
+        }
         isLoading={deleteMutation.isPending}
         isOpen={confirming}
         onClose={() => setConfirming(false)}
         onConfirm={() => deleteMutation.mutate()}
-        title="Hapus cicilan?"
+        title={actions.withdraw && !actions.delete ? "Tarik bukti cicilan?" : "Hapus cicilan?"}
         tone="danger"
       />
+      {actions.review ? (
+        <>
+          <ReviewInstallmentDialog debt={debt} decision="confirmed" installment={installment} isOpen={review === "confirmed"} onClose={() => setReview(null)} />
+          <ReviewInstallmentDialog debt={debt} decision="rejected" installment={installment} isOpen={review === "rejected"} onClose={() => setReview(null)} />
+        </>
+      ) : null}
     </li>
   );
 }

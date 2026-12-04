@@ -153,7 +153,7 @@ func inAppReminderMessage(digest model.ReimbursementReminderDigest) (string, str
 		"Ada %d reimbursement %s dengan total %s.",
 		digest.PendingCount,
 		actionLabel,
-		formatReminderAmount(digest.TotalAmount),
+		formatRupiahAmount(digest.TotalAmount),
 	)
 	if digest.OldestCreatedAt != nil {
 		message += " Item terlama sejak " + digest.OldestCreatedAt.In(time.Local).Format("02 Jan 2006") + "."
@@ -191,7 +191,8 @@ func intersectUserIDs(left []string, right []string) []string {
 	return items
 }
 
-func formatReminderAmount(amount int64) string {
+// formatRupiahAmount renders 1500000 as "Rp 1.500.000".
+func formatRupiahAmount(amount int64) string {
 	value := strconv.FormatInt(amount, 10)
 	if len(value) <= 3 {
 		return "Rp " + value

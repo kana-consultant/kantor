@@ -11,6 +11,7 @@ import (
 	"github.com/kana-consultant/kantor/backend/internal/model"
 	"github.com/kana-consultant/kantor/backend/internal/rbac"
 	hrisrepo "github.com/kana-consultant/kantor/backend/internal/repository/hris"
+	notificationsrepo "github.com/kana-consultant/kantor/backend/internal/repository/notifications"
 )
 
 // fakeDebtsRepo keeps debts in memory and derives the totals like the SQL.
@@ -40,9 +41,16 @@ func (f *fakeDebtsRepo) view(id string) (model.Debt, error) {
 		return model.Debt{}, hrisrepo.ErrDebtNotFound
 	}
 	out := *debt
-	out.PaidAmount, out.InstallmentCount = 0, len(f.installments[id])
+	out.PaidAmount, out.InstallmentCount, out.PendingAmount, out.PendingCount = 0, 0, 0, 0
 	for _, item := range f.installments[id] {
-		out.PaidAmount += item.Amount
+		switch item.Status {
+		case model.DebtInstallmentConfirmed:
+			out.PaidAmount += item.Amount
+			out.InstallmentCount++
+		case model.DebtInstallmentPending:
+			out.PendingAmount += item.Amount
+			out.PendingCount++
+		}
 	}
 	out.OutstandingAmount = out.PrincipalAmount - out.PaidAmount
 	if out.EmployeeID != nil {
@@ -120,8 +128,22 @@ func (f *fakeDebtsRepo) GetInstallment(_ context.Context, debtID string, install
 }
 func (f *fakeDebtsRepo) CreateInstallment(_ context.Context, debtID string, p hrisrepo.InstallmentParams) (string, error) {
 	id := f.nextID("inst")
-	f.installments[debtID] = append(f.installments[debtID], model.DebtInstallment{ID: id, DebtID: debtID, PaidOn: p.PaidOn, Amount: p.Amount, Method: p.Method, Attachments: []string{"debts/x/proof.png"}})
+	var submitter *string
+	if p.SubmittedBy != "" {
+		value := p.SubmittedBy
+		submitter = &value
+	}
+	f.installments[debtID] = append(f.installments[debtID], model.DebtInstallment{ID: id, DebtID: debtID, PaidOn: p.PaidOn, Amount: p.Amount, Method: p.Method, Status: p.Status, SubmittedBy: submitter, Attachments: []string{"debts/x/proof.png"}})
 	return id, nil
+}
+func (f *fakeDebtsRepo) ReviewInstallment(_ context.Context, debtID string, installmentID string, status string, _ string, _ string) error {
+	for i, item := range f.installments[debtID] {
+		if item.ID == installmentID && item.Status == model.DebtInstallmentPending {
+			f.installments[debtID][i].Status = status
+			return nil
+		}
+	}
+	return hrisrepo.ErrDebtInstallmentNotFound
 }
 func (f *fakeDebtsRepo) DeleteInstallment(_ context.Context, debtID string, installmentID string) error {
 	kept := []model.DebtInstallment{}
@@ -141,6 +163,30 @@ func (f *fakeDebtsRepo) Summary(context.Context, string) (model.DebtSummary, err
 }
 func (f *fakeDebtsRepo) WithTx(ctx context.Context, fn func(ctx context.Context) error) error {
 	return fn(ctx)
+}
+
+// recordingNotifier keeps the notifications a test triggered.
+type recordingNotifier struct{ sent []notificationsrepo.CreateParams }
+
+func (n *recordingNotifier) CreateMany(_ context.Context, params []notificationsrepo.CreateParams) error {
+	n.sent = append(n.sent, params...)
+	return nil
+}
+
+func (n *recordingNotifier) types(userID string) []string {
+	out := []string{}
+	for _, item := range n.sent {
+		if item.UserID == userID {
+			out = append(out, item.Type)
+		}
+	}
+	return out
+}
+
+type fakeManagers struct{}
+
+func (fakeManagers) ListUserIDsByPermission(context.Context, string) ([]string, error) {
+	return []string{"user-hr", "user-hr2"}, nil
 }
 
 type fakeDebtEmployees struct{}
@@ -310,3 +356,111 @@ func TestKasbonDeleteOnlyWithoutMoneyMoved(t *testing.T) {
 		t.Fatalf("cancelling a paid-out kasbon: err = %v", err)
 	}
 }
+
+func TestEmployeeRepaymentProofNeedsConfirmation(t *testing.T) {
+	ctx := context.Background()
+	service, _ := newTestDebtsService()
+	notifier := &recordingNotifier{}
+	service.SetNotifications(notifier, fakeManagers{})
+
+	debt := fileKasbon(t, service, "user-ani", 1_000_000)
+	if got := notifier.types("user-hr"); len(got) != 1 || got[0] != "debt.submitted" {
+		t.Fatalf("HR notifications after filing = %v", got)
+	}
+	if _, err := service.Review(ctx, debt.ID, hrisdto.ReviewDebtRequest{Decision: "approved"}, "user-hr", hrPerms); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Disburse(ctx, debt.ID, hrisdto.DisburseDebtRequest{DisbursedOn: "2026-12-01"}, "user-hr", hrPerms); err != nil {
+		t.Fatal(err)
+	}
+	ownView, err := service.Get(ctx, debt.ID, "user-ani", staffPerms)
+	if err != nil || !ownView.Actions.SubmitRepayment {
+		t.Fatalf("owner can submit a repayment? %+v %v", ownView.Actions, err)
+	}
+	if got := notifier.types("user-ani"); len(got) != 2 || got[0] != "debt.approved" || got[1] != "debt.disbursed" {
+		t.Fatalf("borrower notifications = %v", got)
+	}
+	if _, _, err := service.SubmitRepayment(ctx, debt.ID, hrisdto.CreateDebtInstallmentRequest{PaidOn: "2026-12-02", Amount: 400_000, Method: "transfer"}, "user-budi", staffPerms); !errors.Is(err, ErrDebtNotFound) {
+		t.Fatalf("another employee submitting: err = %v", err)
+	}
+
+	pending, firstID, err := service.SubmitRepayment(ctx, debt.ID, hrisdto.CreateDebtInstallmentRequest{PaidOn: "2026-12-02", Amount: 600_000, Method: "transfer"}, "user-ani", staffPerms)
+	if err != nil || pending.PaidAmount != 0 || pending.PendingAmount != 600_000 || pending.OutstandingAmount != 1_000_000 {
+		t.Fatalf("pending proof: %+v %v", pending.Debt, err)
+	}
+	own := pending.Installments[0].Actions
+	if !own.Withdraw || !own.AddAttachments || own.Review || own.Delete {
+		t.Fatalf("owner actions on a pending proof = %+v", own)
+	}
+	if _, _, err := service.SubmitRepayment(ctx, debt.ID, hrisdto.CreateDebtInstallmentRequest{PaidOn: "2026-12-02", Amount: 500_000, Method: "transfer"}, "user-ani", staffPerms); !errors.Is(err, ErrDebtRepaymentTooLarge) {
+		t.Fatalf("proofs above the outstanding amount: err = %v", err)
+	}
+	if _, err := service.ReviewInstallment(ctx, debt.ID, firstID, hrisdto.ReviewDebtInstallmentRequest{Decision: "confirmed"}, "user-ani", staffPerms); !errors.Is(err, ErrDebtInvalidState) {
+		t.Fatalf("owner confirming their own proof: err = %v", err)
+	}
+	if _, err := service.ReviewInstallment(ctx, debt.ID, firstID, hrisdto.ReviewDebtInstallmentRequest{Decision: "rejected"}, "user-hr", hrPerms); err == nil {
+		t.Fatal("rejection without a reason was accepted")
+	}
+	rejected, err := service.ReviewInstallment(ctx, debt.ID, firstID, hrisdto.ReviewDebtInstallmentRequest{Decision: "rejected", Notes: "nominal tidak cocok dengan mutasi"}, "user-hr", hrPerms)
+	if err != nil || rejected.PendingAmount != 0 || rejected.PaidAmount != 0 {
+		t.Fatalf("reject proof: %+v %v", rejected.Debt, err)
+	}
+
+	_, secondID, err := service.SubmitRepayment(ctx, debt.ID, hrisdto.CreateDebtInstallmentRequest{PaidOn: "2026-12-03", Amount: 1_000_000, Method: "transfer"}, "user-ani", staffPerms)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paid, err := service.ReviewInstallment(ctx, debt.ID, secondID, hrisdto.ReviewDebtInstallmentRequest{Decision: "confirmed"}, "user-hr", hrPerms)
+	if err != nil || paid.Status != model.DebtStatusPaidOff || paid.PaidAmount != 1_000_000 {
+		t.Fatalf("confirm full proof: %+v %v", paid.Debt, err)
+	}
+	borrower := notifier.types("user-ani")
+	if last := borrower[len(borrower)-1]; last != "debt.paid_off" || !slicesContains(borrower, "debt.repayment_rejected") {
+		t.Fatalf("borrower notifications = %v", borrower)
+	}
+	for _, item := range notifier.sent {
+		if item.UserID == "user-hr" && item.Type == "debt.repayment_rejected" {
+			t.Fatal("the actor was notified about their own action")
+		}
+		if item.ReferenceType == nil || *item.ReferenceType != "debt" || item.ReferenceID == nil || *item.ReferenceID != debt.ID {
+			t.Fatalf("notification without a kasbon link: %+v", item)
+		}
+	}
+}
+
+func TestOwnerWithdrawsPendingProof(t *testing.T) {
+	ctx := context.Background()
+	service, _ := newTestDebtsService()
+	debt := fileKasbon(t, service, "user-ani", 1_000_000)
+	if _, err := service.Review(ctx, debt.ID, hrisdto.ReviewDebtRequest{Decision: "approved"}, "user-hr", hrPerms); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Disburse(ctx, debt.ID, hrisdto.DisburseDebtRequest{DisbursedOn: "2026-12-01"}, "user-hr", hrPerms); err != nil {
+		t.Fatal(err)
+	}
+	_, id, err := service.SubmitRepayment(ctx, debt.ID, hrisdto.CreateDebtInstallmentRequest{PaidOn: "2026-12-02", Amount: 300_000, Method: "cash"}, "user-ani", staffPerms)
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, files, err := service.DeleteInstallment(ctx, debt.ID, id, "user-ani", staffPerms)
+	if err != nil || after.PendingCount != 0 || len(files) != 1 {
+		t.Fatalf("withdraw: %+v files=%v err=%v", after.Debt, files, err)
+	}
+	hrEntry, hrID, err := service.RecordInstallment(ctx, debt.ID, hrisdto.CreateDebtInstallmentRequest{PaidOn: "2026-12-02", Amount: 200_000, Method: "payroll"}, "user-hr", hrPerms)
+	if err != nil || hrEntry.PaidAmount != 200_000 {
+		t.Fatalf("HR entry: %+v %v", hrEntry.Debt, err)
+	}
+	if _, _, err := service.DeleteInstallment(ctx, debt.ID, hrID, "user-ani", staffPerms); !errors.Is(err, ErrDebtInvalidState) {
+		t.Fatalf("owner deleting an HR entry: err = %v", err)
+	}
+}
+
+func slicesContains(items []string, want string) bool {
+	for _, item := range items {
+		if item == want {
+			return true
+		}
+	}
+	return false
+}
+
