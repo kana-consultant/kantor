@@ -14,11 +14,13 @@ import {
   disburseDebt,
   recordDebtInstallment,
   reviewDebt,
+  reviewDebtInstallment,
+  submitDebtRepayment,
   uploadDebtAttachments,
   uploadDebtInstallmentAttachments,
 } from "@/services/hris-debts";
 import { toast } from "@/stores/toast-store";
-import type { DebtDetail, DebtInstallmentMethod } from "@/types/debts";
+import type { DebtDetail, DebtInstallment, DebtInstallmentMethod } from "@/types/debts";
 
 type DialogProps = { debt: DebtDetail; isOpen: boolean; onClose: () => void };
 
@@ -176,11 +178,20 @@ export function DisburseDebtDialog({ debt, isOpen, onClose }: DialogProps) {
   );
 }
 
-export function InstallmentDialog({ debt, isOpen, onClose }: DialogProps) {
-  const suggested = Math.min(plannedInstallmentAmount(debt) ?? debt.outstanding_amount, debt.outstanding_amount);
+/**
+ * "record": HR records a confirmed installment. "repayment": the borrower
+ * sends their own proof, which waits for HR; a receipt is required and the
+ * amount is capped by what is not already waiting.
+ */
+export function InstallmentDialog({ debt, isOpen, onClose, mode = "record" }: DialogProps & { mode?: "record" | "repayment" }) {
+  const repayment = mode === "repayment";
+  const limit = repayment ? Math.max(0, debt.outstanding_amount - debt.pending_amount) : debt.outstanding_amount;
+  const suggested = Math.min(plannedInstallmentAmount(debt) ?? limit, limit);
+  const defaultMethod: DebtInstallmentMethod = repayment || debt.kind !== "employee" ? "transfer" : "payroll";
+  const methods = (Object.keys(installmentMethodLabels) as DebtInstallmentMethod[]).filter((value) => !repayment || value !== "payroll");
   const [date, setDate] = useState(formatDateInputValue());
   const [amount, setAmount] = useState(suggested);
-  const [method, setMethod] = useState<DebtInstallmentMethod>(debt.kind === "employee" ? "payroll" : "transfer");
+  const [method, setMethod] = useState<DebtInstallmentMethod>(defaultMethod);
   const [notes, setNotes] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -190,26 +201,28 @@ export function InstallmentDialog({ debt, isOpen, onClose }: DialogProps) {
     if (isOpen) {
       setDate(formatDateInputValue());
       setAmount(suggested);
-      setMethod(debt.kind === "employee" ? "payroll" : "transfer");
+      setMethod(defaultMethod);
       setNotes("");
       setFiles([]);
       setError(null);
     }
-  }, [isOpen, suggested, debt.kind]);
+  }, [isOpen, suggested, defaultMethod]);
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const saved = await recordDebtInstallment(debt.id, { paid_on: date, amount, method, notes: notes.trim() });
+      const values = { paid_on: date, amount, method, notes: notes.trim() };
+      const saved = repayment ? await submitDebtRepayment(debt.id, values) : await recordDebtInstallment(debt.id, values);
       const { uploaded, uploadError } = await uploadAfter(files, (chosen) =>
         uploadDebtInstallmentAttachments(debt.id, saved.installment_id, chosen),
       );
       return { saved: uploaded ?? saved, uploadError };
     },
     onSuccess: async ({ saved, uploadError }) => {
-      await report(saved, uploadError, saved.status === "paid_off" ? "Cicilan dicatat — lunas" : "Cicilan dicatat");
+      const title = repayment ? "Bukti cicilan dikirim, menunggu verifikasi HR" : saved.status === "paid_off" ? "Cicilan dicatat — lunas" : "Cicilan dicatat";
+      await report(saved, uploadError, title);
       onClose();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Gagal mencatat cicilan"),
+    onError: (err) => setError(err instanceof Error ? err.message : "Gagal menyimpan cicilan"),
   });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -222,8 +235,16 @@ export function InstallmentDialog({ debt, isOpen, onClose }: DialogProps) {
       setError("Isi nominal cicilan");
       return;
     }
-    if (amount > debt.outstanding_amount) {
-      setError(`Nominal melebihi sisa utang (${formatIDR(debt.outstanding_amount)})`);
+    if (amount > limit) {
+      setError(
+        repayment && debt.pending_amount > 0
+          ? `Nominal melebihi sisa yang belum dikirim buktinya (${formatIDR(limit)})`
+          : `Nominal melebihi sisa utang (${formatIDR(limit)})`,
+      );
+      return;
+    }
+    if (repayment && files.length === 0) {
+      setError("Lampirkan bukti transfer atau kuitansi supaya HR bisa memeriksa");
       return;
     }
     mutation.mutate();
@@ -238,9 +259,13 @@ export function InstallmentDialog({ debt, isOpen, onClose }: DialogProps) {
       onClose={onClose}
       onSubmit={submit}
       size="md"
-      submitLabel="Catat cicilan"
-      subtitle={`Sisa sekarang ${formatIDR(debt.outstanding_amount)} dari ${formatIDR(debt.principal_amount)}`}
-      title="Catat cicilan"
+      submitLabel={repayment ? "Kirim bukti" : "Catat cicilan"}
+      subtitle={
+        repayment
+          ? `Sisa utangmu ${formatIDR(debt.outstanding_amount)}. Cicilan ini dihitung setelah HR mengonfirmasi buktinya.`
+          : `Sisa sekarang ${formatIDR(debt.outstanding_amount)} dari ${formatIDR(debt.principal_amount)}`
+      }
+      title={repayment ? "Kirim bukti cicilan" : "Catat cicilan"}
     >
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -258,16 +283,21 @@ export function InstallmentDialog({ debt, isOpen, onClose }: DialogProps) {
             <Select
               id="debt-installment-method"
               onValueChange={(value) => setMethod(value as DebtInstallmentMethod)}
-              options={(Object.keys(installmentMethodLabels) as DebtInstallmentMethod[]).map((value) => ({
-                value,
-                label: installmentMethodLabels[value],
-              }))}
+              options={methods.map((value) => ({ value, label: installmentMethodLabels[value] }))}
               value={method}
             />
           </DebtField>
         </div>
         <DebtField
-          hint={remaining === 0 ? "Cicilan ini melunasi utang." : `Sisa setelah ini ${formatIDR(remaining)}`}
+          hint={
+            repayment
+              ? debt.pending_amount > 0
+                ? `${formatIDR(debt.pending_amount)} lain masih menunggu verifikasi.`
+                : undefined
+              : remaining === 0
+                ? "Cicilan ini melunasi utang."
+                : `Sisa setelah ini ${formatIDR(remaining)}`
+          }
           htmlFor="debt-installment-amount"
           label="Nominal"
         >
@@ -282,10 +312,78 @@ export function InstallmentDialog({ debt, isOpen, onClose }: DialogProps) {
             value={notes}
           />
         </DebtField>
-        <DebtField label="Bukti cicilan">
+        <DebtField label={repayment ? "Bukti transfer atau kuitansi" : "Bukti cicilan"}>
           <ProofPicker files={files} onChange={setFiles} />
         </DebtField>
       </div>
+    </FormModal>
+  );
+}
+
+/** HR confirms (the amount then counts) or rejects an employee's repayment proof. */
+export function ReviewInstallmentDialog({
+  debt,
+  installment,
+  decision,
+  isOpen,
+  onClose,
+}: DialogProps & { installment: DebtInstallment; decision: "confirmed" | "rejected" }) {
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const report = useDebtResult();
+  const confirming = decision === "confirmed";
+
+  useEffect(() => {
+    if (isOpen) {
+      setNotes("");
+      setError(null);
+    }
+  }, [isOpen]);
+
+  const mutation = useMutation({
+    mutationFn: () => reviewDebtInstallment(debt.id, installment.id, decision, notes.trim()),
+    onSuccess: async (saved) => {
+      await report(saved, null, confirming ? (saved.status === "paid_off" ? "Cicilan dikonfirmasi — lunas" : "Cicilan dikonfirmasi") : "Bukti cicilan ditolak");
+      onClose();
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : "Gagal menyimpan keputusan"),
+  });
+
+  return (
+    <FormModal
+      error={error}
+      isLoading={mutation.isPending}
+      isOpen={isOpen}
+      onClose={onClose}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!confirming && !notes.trim()) {
+          setError("Tulis alasan penolakan supaya karyawan tahu");
+          return;
+        }
+        mutation.mutate();
+      }}
+      size="md"
+      submitLabel={confirming ? "Konfirmasi" : "Tolak"}
+      subtitle={`${formatIDR(installment.amount)} · ${installmentMethodLabels[installment.method]} · dikirim ${installment.submitted_by_name || debt.employee_name}`}
+      title={confirming ? "Konfirmasi bukti cicilan?" : "Tolak bukti cicilan?"}
+    >
+      {confirming ? (
+        <p className="mb-3 text-[13px] text-text-secondary">
+          Pastikan dana sudah masuk ke rekening kantor. Setelah dikonfirmasi, sisa utang menjadi{" "}
+          <span className="font-semibold text-text-primary">{formatIDR(Math.max(0, debt.outstanding_amount - installment.amount))}</span>.
+        </p>
+      ) : null}
+      <DebtField htmlFor="debt-installment-review-notes" label={confirming ? "Catatan (opsional)" : "Alasan penolakan"}>
+        <Textarea
+          id="debt-installment-review-notes"
+          maxLength={2000}
+          onChange={(event) => setNotes(event.target.value)}
+          placeholder={confirming ? "mis. sudah masuk 6 Des" : "mis. nominal di bukti tidak sama dengan mutasi rekening"}
+          rows={3}
+          value={notes}
+        />
+      </DebtField>
     </FormModal>
   );
 }

@@ -4,6 +4,9 @@ export type DebtStatus = "submitted" | "approved" | "rejected" | "cancelled" | "
 
 export type DebtInstallmentMethod = "transfer" | "payroll" | "cash" | "other";
 
+/** pending = an employee's repayment proof waiting for HR; only confirmed counts. */
+export type DebtInstallmentStatus = "pending" | "confirmed" | "rejected";
+
 export interface Debt {
   id: string;
   kind: DebtKind;
@@ -17,6 +20,8 @@ export interface Debt {
   outstanding_amount: number;
   planned_installments: number | null;
   installment_count: number;
+  pending_amount: number;
+  pending_installment_count: number;
   last_paid_on: string | null;
   due_date: string | null;
   notes: string;
@@ -43,9 +48,27 @@ export interface DebtInstallment {
   method: DebtInstallmentMethod;
   notes: string;
   attachments: string[];
+  status: DebtInstallmentStatus;
   recorded_by: string | null;
   recorded_by_name: string;
+  submitted_by: string | null;
+  submitted_by_name: string;
+  reviewed_by: string | null;
+  reviewed_by_name: string;
+  reviewed_at: string | null;
+  review_notes: string;
   created_at: string;
+}
+
+export interface DebtInstallmentActions {
+  review: boolean;
+  withdraw: boolean;
+  add_attachments: boolean;
+  delete: boolean;
+}
+
+export interface DebtInstallmentView extends DebtInstallment {
+  actions: DebtInstallmentActions;
 }
 
 export interface DebtActions {
@@ -57,10 +80,11 @@ export interface DebtActions {
   add_attachments: boolean;
   record_installment: boolean;
   manage_installments: boolean;
+  submit_repayment: boolean;
 }
 
 export interface DebtDetail extends Debt {
-  installments: DebtInstallment[];
+  installments: DebtInstallmentView[];
   actions: DebtActions;
 }
 
@@ -72,6 +96,7 @@ export interface DebtSummary {
   approved_unpaid: number;
   external_outstanding: number;
   external_active: number;
+  pending_repayments: number;
 }
 
 export interface DebtFilters {

@@ -8,7 +8,7 @@ import { formatIDR } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { getProtectedFileName, openProtectedFile } from "@/services/files";
 import { toast } from "@/stores/toast-store";
-import type { Debt, DebtInstallmentMethod, DebtKind, DebtStatus } from "@/types/debts";
+import type { Debt, DebtInstallmentMethod, DebtInstallmentStatus, DebtKind, DebtStatus } from "@/types/debts";
 
 type Tone = "neutral" | "info" | "success" | "warning" | "error" | "muted";
 
@@ -40,6 +40,20 @@ export const installmentMethodLabels: Record<DebtInstallmentMethod, string> = {
 };
 
 export const acceptedProofTypes = "image/*,application/pdf";
+
+const installmentStatusMeta: Record<Exclude<DebtInstallmentStatus, "confirmed">, { label: string; tone: Tone }> = {
+  pending: { label: "Menunggu verifikasi", tone: "warning" },
+  rejected: { label: "Ditolak", tone: "error" },
+};
+
+/** Only the exceptions get a pill; a confirmed installment is the normal case. */
+export function InstallmentStatusPill({ status }: { status: DebtInstallmentStatus }) {
+  if (status === "confirmed") {
+    return null;
+  }
+  const meta = installmentStatusMeta[status];
+  return <Pill tone={meta.tone}>{meta.label}</Pill>;
+}
 
 export function DebtStatusPill({ status }: { status: DebtStatus }) {
   const meta = statusMeta[status];

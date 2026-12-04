@@ -129,6 +129,14 @@ var endpointAnnotations = map[string]EndpointMeta{
 		Description: "Record that an approved kasbon was paid out to the employee; it becomes active and installments can be recorded (HR). Upload the transfer receipt on the web",
 		Body:        "{disbursed_on: \"YYYY-MM-DD\" (not in the future), notes?: string}",
 	},
+	"POST /api/v1/hris/debts/{debtID}/repayments": {
+		Description: "The borrower reports their own repayment of an active kasbon. It waits (status pending) until HR confirms it and only then counts toward the loan; attaching the transfer receipt is web-only. The amount may not exceed outstanding_amount minus pending_amount",
+		Body:        "{paid_on: \"YYYY-MM-DD\" (not in the future, not before disbursed_on), amount: integer rupiah, method: \"transfer\" | \"cash\" | \"other\", notes?: string}",
+	},
+	"PATCH /api/v1/hris/debts/{debtID}/installments/{installmentID}/review": {
+		Description: "Confirm or reject a pending repayment proof (HR). A confirmed proof counts toward the loan (it may pay it off); a rejection needs notes, which the employee sees",
+		Body:        "{decision: \"confirmed\" | \"rejected\", notes?: string (required to reject)}",
+	},
 	"POST /api/v1/hris/debts/{debtID}/installments": {
 		Description: "Record one repayment of an active kasbon or external debt (HR). The amount may not exceed outstanding_amount; the debt becomes paid_off when nothing is left",
 		Body:        "{paid_on: \"YYYY-MM-DD\" (not in the future, not before disbursed_on), amount: integer rupiah, method: \"transfer\" | \"payroll\" (salary deduction, recorded by hand) | \"cash\" | \"other\", notes?: string}",

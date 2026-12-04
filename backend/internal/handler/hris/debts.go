@@ -20,6 +20,7 @@ import (
 
 	hrisdto "github.com/kana-consultant/kantor/backend/internal/dto/hris"
 	platformmiddleware "github.com/kana-consultant/kantor/backend/internal/middleware"
+	"github.com/kana-consultant/kantor/backend/internal/rbac"
 	"github.com/kana-consultant/kantor/backend/internal/response"
 	hrisservice "github.com/kana-consultant/kantor/backend/internal/service/hris"
 	"github.com/kana-consultant/kantor/backend/internal/uploads"
@@ -64,8 +65,12 @@ func (h *DebtsHandler) RegisterRoutes(router chi.Router) {
 	router.With(manage).Post("/{debtID}/disburse", h.disburse)
 	router.With(create).Post("/{debtID}/attachments", h.uploadAttachments)
 	router.With(manage).Post("/{debtID}/installments", h.recordInstallment)
-	router.With(manage).Post("/{debtID}/installments/{installmentID}/attachments", h.uploadInstallmentAttachments)
-	router.With(manage).Delete("/{debtID}/installments/{installmentID}", h.deleteInstallment)
+	router.With(create).Post("/{debtID}/repayments", h.submitRepayment)
+	router.With(manage).Patch("/{debtID}/installments/{installmentID}/review", h.reviewInstallment)
+	// The borrower may add files to, or withdraw, their own pending proof;
+	// the service checks who may touch which installment.
+	router.With(create).Post("/{debtID}/installments/{installmentID}/attachments", h.uploadInstallmentAttachments)
+	router.With(create).Delete("/{debtID}/installments/{installmentID}", h.deleteInstallment)
 }
 
 func (h *DebtsHandler) list(w http.ResponseWriter, r *http.Request) {
@@ -237,6 +242,15 @@ func (h *DebtsHandler) transition(w http.ResponseWriter, r *http.Request, action
 }
 
 func (h *DebtsHandler) recordInstallment(w http.ResponseWriter, r *http.Request) {
+	h.createInstallment(w, r, h.service.RecordInstallment)
+}
+
+// submitRepayment: the borrower sends a repayment proof for HR to confirm.
+func (h *DebtsHandler) submitRepayment(w http.ResponseWriter, r *http.Request) {
+	h.createInstallment(w, r, h.service.SubmitRepayment)
+}
+
+func (h *DebtsHandler) createInstallment(w http.ResponseWriter, r *http.Request, run func(ctx context.Context, id string, request hrisdto.CreateDebtInstallmentRequest, actorID string, perms *rbac.CachedPermissions) (hrisdto.DebtDetail, string, error)) {
 	principal, ok := requirePrincipal(w, r)
 	if !ok {
 		return
@@ -249,7 +263,7 @@ func (h *DebtsHandler) recordInstallment(w http.ResponseWriter, r *http.Request)
 	if !decodeAndValidate(h.validator, w, r, &input) {
 		return
 	}
-	detail, installmentID, err := h.service.RecordInstallment(r.Context(), debtID, input, principal.UserID, principal.Cached)
+	detail, installmentID, err := run(r.Context(), debtID, input, principal.UserID, principal.Cached)
 	if err != nil {
 		h.writeError(r.Context(), w, err)
 		return
@@ -259,6 +273,32 @@ func (h *DebtsHandler) recordInstallment(w http.ResponseWriter, r *http.Request)
 		hrisdto.DebtDetail
 		InstallmentID string `json:"installment_id"`
 	}{detail, installmentID}, nil)
+}
+
+func (h *DebtsHandler) reviewInstallment(w http.ResponseWriter, r *http.Request) {
+	principal, ok := requirePrincipal(w, r)
+	if !ok {
+		return
+	}
+	debtID, ok := uuidParam(w, r, "debtID")
+	if !ok {
+		return
+	}
+	installmentID, ok := uuidParam(w, r, "installmentID")
+	if !ok {
+		return
+	}
+	var input hrisdto.ReviewDebtInstallmentRequest
+	if !decodeAndValidate(h.validator, w, r, &input) {
+		return
+	}
+	detail, err := h.service.ReviewInstallment(r.Context(), debtID, installmentID, input, principal.UserID, principal.Cached)
+	if err != nil {
+		h.writeError(r.Context(), w, err)
+		return
+	}
+	platformmiddleware.AuditLog(r.Context(), "review", "hris", debtInstallmentAuditID, installmentID, nil, input)
+	response.WriteJSON(w, http.StatusOK, detail, nil)
 }
 
 func (h *DebtsHandler) deleteInstallment(w http.ResponseWriter, r *http.Request) {
@@ -425,7 +465,7 @@ func (h *DebtsHandler) writeError(ctx context.Context, w http.ResponseWriter, er
 		response.WriteError(w, http.StatusForbidden, "FORBIDDEN", err.Error(), nil)
 	case errors.Is(err, hrisservice.ErrDebtInvalidState):
 		response.WriteError(w, http.StatusConflict, "INVALID_STATE", err.Error(), nil)
-	case errors.Is(err, hrisservice.ErrDebtOverpaid):
+	case errors.Is(err, hrisservice.ErrDebtOverpaid), errors.Is(err, hrisservice.ErrDebtRepaymentTooLarge):
 		response.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error(), map[string]string{"amount": err.Error()})
 	case errors.Is(err, hrisservice.ErrDebtAttachmentLimit):
 		response.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error(), map[string]string{"files": "attachment_limit_exceeded"})

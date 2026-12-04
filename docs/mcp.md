@@ -214,5 +214,10 @@ tools under the caller's own `hris:debt:*` permissions:
   records the payout (`disburse`), records installments and records company
   debts (`kind: "external"`). An installment cannot exceed the outstanding
   amount; the debt becomes `paid_off` when nothing is left.
+- The borrower can report their own repayment (`repayments`); it stays
+  `pending` and does not count until HR confirms it
+  (`installments/{id}/review`, `confirmed` or `rejected` with notes).
 - Proof files (transfer receipts, installment proofs) are uploaded on the web
   and served only through the protected file route; they are not tools.
+- Every step notifies in the app: HR hears about new requests and repayment
+  proofs, the borrower about each decision, payout, installment and payoff.

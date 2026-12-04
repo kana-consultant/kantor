@@ -3,6 +3,7 @@ package hris
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/kana-consultant/kantor/backend/internal/model"
 	"github.com/kana-consultant/kantor/backend/internal/rbac"
 	hrisrepo "github.com/kana-consultant/kantor/backend/internal/repository/hris"
+	notificationsrepo "github.com/kana-consultant/kantor/backend/internal/repository/notifications"
 )
 
 // Kasbon errors carry the message the user sees.
@@ -21,6 +23,7 @@ var (
 	ErrDebtNoEmployeeProfile   = errors.New("akunmu belum terhubung ke data karyawan; minta HR menghubungkannya dulu")
 	ErrDebtOverpaid            = errors.New("nominal cicilan melebihi sisa utang")
 	ErrDebtAttachmentLimit     = errors.New("lampiran sudah mencapai batas")
+	ErrDebtRepaymentTooLarge   = errors.New("nominal melebihi sisa utang setelah dikurangi bukti cicilan yang masih menunggu verifikasi")
 )
 
 // DebtValidationError is a 400 with the offending field.
@@ -55,6 +58,7 @@ type debtsRepository interface {
 	CreateInstallment(ctx context.Context, debtID string, params hrisrepo.InstallmentParams) (string, error)
 	DeleteInstallment(ctx context.Context, debtID string, installmentID string) error
 	AddInstallmentAttachments(ctx context.Context, debtID string, installmentID string, paths []string) error
+	ReviewInstallment(ctx context.Context, debtID string, installmentID string, status string, actorID string, notes string) error
 	Summary(ctx context.Context, ownerUserID string) (model.DebtSummary, error)
 	WithTx(ctx context.Context, fn func(ctx context.Context) error) error
 }
@@ -64,14 +68,31 @@ type debtsEmployeesRepository interface {
 	GetEmployeeByUserID(ctx context.Context, userID string) (model.Employee, error)
 }
 
+type debtsNotifier interface {
+	CreateMany(ctx context.Context, params []notificationsrepo.CreateParams) error
+}
+
+type debtsRecipients interface {
+	ListUserIDsByPermission(ctx context.Context, permissionID string) ([]string, error)
+}
+
 type DebtsService struct {
-	repo      debtsRepository
-	employees debtsEmployeesRepository
-	now       func() time.Time
+	repo       debtsRepository
+	employees  debtsEmployeesRepository
+	notifier   debtsNotifier
+	recipients debtsRecipients
+	now        func() time.Time
 }
 
 func NewDebtsService(repo debtsRepository, employees debtsEmployeesRepository) *DebtsService {
 	return &DebtsService{repo: repo, employees: employees, now: time.Now}
+}
+
+// SetNotifications turns on in-app notifications: HR (hris:debt:manage) hears
+// about new requests and repayment proofs, the borrower about every decision.
+func (s *DebtsService) SetNotifications(notifier debtsNotifier, recipients debtsRecipients) {
+	s.notifier = notifier
+	s.recipients = recipients
 }
 
 // debtAccess is what the caller may do with kasbon in general.
@@ -151,7 +172,11 @@ func (s *DebtsService) detail(ctx context.Context, debt model.Debt, access debtA
 	if err != nil {
 		return hrisdto.DebtDetail{}, err
 	}
-	return hrisdto.DebtDetail{Debt: debt, Installments: installments, Actions: actionsFor(debt, access)}, nil
+	views := make([]hrisdto.DebtInstallmentView, 0, len(installments))
+	for _, installment := range installments {
+		views = append(views, hrisdto.DebtInstallmentView{DebtInstallment: installment, Actions: installmentActionsFor(debt, installment, access)})
+	}
+	return hrisdto.DebtDetail{Debt: debt, Installments: views, Actions: actionsFor(debt, access)}, nil
 }
 
 func actionsFor(debt model.Debt, access debtAccess) hrisdto.DebtActions {
@@ -164,6 +189,21 @@ func actionsFor(debt model.Debt, access debtAccess) hrisdto.DebtActions {
 		AddAttachments:    canAttachToDebt(debt, access),
 		RecordInstallment: access.manage && debt.Status == model.DebtStatusActive,
 		ManageInstallment: access.manage && (debt.Status == model.DebtStatusActive || debt.Status == model.DebtStatusPaidOff),
+		SubmitRepayment:   access.owns(debt) && debt.Status == model.DebtStatusActive,
+	}
+}
+
+// installmentActionsFor: HR reviews pending proofs and corrects any entry; the
+// employee who sent a pending proof may add files to it or withdraw it.
+func installmentActionsFor(debt model.Debt, installment model.DebtInstallment, access debtAccess) hrisdto.DebtInstallmentActions {
+	manage := actionsFor(debt, access).ManageInstallment
+	pending := installment.Status == model.DebtInstallmentPending
+	ownPending := pending && access.owns(debt) && installment.SubmittedBy != nil && *installment.SubmittedBy == access.actorID
+	return hrisdto.DebtInstallmentActions{
+		Review:         manage && pending && debt.Status == model.DebtStatusActive,
+		Withdraw:       ownPending,
+		AddAttachments: manage || ownPending,
+		Delete:         manage,
 	}
 }
 
@@ -257,7 +297,12 @@ func (s *DebtsService) Create(ctx context.Context, request hrisdto.CreateDebtReq
 	if err != nil {
 		return hrisdto.DebtDetail{}, err
 	}
-	return s.Get(ctx, id, actorID, perms)
+	detail, err := s.Get(ctx, id, actorID, perms)
+	if err == nil && detail.Kind == model.DebtKindEmployee {
+		s.notifyManagers(ctx, actorID, detail.Debt, "debt.submitted", "Pengajuan kasbon baru",
+			detail.EmployeeName+" mengajukan kasbon "+formatRupiahAmount(detail.PrincipalAmount)+": "+detail.Title+".")
+	}
+	return detail, err
 }
 
 // kasbonEmployee resolves who borrows: HR picks any employee, everyone else
@@ -352,17 +397,26 @@ func (s *DebtsService) Cancel(ctx context.Context, id string, actorID string, pe
 
 func (s *DebtsService) Review(ctx context.Context, id string, request hrisdto.ReviewDebtRequest, actorID string, perms *rbac.CachedPermissions) (hrisdto.DebtDetail, error) {
 	access := accessOf(actorID, perms)
-	return s.transition(ctx, id, access, perms, func(ctx context.Context, debt model.Debt) error {
+	detail, err := s.transition(ctx, id, access, perms, func(ctx context.Context, debt model.Debt) error {
 		if !actionsFor(debt, access).Review {
 			return ErrDebtInvalidState
 		}
 		return s.repo.Review(ctx, id, request.Decision, actorID, strings.TrimSpace(request.Notes))
 	})
+	if err == nil {
+		if request.Decision == model.DebtStatusApproved {
+			s.notifyBorrower(ctx, actorID, detail.Debt, "debt.approved", "Kasbon disetujui",
+				detail.Title+" ("+formatRupiahAmount(detail.PrincipalAmount)+") disetujui. Kamu akan dikabari saat dana ditransfer.")
+		} else {
+			s.notifyBorrower(ctx, actorID, detail.Debt, "debt.rejected", "Kasbon ditolak", detail.Title+" ditolak"+withReason(request.Notes))
+		}
+	}
+	return detail, err
 }
 
 func (s *DebtsService) Disburse(ctx context.Context, id string, request hrisdto.DisburseDebtRequest, actorID string, perms *rbac.CachedPermissions) (hrisdto.DebtDetail, error) {
 	access := accessOf(actorID, perms)
-	return s.transition(ctx, id, access, perms, func(ctx context.Context, debt model.Debt) error {
+	detail, err := s.transition(ctx, id, access, perms, func(ctx context.Context, debt model.Debt) error {
 		if !actionsFor(debt, access).Disburse {
 			return ErrDebtInvalidState
 		}
@@ -371,6 +425,11 @@ func (s *DebtsService) Disburse(ctx context.Context, id string, request hrisdto.
 		}
 		return s.repo.Disburse(ctx, id, request.DisbursedOn, actorID, strings.TrimSpace(request.Notes))
 	})
+	if err == nil {
+		s.notifyBorrower(ctx, actorID, detail.Debt, "debt.disbursed", "Dana kasbon sudah ditransfer",
+			formatRupiahAmount(detail.PrincipalAmount)+" untuk "+detail.Title+" sudah dicairkan. Cicilanmu tercatat di halaman Kasbon.")
+	}
+	return detail, err
 }
 
 // AddAttachments stores already-saved proof files on the debt.
@@ -399,11 +458,8 @@ func (s *DebtsService) RecordInstallment(ctx context.Context, id string, request
 		if request.Amount > debt.OutstandingAmount {
 			return ErrDebtOverpaid
 		}
-		if err := s.notInFuture(request.PaidOn, "paid_on"); err != nil {
+		if err := s.checkPaymentDate(debt, request.PaidOn); err != nil {
 			return err
-		}
-		if debt.DisbursedOn != nil && request.PaidOn < *debt.DisbursedOn {
-			return &DebtValidationError{Field: "paid_on", Message: "tanggal bayar tidak boleh sebelum tanggal pencairan (" + *debt.DisbursedOn + ")"}
 		}
 		var err error
 		installmentID, err = s.repo.CreateInstallment(ctx, id, hrisrepo.InstallmentParams{
@@ -411,6 +467,7 @@ func (s *DebtsService) RecordInstallment(ctx context.Context, id string, request
 			Amount:     request.Amount,
 			Method:     request.Method,
 			Notes:      strings.TrimSpace(request.Notes),
+			Status:     model.DebtInstallmentConfirmed,
 			RecordedBy: actorID,
 		})
 		if err != nil {
@@ -421,18 +478,97 @@ func (s *DebtsService) RecordInstallment(ctx context.Context, id string, request
 		}
 		return nil
 	})
+	if err == nil {
+		s.notifyInstallmentCounted(ctx, actorID, detail, request.Amount, "debt.installment_recorded", "Cicilan kasbon tercatat")
+	}
 	return detail, installmentID, err
+}
+
+// SubmitRepayment: the borrower sends their own repayment proof; it counts
+// once HR confirms it.
+func (s *DebtsService) SubmitRepayment(ctx context.Context, id string, request hrisdto.CreateDebtInstallmentRequest, actorID string, perms *rbac.CachedPermissions) (hrisdto.DebtDetail, string, error) {
+	access := accessOf(actorID, perms)
+	var installmentID string
+	detail, err := s.transition(ctx, id, access, perms, func(ctx context.Context, debt model.Debt) error {
+		if !actionsFor(debt, access).SubmitRepayment {
+			return ErrDebtInvalidState
+		}
+		if request.Amount > debt.OutstandingAmount-debt.PendingAmount {
+			return ErrDebtRepaymentTooLarge
+		}
+		if err := s.checkPaymentDate(debt, request.PaidOn); err != nil {
+			return err
+		}
+		var err error
+		installmentID, err = s.repo.CreateInstallment(ctx, id, hrisrepo.InstallmentParams{
+			PaidOn:      request.PaidOn,
+			Amount:      request.Amount,
+			Method:      request.Method,
+			Notes:       strings.TrimSpace(request.Notes),
+			Status:      model.DebtInstallmentPending,
+			SubmittedBy: actorID,
+		})
+		return err
+	})
+	if err == nil {
+		s.notifyManagers(ctx, actorID, detail.Debt, "debt.repayment_submitted", "Bukti cicilan kasbon baru",
+			detail.EmployeeName+" mengirim bukti cicilan "+formatRupiahAmount(request.Amount)+" untuk "+detail.Title+". Periksa dan konfirmasi.")
+	}
+	return detail, installmentID, err
+}
+
+// ReviewInstallment confirms (it then counts, and may pay the debt off) or
+// rejects an employee's repayment proof.
+func (s *DebtsService) ReviewInstallment(ctx context.Context, id string, installmentID string, request hrisdto.ReviewDebtInstallmentRequest, actorID string, perms *rbac.CachedPermissions) (hrisdto.DebtDetail, error) {
+	access := accessOf(actorID, perms)
+	notes := strings.TrimSpace(request.Notes)
+	var amount int64
+	detail, err := s.transition(ctx, id, access, perms, func(ctx context.Context, debt model.Debt) error {
+		installment, err := s.repo.GetInstallment(ctx, id, installmentID)
+		if err != nil {
+			return err
+		}
+		if !installmentActionsFor(debt, installment, access).Review {
+			return ErrDebtInvalidState
+		}
+		amount = installment.Amount
+		if request.Decision == model.DebtInstallmentRejected {
+			if notes == "" {
+				return &DebtValidationError{Field: "notes", Message: "tulis alasan penolakan supaya karyawan tahu"}
+			}
+			return s.repo.ReviewInstallment(ctx, id, installmentID, model.DebtInstallmentRejected, actorID, notes)
+		}
+		if installment.Amount > debt.OutstandingAmount {
+			return ErrDebtOverpaid
+		}
+		if err := s.repo.ReviewInstallment(ctx, id, installmentID, model.DebtInstallmentConfirmed, actorID, notes); err != nil {
+			return err
+		}
+		if installment.Amount == debt.OutstandingAmount {
+			return s.repo.SetPaidOff(ctx, id, true)
+		}
+		return nil
+	})
+	if err == nil {
+		if request.Decision == model.DebtInstallmentRejected {
+			s.notifyBorrower(ctx, actorID, detail.Debt, "debt.repayment_rejected", "Bukti cicilan ditolak",
+				"Bukti cicilan "+formatRupiahAmount(amount)+" untuk "+detail.Title+" ditolak"+withReason(notes))
+		} else {
+			s.notifyInstallmentCounted(ctx, actorID, detail, amount, "debt.repayment_confirmed", "Bukti cicilan dikonfirmasi")
+		}
+	}
+	return detail, err
 }
 
 func (s *DebtsService) AddInstallmentAttachments(ctx context.Context, id string, installmentID string, paths []string, actorID string, perms *rbac.CachedPermissions) (hrisdto.DebtDetail, error) {
 	access := accessOf(actorID, perms)
 	return s.transition(ctx, id, access, perms, func(ctx context.Context, debt model.Debt) error {
-		if !actionsFor(debt, access).ManageInstallment {
-			return ErrDebtInvalidState
-		}
 		installment, err := s.repo.GetInstallment(ctx, id, installmentID)
 		if err != nil {
 			return err
+		}
+		if !installmentActionsFor(debt, installment, access).AddAttachments {
+			return ErrDebtInvalidState
 		}
 		if len(installment.Attachments)+len(paths) > maxInstallmentAttachments {
 			return ErrDebtAttachmentLimit
@@ -447,18 +583,19 @@ func (s *DebtsService) DeleteInstallment(ctx context.Context, id string, install
 	access := accessOf(actorID, perms)
 	var files []string
 	detail, err := s.transition(ctx, id, access, perms, func(ctx context.Context, debt model.Debt) error {
-		if !actionsFor(debt, access).ManageInstallment {
-			return ErrDebtInvalidState
-		}
 		installment, err := s.repo.GetInstallment(ctx, id, installmentID)
 		if err != nil {
 			return err
+		}
+		actions := installmentActionsFor(debt, installment, access)
+		if !actions.Delete && !actions.Withdraw {
+			return ErrDebtInvalidState
 		}
 		if err := s.repo.DeleteInstallment(ctx, id, installmentID); err != nil {
 			return err
 		}
 		files = installment.Attachments
-		if debt.Status == model.DebtStatusPaidOff {
+		if debt.Status == model.DebtStatusPaidOff && installment.Status == model.DebtInstallmentConfirmed {
 			return s.repo.SetPaidOff(ctx, id, false)
 		}
 		return nil
@@ -499,6 +636,78 @@ func (s *DebtsService) notInFuture(date string, field string) error {
 		return &DebtValidationError{Field: field, Message: "tanggal tidak boleh di masa depan"}
 	}
 	return nil
+}
+
+// checkPaymentDate: not in the future, not before the payout.
+func (s *DebtsService) checkPaymentDate(debt model.Debt, paidOn string) error {
+	if err := s.notInFuture(paidOn, "paid_on"); err != nil {
+		return err
+	}
+	if debt.DisbursedOn != nil && paidOn < *debt.DisbursedOn {
+		return &DebtValidationError{Field: "paid_on", Message: "tanggal bayar tidak boleh sebelum tanggal pencairan (" + *debt.DisbursedOn + ")"}
+	}
+	return nil
+}
+
+func (s *DebtsService) notifyInstallmentCounted(ctx context.Context, actorID string, detail hrisdto.DebtDetail, amount int64, kind string, title string) {
+	message := formatRupiahAmount(amount) + " untuk " + detail.Title + " tercatat. Sisa " + formatRupiahAmount(detail.OutstandingAmount) + "."
+	if detail.Status == model.DebtStatusPaidOff {
+		kind, title = "debt.paid_off", "Kasbon lunas"
+		message = detail.Title + " sudah lunas. Terima kasih."
+	}
+	s.notifyBorrower(ctx, actorID, detail.Debt, kind, title, message)
+}
+
+// notifyBorrower tells the employee of a kasbon (not the actor themselves).
+// Notifications never fail the action they report.
+func (s *DebtsService) notifyBorrower(ctx context.Context, actorID string, debt model.Debt, kind string, title string, message string) {
+	if debt.Kind != model.DebtKindEmployee || debt.EmployeeUserID == nil {
+		return
+	}
+	s.notify(ctx, []string{strings.TrimSpace(*debt.EmployeeUserID)}, actorID, debt.ID, kind, title, message)
+}
+
+// notifyManagers tells everyone who can act on kasbon (hris:debt:manage).
+func (s *DebtsService) notifyManagers(ctx context.Context, actorID string, debt model.Debt, kind string, title string, message string) {
+	if s.recipients == nil {
+		return
+	}
+	userIDs, err := s.recipients.ListUserIDsByPermission(ctx, debtPermManage)
+	if err != nil {
+		slog.WarnContext(ctx, "list kasbon notification recipients", "error", err)
+		return
+	}
+	s.notify(ctx, userIDs, actorID, debt.ID, kind, title, message)
+}
+
+func (s *DebtsService) notify(ctx context.Context, userIDs []string, actorID string, debtID string, kind string, title string, message string) {
+	if s.notifier == nil {
+		return
+	}
+	referenceType := "debt"
+	params := make([]notificationsrepo.CreateParams, 0, len(userIDs))
+	for _, userID := range userIDs {
+		if userID == "" || userID == actorID {
+			continue
+		}
+		id := debtID
+		params = append(params, notificationsrepo.CreateParams{
+			UserID: userID, Type: kind, Title: title, Message: message, ReferenceType: &referenceType, ReferenceID: &id,
+		})
+	}
+	if len(params) == 0 {
+		return
+	}
+	if err := s.notifier.CreateMany(ctx, params); err != nil {
+		slog.WarnContext(ctx, "send kasbon notification", "type", kind, "error", err)
+	}
+}
+
+func withReason(notes string) string {
+	if notes = strings.TrimSpace(notes); notes != "" {
+		return ": " + notes
+	}
+	return "."
 }
 
 func trimmedDate(value *string) *string {

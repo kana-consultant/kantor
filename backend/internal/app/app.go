@@ -239,6 +239,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	marketingOverviewService := marketingservice.NewOverviewService(marketingOverviewRepository)
 	debtsRepository := hrisrepo.NewDebtsRepository(pool)
 	debtsService := hrisservice.NewDebtsService(debtsRepository, employeesRepository)
+	debtsService.SetNotifications(notificationsService, authRepository)
 	filesService := filesservice.New(cfg.UploadsDir, reimbursementsRepository, campaignsRepository, employeesRepository, debtsRepository)
 
 	// WhatsApp Broadcast (per-tenant: client loaded from DB config on demand)
