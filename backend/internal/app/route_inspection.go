@@ -31,6 +31,7 @@ func BuildRouteTableForInspection(cfg config.Config) (chi.Routes, error) {
 		cfg:          cfg,
 		metrics:      metrics.NewRegistry(),
 		legalHandler: legalhandler.NewHandler(nil),
+		debtsHandler: hrishandler.NewDebtsHandler(nil, cfg.UploadsDir),
 	}
 
 	handler, err := application.buildRouter(

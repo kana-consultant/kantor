@@ -90,8 +90,8 @@ func TestLegalDocumentPermissionsAreSensitiveAndAdminOnly(t *testing.T) {
 }
 
 func TestBaselineV2GrantsHRDocumentPermissions(t *testing.T) {
-	if currentBaselineVersion != 3 {
-		t.Fatalf("currentBaselineVersion = %d, want 3", currentBaselineVersion)
+	if currentBaselineVersion != 4 {
+		t.Fatalf("currentBaselineVersion = %d, want 4", currentBaselineVersion)
 	}
 	got := slices.Clone(baselinePermissionVersions[2])
 	want := slices.Clone(hrDocumentPermissions)
@@ -104,5 +104,48 @@ func TestBaselineV2GrantsHRDocumentPermissions(t *testing.T) {
 		if len(baselinePermissionVersions[version]) == 0 {
 			t.Fatalf("baseline version %d is empty", version)
 		}
+	}
+}
+
+func TestDebtPermissionsDefaults(t *testing.T) {
+	defined := map[string]PermissionDefinition{}
+	for _, permission := range DefaultPermissions() {
+		defined[permission.ID] = permission
+	}
+	own := []string{"hris:debt:view", "hris:debt:create"}
+	all := []string{"hris:debt:view_all", "hris:debt:manage"}
+	for _, id := range append(slices.Clone(own), all...) {
+		if _, ok := defined[id]; !ok {
+			t.Fatalf("permission %s is not defined", id)
+		}
+		if !slices.Contains(SystemRolePermissionIDs(RoleAdmin), id) {
+			t.Errorf("Admin must get %s", id)
+		}
+	}
+	for _, id := range all {
+		if !defined[id].IsSensitive {
+			t.Errorf("%s must be sensitive", id)
+		}
+		for _, role := range []string{RoleManager, RoleStaff, RoleViewer} {
+			if slices.Contains(SystemRolePermissionIDs(role), id) {
+				t.Errorf("%s must not get %s", role, id)
+			}
+		}
+	}
+	staff := SystemRolePermissionIDs(RoleStaff)
+	for _, id := range own {
+		if !slices.Contains(staff, id) {
+			t.Errorf("Staff must get %s to file their own kasbon", id)
+		}
+	}
+	if !slices.Contains(SystemRolePermissionIDs(RoleViewer), "hris:debt:view") {
+		t.Errorf("Viewer must get hris:debt:view")
+	}
+	got := slices.Clone(baselinePermissionVersions[4])
+	want := append(slices.Clone(own), all...)
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("baseline v4 = %v, want %v", got, want)
 	}
 }

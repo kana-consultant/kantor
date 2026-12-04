@@ -202,3 +202,17 @@ own `operational:legal_document:*` permissions:
   as both `recipient` and `expected_recipient`. Another address
   (`MCP_RECIPIENT_NOT_ALLOWED`) is web-only. Audit rows of these sends carry
   `via: "mcp"`.
+
+### Kasbon
+
+Employee loans and the company's debts to outside parties (`/hris/debts`) are
+tools under the caller's own `hris:debt:*` permissions:
+- Without `hris:debt:view_all` a caller lists, reads and files only their own
+  kasbon (`kind: "employee"`); the summary then covers only theirs
+  (`self: true`).
+- With `hris:debt:manage` (Admin by default) a caller also reviews requests,
+  records the payout (`disburse`), records installments and records company
+  debts (`kind: "external"`). An installment cannot exceed the outstanding
+  amount; the debt becomes `paid_off` when nothing is left.
+- Proof files (transfer receipts, installment proofs) are uploaded on the web
+  and served only through the protected file route; they are not tools.

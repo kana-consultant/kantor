@@ -44,6 +44,7 @@ import { Route as AuthenticatedOperationalLegalDocumentsIndexRouteImport } from 
 import { Route as AuthenticatedOperationalDomainsIndexRouteImport } from './routes/_authenticated/operational/domains/index'
 import { Route as AuthenticatedHrisReimbursementsIndexRouteImport } from './routes/_authenticated/hris/reimbursements/index'
 import { Route as AuthenticatedHrisPayslipsIndexRouteImport } from './routes/_authenticated/hris/payslips/index'
+import { Route as AuthenticatedHrisKasbonIndexRouteImport } from './routes/_authenticated/hris/kasbon/index'
 import { Route as AuthenticatedHrisEmployeesIndexRouteImport } from './routes/_authenticated/hris/employees/index'
 import { Route as AuthenticatedHrisContractsIndexRouteImport } from './routes/_authenticated/hris/contracts/index'
 import { Route as AuthenticatedOperationalVpsVpsIDRouteImport } from './routes/_authenticated/operational/vps/$vpsID'
@@ -51,6 +52,7 @@ import { Route as AuthenticatedOperationalProjectsProjectIdRouteImport } from '.
 import { Route as AuthenticatedOperationalLegalDocumentsDocumentIdRouteImport } from './routes/_authenticated/operational/legal-documents/$documentId'
 import { Route as AuthenticatedOperationalDomainsDomainIDRouteImport } from './routes/_authenticated/operational/domains/$domainID'
 import { Route as AuthenticatedHrisReimbursementsReimbursementIdRouteImport } from './routes/_authenticated/hris/reimbursements/$reimbursementId'
+import { Route as AuthenticatedHrisKasbonDebtIdRouteImport } from './routes/_authenticated/hris/kasbon/$debtId'
 import { Route as AuthenticatedHrisEmployeesEmployeeIdRouteImport } from './routes/_authenticated/hris/employees/$employeeId'
 import { Route as AuthenticatedHrisContractsNewRouteImport } from './routes/_authenticated/hris/contracts/new'
 import { Route as AuthenticatedHrisContractsContractIdRouteImport } from './routes/_authenticated/hris/contracts/$contractId'
@@ -252,6 +254,12 @@ const AuthenticatedHrisPayslipsIndexRoute =
     path: '/hris/payslips/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedHrisKasbonIndexRoute =
+  AuthenticatedHrisKasbonIndexRouteImport.update({
+    id: '/hris/kasbon/',
+    path: '/hris/kasbon/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedHrisEmployeesIndexRoute =
   AuthenticatedHrisEmployeesIndexRouteImport.update({
     id: '/hris/employees/',
@@ -292,6 +300,12 @@ const AuthenticatedHrisReimbursementsReimbursementIdRoute =
   AuthenticatedHrisReimbursementsReimbursementIdRouteImport.update({
     id: '/hris/reimbursements/$reimbursementId',
     path: '/hris/reimbursements/$reimbursementId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedHrisKasbonDebtIdRoute =
+  AuthenticatedHrisKasbonDebtIdRouteImport.update({
+    id: '/hris/kasbon/$debtId',
+    path: '/hris/kasbon/$debtId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedHrisEmployeesEmployeeIdRoute =
@@ -345,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/hris/contracts/$contractId': typeof AuthenticatedHrisContractsContractIdRoute
   '/hris/contracts/new': typeof AuthenticatedHrisContractsNewRoute
   '/hris/employees/$employeeId': typeof AuthenticatedHrisEmployeesEmployeeIdRoute
+  '/hris/kasbon/$debtId': typeof AuthenticatedHrisKasbonDebtIdRoute
   '/hris/reimbursements/$reimbursementId': typeof AuthenticatedHrisReimbursementsReimbursementIdRoute
   '/operational/domains/$domainID': typeof AuthenticatedOperationalDomainsDomainIDRoute
   '/operational/legal-documents/$documentId': typeof AuthenticatedOperationalLegalDocumentsDocumentIdRoute
@@ -352,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/operational/vps/$vpsID': typeof AuthenticatedOperationalVpsVpsIDRoute
   '/hris/contracts/': typeof AuthenticatedHrisContractsIndexRoute
   '/hris/employees/': typeof AuthenticatedHrisEmployeesIndexRoute
+  '/hris/kasbon/': typeof AuthenticatedHrisKasbonIndexRoute
   '/hris/payslips/': typeof AuthenticatedHrisPayslipsIndexRoute
   '/hris/reimbursements/': typeof AuthenticatedHrisReimbursementsIndexRoute
   '/operational/domains/': typeof AuthenticatedOperationalDomainsIndexRoute
@@ -391,6 +407,7 @@ export interface FileRoutesByTo {
   '/hris/contracts/$contractId': typeof AuthenticatedHrisContractsContractIdRoute
   '/hris/contracts/new': typeof AuthenticatedHrisContractsNewRoute
   '/hris/employees/$employeeId': typeof AuthenticatedHrisEmployeesEmployeeIdRoute
+  '/hris/kasbon/$debtId': typeof AuthenticatedHrisKasbonDebtIdRoute
   '/hris/reimbursements/$reimbursementId': typeof AuthenticatedHrisReimbursementsReimbursementIdRoute
   '/operational/domains/$domainID': typeof AuthenticatedOperationalDomainsDomainIDRoute
   '/operational/legal-documents/$documentId': typeof AuthenticatedOperationalLegalDocumentsDocumentIdRoute
@@ -398,6 +415,7 @@ export interface FileRoutesByTo {
   '/operational/vps/$vpsID': typeof AuthenticatedOperationalVpsVpsIDRoute
   '/hris/contracts': typeof AuthenticatedHrisContractsIndexRoute
   '/hris/employees': typeof AuthenticatedHrisEmployeesIndexRoute
+  '/hris/kasbon': typeof AuthenticatedHrisKasbonIndexRoute
   '/hris/payslips': typeof AuthenticatedHrisPayslipsIndexRoute
   '/hris/reimbursements': typeof AuthenticatedHrisReimbursementsIndexRoute
   '/operational/domains': typeof AuthenticatedOperationalDomainsIndexRoute
@@ -439,6 +457,7 @@ export interface FileRoutesById {
   '/_authenticated/hris/contracts/$contractId': typeof AuthenticatedHrisContractsContractIdRoute
   '/_authenticated/hris/contracts/new': typeof AuthenticatedHrisContractsNewRoute
   '/_authenticated/hris/employees/$employeeId': typeof AuthenticatedHrisEmployeesEmployeeIdRoute
+  '/_authenticated/hris/kasbon/$debtId': typeof AuthenticatedHrisKasbonDebtIdRoute
   '/_authenticated/hris/reimbursements/$reimbursementId': typeof AuthenticatedHrisReimbursementsReimbursementIdRoute
   '/_authenticated/operational/domains/$domainID': typeof AuthenticatedOperationalDomainsDomainIDRoute
   '/_authenticated/operational/legal-documents/$documentId': typeof AuthenticatedOperationalLegalDocumentsDocumentIdRoute
@@ -446,6 +465,7 @@ export interface FileRoutesById {
   '/_authenticated/operational/vps/$vpsID': typeof AuthenticatedOperationalVpsVpsIDRoute
   '/_authenticated/hris/contracts/': typeof AuthenticatedHrisContractsIndexRoute
   '/_authenticated/hris/employees/': typeof AuthenticatedHrisEmployeesIndexRoute
+  '/_authenticated/hris/kasbon/': typeof AuthenticatedHrisKasbonIndexRoute
   '/_authenticated/hris/payslips/': typeof AuthenticatedHrisPayslipsIndexRoute
   '/_authenticated/hris/reimbursements/': typeof AuthenticatedHrisReimbursementsIndexRoute
   '/_authenticated/operational/domains/': typeof AuthenticatedOperationalDomainsIndexRoute
@@ -487,6 +507,7 @@ export interface FileRouteTypes {
     | '/hris/contracts/$contractId'
     | '/hris/contracts/new'
     | '/hris/employees/$employeeId'
+    | '/hris/kasbon/$debtId'
     | '/hris/reimbursements/$reimbursementId'
     | '/operational/domains/$domainID'
     | '/operational/legal-documents/$documentId'
@@ -494,6 +515,7 @@ export interface FileRouteTypes {
     | '/operational/vps/$vpsID'
     | '/hris/contracts/'
     | '/hris/employees/'
+    | '/hris/kasbon/'
     | '/hris/payslips/'
     | '/hris/reimbursements/'
     | '/operational/domains/'
@@ -533,6 +555,7 @@ export interface FileRouteTypes {
     | '/hris/contracts/$contractId'
     | '/hris/contracts/new'
     | '/hris/employees/$employeeId'
+    | '/hris/kasbon/$debtId'
     | '/hris/reimbursements/$reimbursementId'
     | '/operational/domains/$domainID'
     | '/operational/legal-documents/$documentId'
@@ -540,6 +563,7 @@ export interface FileRouteTypes {
     | '/operational/vps/$vpsID'
     | '/hris/contracts'
     | '/hris/employees'
+    | '/hris/kasbon'
     | '/hris/payslips'
     | '/hris/reimbursements'
     | '/operational/domains'
@@ -580,6 +604,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hris/contracts/$contractId'
     | '/_authenticated/hris/contracts/new'
     | '/_authenticated/hris/employees/$employeeId'
+    | '/_authenticated/hris/kasbon/$debtId'
     | '/_authenticated/hris/reimbursements/$reimbursementId'
     | '/_authenticated/operational/domains/$domainID'
     | '/_authenticated/operational/legal-documents/$documentId'
@@ -587,6 +612,7 @@ export interface FileRouteTypes {
     | '/_authenticated/operational/vps/$vpsID'
     | '/_authenticated/hris/contracts/'
     | '/_authenticated/hris/employees/'
+    | '/_authenticated/hris/kasbon/'
     | '/_authenticated/hris/payslips/'
     | '/_authenticated/hris/reimbursements/'
     | '/_authenticated/operational/domains/'
@@ -852,6 +878,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHrisPayslipsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/hris/kasbon/': {
+      id: '/_authenticated/hris/kasbon/'
+      path: '/hris/kasbon'
+      fullPath: '/hris/kasbon/'
+      preLoaderRoute: typeof AuthenticatedHrisKasbonIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/hris/employees/': {
       id: '/_authenticated/hris/employees/'
       path: '/hris/employees'
@@ -899,6 +932,13 @@ declare module '@tanstack/react-router' {
       path: '/hris/reimbursements/$reimbursementId'
       fullPath: '/hris/reimbursements/$reimbursementId'
       preLoaderRoute: typeof AuthenticatedHrisReimbursementsReimbursementIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/hris/kasbon/$debtId': {
+      id: '/_authenticated/hris/kasbon/$debtId'
+      path: '/hris/kasbon/$debtId'
+      fullPath: '/hris/kasbon/$debtId'
+      preLoaderRoute: typeof AuthenticatedHrisKasbonDebtIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/hris/employees/$employeeId': {
@@ -951,6 +991,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedHrisContractsContractIdRoute: typeof AuthenticatedHrisContractsContractIdRoute
   AuthenticatedHrisContractsNewRoute: typeof AuthenticatedHrisContractsNewRoute
   AuthenticatedHrisEmployeesEmployeeIdRoute: typeof AuthenticatedHrisEmployeesEmployeeIdRoute
+  AuthenticatedHrisKasbonDebtIdRoute: typeof AuthenticatedHrisKasbonDebtIdRoute
   AuthenticatedHrisReimbursementsReimbursementIdRoute: typeof AuthenticatedHrisReimbursementsReimbursementIdRoute
   AuthenticatedOperationalDomainsDomainIDRoute: typeof AuthenticatedOperationalDomainsDomainIDRoute
   AuthenticatedOperationalLegalDocumentsDocumentIdRoute: typeof AuthenticatedOperationalLegalDocumentsDocumentIdRoute
@@ -958,6 +999,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedOperationalVpsVpsIDRoute: typeof AuthenticatedOperationalVpsVpsIDRoute
   AuthenticatedHrisContractsIndexRoute: typeof AuthenticatedHrisContractsIndexRoute
   AuthenticatedHrisEmployeesIndexRoute: typeof AuthenticatedHrisEmployeesIndexRoute
+  AuthenticatedHrisKasbonIndexRoute: typeof AuthenticatedHrisKasbonIndexRoute
   AuthenticatedHrisPayslipsIndexRoute: typeof AuthenticatedHrisPayslipsIndexRoute
   AuthenticatedHrisReimbursementsIndexRoute: typeof AuthenticatedHrisReimbursementsIndexRoute
   AuthenticatedOperationalDomainsIndexRoute: typeof AuthenticatedOperationalDomainsIndexRoute
@@ -995,6 +1037,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedHrisContractsNewRoute: AuthenticatedHrisContractsNewRoute,
   AuthenticatedHrisEmployeesEmployeeIdRoute:
     AuthenticatedHrisEmployeesEmployeeIdRoute,
+  AuthenticatedHrisKasbonDebtIdRoute: AuthenticatedHrisKasbonDebtIdRoute,
   AuthenticatedHrisReimbursementsReimbursementIdRoute:
     AuthenticatedHrisReimbursementsReimbursementIdRoute,
   AuthenticatedOperationalDomainsDomainIDRoute:
@@ -1006,6 +1049,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOperationalVpsVpsIDRoute: AuthenticatedOperationalVpsVpsIDRoute,
   AuthenticatedHrisContractsIndexRoute: AuthenticatedHrisContractsIndexRoute,
   AuthenticatedHrisEmployeesIndexRoute: AuthenticatedHrisEmployeesIndexRoute,
+  AuthenticatedHrisKasbonIndexRoute: AuthenticatedHrisKasbonIndexRoute,
   AuthenticatedHrisPayslipsIndexRoute: AuthenticatedHrisPayslipsIndexRoute,
   AuthenticatedHrisReimbursementsIndexRoute:
     AuthenticatedHrisReimbursementsIndexRoute,
