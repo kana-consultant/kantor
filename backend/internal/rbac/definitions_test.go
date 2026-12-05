@@ -90,8 +90,8 @@ func TestLegalDocumentPermissionsAreSensitiveAndAdminOnly(t *testing.T) {
 }
 
 func TestBaselineV2GrantsHRDocumentPermissions(t *testing.T) {
-	if currentBaselineVersion != 4 {
-		t.Fatalf("currentBaselineVersion = %d, want 4", currentBaselineVersion)
+	if currentBaselineVersion != 5 {
+		t.Fatalf("currentBaselineVersion = %d, want 5", currentBaselineVersion)
 	}
 	got := slices.Clone(baselinePermissionVersions[2])
 	want := slices.Clone(hrDocumentPermissions)
@@ -101,7 +101,7 @@ func TestBaselineV2GrantsHRDocumentPermissions(t *testing.T) {
 		t.Fatalf("baseline v2 = %v, want %v", got, want)
 	}
 	for version := 1; version <= currentBaselineVersion; version++ {
-		if len(baselinePermissionVersions[version]) == 0 {
+		if len(baselinePermissionVersions[version]) == 0 && len(baselineFollowers[version]) == 0 {
 			t.Fatalf("baseline version %d is empty", version)
 		}
 	}
@@ -147,5 +147,35 @@ func TestDebtPermissionsDefaults(t *testing.T) {
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Fatalf("baseline v4 = %v, want %v", got, want)
+	}
+}
+
+func TestBaselineV5LetsReimbursementRolesFileKasbon(t *testing.T) {
+	want := []permissionFollower{
+		{grant: "hris:debt:view", ifHolds: "hris:reimbursement:view"},
+		{grant: "hris:debt:create", ifHolds: "hris:reimbursement:create"},
+	}
+	if !slices.Equal(baselineFollowers[5], want) {
+		t.Fatalf("baseline v5 followers = %v, want %v", baselineFollowers[5], want)
+	}
+	defined := map[string]PermissionDefinition{}
+	for _, permission := range DefaultPermissions() {
+		defined[permission.ID] = permission
+	}
+	for version, followers := range baselineFollowers {
+		for _, follower := range followers {
+			granted, ok := defined[follower.grant]
+			if !ok {
+				t.Fatalf("v%d grants unknown permission %s", version, follower.grant)
+			}
+			if _, ok := defined[follower.ifHolds]; !ok {
+				t.Fatalf("v%d follows unknown permission %s", version, follower.ifHolds)
+			}
+			// Followers reach custom roles admins built by hand: never hand
+			// out anything sensitive this way.
+			if granted.IsSensitive {
+				t.Errorf("v%d follower grants sensitive %s", version, follower.grant)
+			}
+		}
 	}
 }

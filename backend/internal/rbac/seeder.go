@@ -220,7 +220,25 @@ var baselinePermissionVersions = map[int][]string{
 	},
 }
 
-const currentBaselineVersion = 4
+// baselineFollowers reach custom roles too: a version may grant a permission
+// to every role (system or custom) that already holds a related one, so a new
+// feature reaches the people who use its sibling.
+type permissionFollower struct {
+	grant   string
+	ifHolds string
+}
+
+var baselineFollowers = map[int][]permissionFollower{
+	// v5: v4 gave Kasbon only to the system roles, but employees often sit in
+	// custom roles. Whoever can see or file reimbursements may now see and
+	// file their own kasbon (view_all and manage stay Admin only).
+	5: {
+		{grant: "hris:debt:view", ifHolds: "hris:reimbursement:view"},
+		{grant: "hris:debt:create", ifHolds: "hris:reimbursement:create"},
+	},
+}
+
+const currentBaselineVersion = 5
 
 func ensureBaselinePermissions(ctx context.Context, tx pgx.Tx, roleIDs map[string]string) error {
 	// The applied version is the highest of the legacy marker
@@ -276,6 +294,22 @@ func ensureBaselinePermissions(ctx context.Context, tx pgx.Tx, roleIDs map[strin
 
 	// Insert-only: an existing legacy marker is left as it is (fresh
 	// databases get one), and the new version is recorded as its own row.
+	followQuery := `
+		INSERT INTO role_permissions (role_id, permission_id)
+		SELECT rp.role_id, $1
+		FROM role_permissions rp
+		JOIN roles r ON r.id = rp.role_id
+		WHERE rp.permission_id = $2 AND r.slug <> $3
+		ON CONFLICT DO NOTHING
+	`
+	for version := stored + 1; version <= currentBaselineVersion; version++ {
+		for _, follower := range baselineFollowers[version] {
+			if _, err := tx.Exec(ctx, followQuery, follower.grant, follower.ifHolds, RoleSuperAdmin); err != nil {
+				return fmt.Errorf("grant %s to roles holding %s: %w", follower.grant, follower.ifHolds, err)
+			}
+		}
+	}
+
 	value := fmt.Sprintf(`{"version": %d}`, currentBaselineVersion)
 	for _, key := range []string{"rbac_baseline_version", fmt.Sprintf("rbac_baseline_v%d", currentBaselineVersion)} {
 		if _, err := tx.Exec(ctx, `
