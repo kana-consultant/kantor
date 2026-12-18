@@ -34,6 +34,8 @@ type UpsertLeadParams struct {
 	CompanyName    *string
 	EstimatedValue int64
 	CreatedBy      string
+	// IntakeMeta is raw JSON stored only on insert (public website form).
+	IntakeMeta []byte
 }
 
 type ListLeadsParams struct {
@@ -74,9 +76,9 @@ func (r *LeadsRepository) CreateLead(ctx context.Context, params UpsertLeadParam
 
 	row := repository.DB(ctx, r.db).QueryRow(ctx, `
 		INSERT INTO leads (
-			name, phone, email, source_channel, pipeline_status, campaign_id, assigned_to, notes, company_name, estimated_value, created_by
+			name, phone, email, source_channel, pipeline_status, campaign_id, assigned_to, notes, company_name, estimated_value, created_by, intake_meta
 		)
-		VALUES ($1, NULLIF($2, ''), NULLIF($3, ''), $4, $5, NULLIF($6, '')::uuid, NULLIF($7, '')::uuid, NULLIF($8, ''), NULLIF($9, ''), $10, $11::uuid)
+		VALUES ($1, NULLIF($2, ''), NULLIF($3, ''), $4, $5, NULLIF($6, '')::uuid, NULLIF($7, '')::uuid, NULLIF($8, ''), NULLIF($9, ''), $10, $11::uuid, $12::jsonb)
 		RETURNING id::text
 	`,
 		params.Name,
@@ -90,6 +92,7 @@ func (r *LeadsRepository) CreateLead(ctx context.Context, params UpsertLeadParam
 		nullableLeadText(params.CompanyName),
 		params.EstimatedValue,
 		params.CreatedBy,
+		nullableLeadJSON(params.IntakeMeta),
 	)
 
 	var leadID string
@@ -691,4 +694,46 @@ func labelForLeadStatus(status string) string {
 		}
 	}
 	return status
+}
+
+func nullableLeadJSON(value []byte) any {
+	if len(value) == 0 {
+		return nil
+	}
+	return string(value)
+}
+
+// ResolveIntakeOwnerID picks the user recorded as created_by on leads that
+// arrive without a signed-in user (the public website form): the oldest active
+// super admin, else the oldest active user allowed to create leads. Returns ""
+// when the tenant has neither.
+func (r *LeadsRepository) ResolveIntakeOwnerID(ctx context.Context) (string, error) {
+	ctx, cancel := repository.QueryContext(ctx)
+	defer cancel()
+
+	var userID string
+	err := repository.DB(ctx, r.db).QueryRow(ctx, `
+		SELECT users.id::text
+		FROM users
+		WHERE users.is_active = TRUE
+			AND (
+				users.is_super_admin = TRUE
+				OR EXISTS (
+					SELECT 1
+					FROM user_module_roles
+					JOIN roles ON roles.id = user_module_roles.role_id AND roles.is_active = TRUE
+					JOIN role_permissions ON role_permissions.role_id = roles.id
+					JOIN permissions ON permissions.id = role_permissions.permission_id
+					WHERE user_module_roles.user_id = users.id
+						AND role_permissions.permission_id = 'marketing:leads:create'
+						AND permissions.module_id = user_module_roles.module_id
+				)
+			)
+		ORDER BY users.is_super_admin DESC, users.created_at ASC
+		LIMIT 1
+	`).Scan(&userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return userID, err
 }

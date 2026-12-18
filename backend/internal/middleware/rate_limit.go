@@ -24,9 +24,21 @@ type rateLimitEntry struct {
 }
 
 func NewIPRateLimit(maxRequests int, window time.Duration, code string, message string) func(http.Handler) http.Handler {
-	return newRateLimit(maxRequests, window, code, message, func(r *http.Request) string {
+	return newRateLimit(maxRequests, window, errorResponder(code, message), func(r *http.Request) string {
 		return clientIPFromRequest(r)
 	})
+}
+
+// NewKeyedRateLimit throttles by a caller-supplied key and lets the caller
+// write the 429 body, for public endpoints whose clients expect their own
+// response shape. Retry-After is set before onLimited runs.
+func NewKeyedRateLimit(
+	maxRequests int,
+	window time.Duration,
+	keyFn func(*http.Request) string,
+	onLimited func(w http.ResponseWriter, retryAfterSeconds int),
+) func(http.Handler) http.Handler {
+	return newRateLimit(maxRequests, window, onLimited, keyFn)
 }
 
 // NewUserRateLimit returns a middleware that throttles authenticated traffic
@@ -34,7 +46,7 @@ func NewIPRateLimit(maxRequests int, window time.Duration, code string, message 
 // public routes accidentally wrapped with this middleware) it falls back to
 // the request IP so that anonymous traffic is still bounded.
 func NewUserRateLimit(maxRequests int, window time.Duration, code string, message string) func(http.Handler) http.Handler {
-	return newRateLimit(maxRequests, window, code, message, func(r *http.Request) string {
+	return newRateLimit(maxRequests, window, errorResponder(code, message), func(r *http.Request) string {
 		if principal, ok := PrincipalFromContext(r.Context()); ok && principal.UserID != "" {
 			return "user:" + principal.UserID
 		}
@@ -42,7 +54,15 @@ func NewUserRateLimit(maxRequests int, window time.Duration, code string, messag
 	})
 }
 
-func newRateLimit(maxRequests int, window time.Duration, code string, message string, keyFn func(*http.Request) string) func(http.Handler) http.Handler {
+func errorResponder(code string, message string) func(http.ResponseWriter, int) {
+	return func(w http.ResponseWriter, retryAfterSeconds int) {
+		response.WriteError(w, http.StatusTooManyRequests, code, message, map[string]int{
+			"retry_after_seconds": retryAfterSeconds,
+		})
+	}
+}
+
+func newRateLimit(maxRequests int, window time.Duration, onLimited func(http.ResponseWriter, int), keyFn func(*http.Request) string) func(http.Handler) http.Handler {
 	limiter := &ipRateLimiter{
 		maxRequests: maxRequests,
 		window:      window,
@@ -59,9 +79,7 @@ func newRateLimit(maxRequests int, window time.Duration, code string, message st
 				}
 
 				w.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds))
-				response.WriteError(w, http.StatusTooManyRequests, code, message, map[string]int{
-					"retry_after_seconds": retryAfterSeconds,
-				})
+				onLimited(w, retryAfterSeconds)
 				return
 			}
 
