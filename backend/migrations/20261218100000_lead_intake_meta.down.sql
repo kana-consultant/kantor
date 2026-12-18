@@ -1,0 +1,1 @@
+ALTER TABLE leads DROP COLUMN IF EXISTS intake_meta;

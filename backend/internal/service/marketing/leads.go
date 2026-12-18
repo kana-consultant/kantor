@@ -56,6 +56,7 @@ type leadsRepository interface {
 	ListActivities(ctx context.Context, leadID string) ([]model.LeadActivity, error)
 	CreateActivity(ctx context.Context, params marketingrepo.CreateLeadActivityParams) (model.LeadActivity, error)
 	Summary(ctx context.Context) (model.LeadSummary, error)
+	ResolveIntakeOwnerID(ctx context.Context) (string, error)
 }
 
 type leadsAuthRepository interface {

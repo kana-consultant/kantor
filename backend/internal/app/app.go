@@ -80,6 +80,8 @@ type App struct {
 	legalHandler *legalhandler.Handler
 	// debtsHandler serves /hris/debts (Kasbon).
 	debtsHandler *hrishandler.DebtsHandler
+	// publicLeadsHandler serves /public/leads: the website contact form intake.
+	publicLeadsHandler *marketinghandler.PublicLeadsHandler
 }
 
 func New(ctx context.Context, cfg config.Config) (*App, error) {
@@ -310,6 +312,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		auditRepository:      auditRepository,
 		legalHandler:         legalhandler.NewHandler(legalService),
 		debtsHandler:         hrishandler.NewDebtsHandler(debtsService, cfg.UploadsDir),
+		publicLeadsHandler:   marketinghandler.NewPublicLeadsHandler(leadsService, cfg.JWTSecret),
 	}
 	router, err := application.buildRouter(
 		auditService,
@@ -438,14 +441,34 @@ func (a *App) buildRouter(
 	router.Use(platformmiddleware.AuditMiddleware(auditService))
 	router.Use(platformmiddleware.MaxBodySize(1 << 20)) // 1 MB default for JSON endpoints
 	router.Use(platformmiddleware.LoggingMiddleware)
-	router.Use(cors.Handler(cors.Options{
+	appCORS := cors.Handler(cors.Options{
 		AllowedOrigins:   a.cfg.CORSOrigins,
 		AllowedMethods:   []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-Requested-With", "X-Csrf-Token"},
 		ExposedHeaders:   []string{"Link"},
 		AllowCredentials: true,
 		MaxAge:           300,
-	}))
+	})
+	// The public intake routes are called from the tenant's own websites, on
+	// other origins. They take no credentials and read no cookies, so any
+	// origin may call them; credentialed requests stay limited to CORSOrigins.
+	publicCORS := cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"*"},
+		AllowedMethods:   []string{http.MethodPost, http.MethodOptions},
+		AllowedHeaders:   []string{"Accept", "Content-Type", "X-Requested-With"},
+		AllowCredentials: false,
+		MaxAge:           600,
+	})
+	router.Use(func(next http.Handler) http.Handler {
+		app, public := appCORS(next), publicCORS(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasPrefix(r.URL.Path, publicAPIPrefix) {
+				public.ServeHTTP(w, r)
+				return
+			}
+			app.ServeHTTP(w, r)
+		})
+	})
 
 	// Prometheus scraping endpoint. No auth so a sidecar / kube probe can hit
 	// it; protect at the network layer (allowlist) if the deployment exposes
@@ -494,6 +517,9 @@ func (a *App) buildRouter(
 					"status": "ok",
 				}, nil)
 			})
+			if a.publicLeadsHandler != nil {
+				r.Route("/public/leads", a.publicLeadsHandler.RegisterRoutes)
+			}
 
 			r.Group(func(protected chi.Router) {
 				protected.Use(platformmiddleware.AuthMiddleware(authService.ParseAccessToken, a.permissionCache.Load, a.accessTokenBlacklist, patService.Authenticate))
@@ -972,6 +998,9 @@ func ensureRuntimeDirectories(cfg config.Config) error {
 const defaultTenantID = "00000000-0000-0000-0000-000000000001"
 
 const mcpServerVersion = "0.1.0"
+
+// publicAPIPrefix holds the unauthenticated routes called from tenant websites.
+const publicAPIPrefix = "/api/v1/public/"
 
 // seedTenants ensures every tenant defined in the TENANTS env var exists in the
 // database with the correct name, slug, domains, and a WA config row.

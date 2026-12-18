@@ -58,6 +58,7 @@ var excludedSuffixes = []string{
 // the human approved, and a contract cannot be cc'd. The send tools also need
 // confirm=true (see RequireConfirm); the rendered files above stay excluded.
 var excludedContains = []string{
+	"/public/",
 	"/auth/pat",
 	"/oauth",
 	"/files/",
