@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import Papa from "papaparse";
 import { Controller, useForm } from "react-hook-form";
-import { Download, FolderKanban, LayoutList, MessageSquarePlus, Plus } from "lucide-react";
+import { Download, FolderKanban, Globe, LayoutList, MessageSquarePlus, Plus } from "lucide-react";
 import { z } from "zod";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -23,6 +23,7 @@ import {
 import { EmptyState } from "@/components/shared/empty-state";
 import { ExportButton } from "@/components/shared/export-button";
 import { FormModal } from "@/components/shared/form-modal";
+import { WebsiteFormGuideDialog } from "@/components/marketing/website-form-guide-dialog";
 import { MarketingLeadsPipeline } from "@/components/shared/marketing-leads-pipeline";
 import { PermissionGate } from "@/components/shared/permission-gate";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -53,6 +54,8 @@ import {
 import { employeesKeys, listEmployees } from "@/services/hris-employees";
 import type { EmployeeFilters } from "@/types/hris";
 import type { Lead, LeadFilters, LeadFormValues, LeadImportSummary } from "@/types/marketing";
+
+const LEAD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const leadSchema = z
   .object({
@@ -149,6 +152,7 @@ function MarketingLeadsPage() {
   const [filters, setFilters] = useState<LeadFilters>(defaultFilters);
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showWebsiteForm, setShowWebsiteForm] = useState(false);
   const [showActivityForm, setShowActivityForm] = useState(false);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
@@ -160,27 +164,42 @@ function MarketingLeadsPage() {
   const [importResult, setImportResult] = useState<LeadImportSummary | null>(null);
   const [isParsingImport, setIsParsingImport] = useState(false);
 
+  // Deep link from a notification (#lead:<id>), also when the page is already
+  // open: window.location.assign with only a new hash fires hashchange.
   useEffect(() => {
     if (typeof window === "undefined") {
-      return;
+      return undefined;
     }
 
-    const hash = window.location.hash;
-    if (!hash.startsWith("#lead:")) {
-      return;
-    }
+    const openFromHash = () => {
+      const hash = window.location.hash;
+      if (!hash.startsWith("#lead:")) {
+        return;
+      }
 
-    const leadId = decodeURIComponent(hash.slice("#lead:".length)).trim();
-    if (!leadId) {
-      return;
-    }
+      // The id ends up in API paths, so only a real lead id (a UUID) is
+      // accepted; a crafted or broken hash is ignored.
+      let leadId = "";
+      try {
+        leadId = decodeURIComponent(hash.slice("#lead:".length)).trim();
+      } catch {
+        return;
+      }
+      if (!LEAD_ID_PATTERN.test(leadId)) {
+        return;
+      }
 
-    setSelectedLeadId(leadId);
-    window.history.replaceState(
-      window.history.state,
-      document.title,
-      `${window.location.pathname}${window.location.search}`,
-    );
+      setSelectedLeadId(leadId);
+      window.history.replaceState(
+        window.history.state,
+        document.title,
+        `${window.location.pathname}${window.location.search}`,
+      );
+    };
+
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
   }, []);
 
   const employeesQuery = useQuery({
@@ -514,8 +533,12 @@ function MarketingLeadsPage() {
               Table view
               </Button>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_auto_auto]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_auto_auto_auto]">
               <PermissionGate permission={permissions.marketingLeadsView}>
+                <Button className="w-full sm:w-auto" onClick={() => setShowWebsiteForm(true)} variant="outline">
+                <Globe className="mr-2 h-4 w-4" />
+                Form website
+                </Button>
                 <ExportButton
                   className="w-full sm:w-auto"
                   endpoint="/marketing/leads/export"
@@ -930,6 +953,12 @@ function MarketingLeadsPage() {
         />
       </FormModal>
 
+      <WebsiteFormGuideDialog
+        canSendTest={hasPermission(permissions.marketingLeadsCreate)}
+        onOpenChange={setShowWebsiteForm}
+        open={showWebsiteForm}
+      />
+
       <ConfirmDialog
         confirmLabel="Delete lead"
         description={leadToDelete ? `Lead "${leadToDelete.name}" and its activity history will be removed.` : ""}
@@ -1015,11 +1044,11 @@ function LeadDetailDrawer({
               <DetailRow label="Campaign" value={lead.campaign_name ?? "Not linked"} />
               <DetailRow label="Assigned" value={lead.assigned_to_name ?? "Unassigned"} />
               <DetailRow label="Estimated value" value={formatIDR(lead.estimated_value)} />
-              <DetailRow label="Contact" value={lead.phone || lead.email || "No contact"} />
+              <DetailRow label="Contact" value={[lead.phone, lead.email].filter(Boolean).join(" · ") || "No contact"} />
 
               <Card className="p-6">
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-mkt">Notes</p>
-                <p className="mt-3 text-sm text-text-secondary">{lead.notes || "No notes yet."}</p>
+                <p className="mt-3 whitespace-pre-line break-words text-sm text-text-secondary">{lead.notes || "No notes yet."}</p>
               </Card>
 
               <Card className="p-6">
