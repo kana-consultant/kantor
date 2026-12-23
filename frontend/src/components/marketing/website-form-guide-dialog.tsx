@@ -40,7 +40,7 @@ function exampleSnippet(endpoint: string) {
   }),
 });
 // Berhasil: { "ok": true }
-// Kurang isian: 422 { "ok": false, "missing": ["email", ...] }`;
+// Kurang isian atau email tidak valid: 422 { "ok": false, "missing": ["email", ...] }`;
 }
 
 const requiredFields = [
@@ -111,7 +111,8 @@ export function WebsiteFormGuideDialog({ open, onOpenChange, canSendTest }: Webs
           name: "Contoh Lead Website",
           company: "Uji coba form website",
           problem: "Lead uji dari tombol \"Kirim lead uji\" di Kantor. Aman dihapus.",
-          email: "uji-form@example.com",
+          // Not an email: the server rejects domains that cannot receive mail.
+          whatsapp: "+620000000000",
           source: "uji-coba",
         }),
       });
@@ -210,8 +211,8 @@ export function WebsiteFormGuideDialog({ open, onOpenChange, canSendTest }: Webs
             <section className="rounded-md border border-border bg-surface-muted/40 p-3">
               <p className="font-semibold text-text-primary">Aman dari spam</p>
               <p className="mt-1">
-                Ada kolom jebakan bot (<code className="font-mono">website</code>) dan batas 5 kiriman per 10 menit per
-                pengunjung.
+                Ada kolom jebakan bot (<code className="font-mono">website</code>), batas 5 kiriman per 10 menit per
+                pengunjung, dan cek domain email. Email dengan domain yang tidak ada ditolak.
               </p>
             </section>
 

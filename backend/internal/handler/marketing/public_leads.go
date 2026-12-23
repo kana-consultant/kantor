@@ -32,6 +32,8 @@ type PublicLeadsHandler struct {
 	service   *marketingservice.LeadsService
 	validator *validator.Validate
 	ipHashKey []byte
+	// emailDomains drops addresses whose domain cannot receive mail.
+	emailDomains *emailDomainChecker
 }
 
 const (
@@ -45,9 +47,10 @@ const (
 // enumerating the IPv4 space.
 func NewPublicLeadsHandler(service *marketingservice.LeadsService, ipHashKey string) *PublicLeadsHandler {
 	return &PublicLeadsHandler{
-		service:   service,
-		validator: newValidator(),
-		ipHashKey: []byte("lead-intake:" + ipHashKey),
+		service:      service,
+		validator:    newValidator(),
+		ipHashKey:    []byte("lead-intake:" + ipHashKey),
+		emailDomains: newEmailDomainChecker(&net.Resolver{PreferGo: true}),
 	}
 }
 
@@ -106,6 +109,10 @@ func (h *PublicLeadsHandler) contactInquiry(w http.ResponseWriter, r *http.Reque
 	}
 
 	inquiry, missing := h.buildInquiry(request)
+	// Checked last, so an incomplete form costs no DNS lookup.
+	if len(missing) == 0 && inquiry.Email != "" && !h.emailDomains.Accepts(r.Context(), inquiry.Email) {
+		missing = append(missing, "email")
+	}
 	if len(missing) > 0 {
 		writeInquiryJSON(w, http.StatusUnprocessableEntity, map[string]any{"ok": false, "missing": missing})
 		return
