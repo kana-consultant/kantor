@@ -29,7 +29,13 @@ The server trims every field. Optional fields longer than their cap are cut to t
 | `name` | 120 | |
 | `company` | 160 | |
 | `problem` | 4000 | |
-| `email` *or* `whatsapp` | 200 / 40 | At least one. `email` must be a valid address. `whatsapp` is digits with an optional leading `+`; spaces, `-`, `(`, `)` and `.` are removed before checking, leaving 6–20 digits. |
+| `email` *or* `whatsapp` | 200 / 40 | At least one. `email` must be a valid address on a domain that can receive mail (see below). `whatsapp` is digits with an optional leading `+`; spaces, `-`, `(`, `)` and `.` are removed before checking, leaving 6–20 digits. |
+
+#### Email domain check
+
+Once the rest of the form is valid, the server looks up the email's domain in DNS. It answers 422 with `missing: ["email"]` when the domain does not exist, has neither an MX nor an address record, or publishes a null MX (`example.com` does, so use a real domain when testing). A valid `whatsapp` does not make up for a bad `email`; leave `email` out instead.
+
+If DNS gives no answer within 3 seconds, the submission is accepted. The check does not prove that the mailbox itself exists.
 
 ### Optional (general)
 
