@@ -1,3 +1,4 @@
+import { humanizeValue, statusLabel } from "@/lib/status-label";
 import { cn } from "@/lib/utils";
 
 type StatusVariant =
@@ -59,10 +60,6 @@ const tones = {
   draft: tone("bg-surface-muted", "text-text-secondary", "bg-text-tertiary"),
   archived: tone("bg-surface-muted", "text-text-tertiary", "bg-text-tertiary"),
 };
-
-function normalizeStatusLabel(status: string) {
-  return status.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 function resolveTone(status: string, variant: StatusVariant): Tone {
   const normalized = status.trim().toLowerCase();
@@ -347,7 +344,7 @@ export function StatusBadge({
       )}
     >
       <span aria-hidden="true" className={cn("h-1.5 w-1.5 shrink-0 rounded-full", resolved.dotClassName)} />
-      <span>{label ?? normalizeStatusLabel(value)}</span>
+      <span>{label ?? (variant === "campaign-status" ? humanizeValue(value) : statusLabel(value))}</span>
     </span>
   );
 }

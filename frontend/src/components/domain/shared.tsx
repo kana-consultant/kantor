@@ -37,13 +37,6 @@ export function DNSPill({ status }: { status: DomainCheckStatus }) {
   );
 }
 
-export function formatDateTime(iso?: string | null) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString();
-}
-
 export function relativeTime(iso?: string | null): string {
   if (!iso) return "belum pernah";
   const d = new Date(iso).getTime();
@@ -198,7 +191,7 @@ function CostField({
   const [raw, setRaw] = useState<string>(amount ? amount.toLocaleString("id-ID") : "");
   return (
     <div className="block text-sm">
-      <span className="mb-1 block font-medium">Biaya per cycle</span>
+      <span className="mb-1 block font-medium">Biaya per siklus</span>
       <div className="flex gap-2">
         <div className="w-28 shrink-0">
           <Select value={currency || "IDR"} options={CURRENCY_OPTIONS} onValueChange={(v) => onChange(v, amount)} />
@@ -261,7 +254,7 @@ export function DomainFormDialog({
             <div className="rounded border border-error/40 bg-error-light px-3 py-2 text-sm text-error">{submitError}</div>
           )}
 
-          <FormSection title="Identitas" hint="Nama domain + registrar — buat memudahkan tracking renewal.">
+          <FormSection title="Identitas" hint="Nama domain dan registrar, supaya perpanjangannya mudah dipantau.">
             <LabeledInput
               label="Nama domain"
               value={values.name}
@@ -283,17 +276,17 @@ export function DomainFormDialog({
               placeholder="ns1.example.com, ns2.example.com"
               hint="Pisahkan koma."
             />
-            <LabeledInput label="Tags" value={tagsRaw} onChange={setTagsRaw} placeholder="prod, marketing" hint="Pisahkan koma." />
+            <LabeledInput label="Tag" value={tagsRaw} onChange={setTagsRaw} placeholder="prod, marketing" hint="Pisahkan koma." />
           </FormSection>
 
-          <FormSection title="Billing" hint="Tagihan & expiry date — alert renewal H-30 sebelum expired.">
+          <FormSection title="Tagihan" hint="Tagihan dan tanggal kedaluwarsa. Pengingat perpanjangan muncul H-30.">
             <CostField
               currency={values.cost_currency}
               amount={values.cost_amount}
               onChange={(c, a) => setValues({ ...values, cost_currency: c, cost_amount: a })}
             />
             <LabeledSelect
-              label="Billing cycle"
+              label="Siklus tagihan"
               value={values.billing_cycle}
               onValueChange={(v) => setValues({ ...values, billing_cycle: v as DomainFormValues["billing_cycle"] })}
               options={[
@@ -302,26 +295,26 @@ export function DomainFormDialog({
               ]}
             />
             <LabeledInput
-              label="Expiry date"
+              label="Tanggal kedaluwarsa"
               type="date"
               value={values.expiry_date ?? ""}
               onChange={(v) => setValues({ ...values, expiry_date: v || null })}
-              hint="Kalau WHOIS sync aktif, akan auto-update tiap 24 jam."
+              hint="Kalau sinkron WHOIS aktif, tanggal ini diperbarui otomatis tiap 24 jam."
             />
             <LabeledSelect
               label="Status"
               value={values.status}
               onValueChange={(v) => setValues({ ...values, status: v as DomainFormValues["status"] })}
               options={[
-                { value: "active", label: "Active" },
-                { value: "expired", label: "Expired" },
-                { value: "transferring", label: "Transferring" },
+                { value: "active", label: "Aktif" },
+                { value: "expired", label: "Kedaluwarsa" },
+                { value: "transferring", label: "Proses transfer" },
                 { value: "parked", label: "Parked" },
               ]}
             />
           </FormSection>
 
-          <FormSection title="Monitoring otomatis" hint="DNS check + WHOIS sync. Optional.">
+          <FormSection title="Monitoring otomatis" hint="Cek DNS dan sinkron WHOIS. Opsional.">
             <label className="flex items-center gap-2 text-sm md:col-span-2">
               <input
                 type="checkbox"
@@ -329,18 +322,18 @@ export function DomainFormDialog({
                 onChange={(e) => setValues({ ...values, dns_check_enabled: e.target.checked })}
               />
               <span>
-                <strong>DNS check</strong> — resolve domain berkala, alert kalau gagal.
+                <strong>Cek DNS</strong> — resolve domain berkala, alert kalau gagal.
               </span>
             </label>
             <LabeledNumber
-              label="DNS interval"
+              label="Interval DNS"
               suffix="detik"
               value={values.dns_check_interval_seconds}
               onChange={(v) => setValues({ ...values, dns_check_interval_seconds: v })}
-              hint="Min 60, max 86400 (1 hari). Default 3600 (1 jam)."
+              hint="Minimal 60, maksimal 86400 (1 hari). Default 3600 (1 jam)."
             />
             <LabeledInput
-              label="Expected IP (opsional)"
+              label="IP yang diharapkan (opsional)"
               value={values.dns_expected_ip}
               onChange={(v) => setValues({ ...values, dns_expected_ip: v })}
               placeholder="203.0.113.10"
@@ -353,13 +346,13 @@ export function DomainFormDialog({
                 onChange={(e) => setValues({ ...values, whois_sync_enabled: e.target.checked })}
               />
               <span>
-                <strong>WHOIS auto-sync</strong> — sinkron expiry date dari registry tiap 24 jam.
+                <strong>Sinkron WHOIS otomatis</strong> — sinkron expiry date dari registry tiap 24 jam.
               </span>
             </label>
           </FormSection>
 
           <div>
-            <label className="mb-1 block text-sm font-medium">Notes</label>
+            <label className="mb-1 block text-sm font-medium">Catatan</label>
             <textarea
               className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
               rows={3}
@@ -371,7 +364,7 @@ export function DomainFormDialog({
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Batal</Button>
           <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
-            {mutation.isPending ? "Saving…" : editing ? "Simpan perubahan" : "Tambah Domain"}
+            {mutation.isPending ? "Menyimpan…" : editing ? "Simpan perubahan" : "Tambah Domain"}
           </Button>
         </DialogFooter>
       </DialogContent>

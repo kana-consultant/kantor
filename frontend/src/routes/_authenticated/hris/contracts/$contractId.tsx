@@ -75,10 +75,10 @@ export const Route = createFileRoute("/_authenticated/hris/contracts/$contractId
 const partLabels: Record<ContractPart, string> = { pkwt: "PKWT", nda: "NDA & HKI" };
 
 const employeeStatusLabels: Record<string, string> = {
-  active: "Active",
-  probation: "Probation",
-  resigned: "Resigned",
-  terminated: "Terminated",
+  active: "Aktif",
+  probation: "Masa percobaan",
+  resigned: "Resign",
+  terminated: "Diberhentikan",
 };
 
 type DialogName = "generate" | "send" | "sign" | "end" | "cancel" | "renew" | "revise" | null;
@@ -356,7 +356,7 @@ function ContractDetailPage() {
                   variant={previewPart === part ? "secondary" : "outline"}
                 >
                   {previewPart === part ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  Preview {partLabels[part]}
+                  Pratinjau {partLabels[part]}
                 </Button>
               ))
             : null}

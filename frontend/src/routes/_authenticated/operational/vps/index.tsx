@@ -20,6 +20,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+import { statusLabel } from "@/lib/status-label";
 import { deleteVPS, listVPS, vpsKeys } from "@/services/operational-vps";
 import { toast } from "@/stores/toast-store";
 import type { VPSListFilters, VPSServer, VPSServerSummary } from "@/types/vps";
@@ -34,9 +35,9 @@ export const Route = createFileRoute("/_authenticated/operational/vps/")({
 
 const STATUS_OPTIONS = [
   { value: "", label: "Semua status" },
-  { value: "active", label: "Active" },
-  { value: "suspended", label: "Suspended" },
-  { value: "decommissioned", label: "Decommissioned" },
+  { value: "active", label: "Aktif" },
+  { value: "suspended", label: "Ditangguhkan" },
+  { value: "decommissioned", label: "Dinonaktifkan" },
 ];
 
 function VPSListPage() {
@@ -72,11 +73,11 @@ function VPSListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description={<>Inventaris VPS lintas provider + uptime checks. Klik sebuah VPS untuk kelola apps & checks.</>}
+        description={<>Daftar VPS dari semua provider dan status uptime-nya. Klik VPS untuk mengelola aplikasi dan check.</>}
         title="VPS Monitor"
       >
         <Button variant="ghost" size="sm" onClick={() => listQuery.refetch()}>
-          <RefreshCw className={cn("h-4 w-4", listQuery.isFetching && "animate-spin")} /> Refresh
+          <RefreshCw className={cn("h-4 w-4", listQuery.isFetching && "animate-spin")} /> Muat ulang
         </Button>
         {canCreate && (
           <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
@@ -88,7 +89,7 @@ function VPSListPage() {
       <div className="stat-strip">
         <SummaryCard label="Total VPS" value={totals.total} tone="neutral" />
         <SummaryCard label="Up" value={totals.up} tone="success" />
-        <SummaryCard label="Degraded" value={totals.degraded} tone="warning" />
+        <SummaryCard label="Terganggu" value={totals.degraded} tone="warning" />
         <SummaryCard label="Down" value={totals.down} tone="error" />
       </div>
 
@@ -116,7 +117,7 @@ function VPSListPage() {
       </div>
 
       {listQuery.isLoading && (
-        <Card className="p-8 text-center text-text-tertiary">Loading…</Card>
+        <Card className="p-8 text-center text-text-tertiary">Memuat…</Card>
       )}
 
       {!listQuery.isLoading && servers.length === 0 && (
@@ -221,14 +222,14 @@ function VPSCard({
 
       <div className="grid grid-cols-2 gap-2 text-xs">
         <InfoRow icon={<Globe className="h-3 w-3" />} label="Host" value={server.hostname || server.ip_address || "—"} />
-        <InfoRow label="Status" value={<span className="capitalize">{server.status}</span>} />
-        <InfoRow label="Last check" value={relativeTime(server.last_check_at)} />
-        <InfoRow label="Renewal" value={server.renewal_date ?? "—"} />
+        <InfoRow label="Status" value={statusLabel(server.status)} />
+        <InfoRow label="Cek terakhir" value={relativeTime(server.last_check_at)} />
+        <InfoRow label="Perpanjangan" value={server.renewal_date ?? "—"} />
       </div>
 
       <div className="flex gap-2 border-t border-border-subtle pt-3">
         <CountBadge
-          label="Apps"
+          label="Aplikasi"
           count={server.apps_count}
           tone="neutral"
           to={`/operational/vps/${server.id}#apps`}
@@ -310,8 +311,7 @@ function EmptyState({ onCreate }: { onCreate?: () => void }) {
       <div>
         <h3 className="text-base font-semibold">Belum ada VPS terdaftar</h3>
         <p className="mt-1 max-w-md text-sm text-text-secondary">
-          Tambah VPS pertama untuk mulai monitoring uptime, melacak apps yang berjalan, dan menerima alert saat
-          server down atau renewal mendekati.
+          Tambah VPS pertama untuk memantau uptime dan aplikasinya, serta mendapat peringatan saat server down atau masa sewanya hampir habis.
         </p>
       </div>
       {onCreate && (

@@ -80,14 +80,14 @@ export function SubscriptionForm({
   const formControlClass = "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
   const textareaClass = cn(formControlClass, "h-auto min-h-[96px] py-3");
   const billingCycleOptions = [
-    { value: "monthly", label: "Monthly" },
-    { value: "quarterly", label: "Quarterly" },
-    { value: "yearly", label: "Yearly" },
+    { value: "monthly", label: "Bulanan" },
+    { value: "quarterly", label: "Triwulanan" },
+    { value: "yearly", label: "Tahunan" },
   ];
   const statusOptions = [
-    { value: "active", label: "Active" },
-    { value: "cancelled", label: "Cancelled" },
-    { value: "expired", label: "Expired" },
+    { value: "active", label: "Aktif" },
+    { value: "cancelled", label: "Dibatalkan" },
+    { value: "expired", label: "Kedaluwarsa" },
   ];
   const employeeOptions = [
     { value: "", label: "Belum ditentukan" },
@@ -145,7 +145,7 @@ export function SubscriptionForm({
             <Input className="focus-visible:border-hr focus-visible:ring-hr/10" {...register("cost_currency")} />
           </Field>
           <Field error={errors.category?.message} label="Kategori" required>
-            <Input className="focus-visible:border-hr focus-visible:ring-hr/10" {...register("category")} placeholder="Project management" />
+            <Input className="focus-visible:border-hr focus-visible:ring-hr/10" {...register("category")} placeholder="Manajemen project" />
           </Field>
         </div>
 

@@ -35,6 +35,8 @@ import { formatIDR } from "@/lib/currency";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { formatMonthKey } from "@/lib/date";
+import { statusLabel } from "@/lib/status-label";
 import { getMarketingOverview, overviewKeys } from "@/services/overview";
 import type { MarketingTopCampaign } from "@/types/overview";
 
@@ -72,7 +74,7 @@ function MarketingOverviewPage() {
       },
       {
         id: "spent",
-        header: "Spent",
+        header: "Belanja",
         accessor: "total_spent",
         align: "right",
         numeric: true,
@@ -97,8 +99,8 @@ function MarketingOverviewPage() {
   if (overviewQuery.isError || !overviewQuery.data) {
     return (
       <EmptyState
-        actionLabel="Open campaigns"
-        description="Data overview marketing belum bisa dimuat. Anda masih bisa lanjut dari halaman campaigns, ads metrics, atau leads."
+        actionLabel="Buka campaign"
+        description="Ringkasan marketing belum bisa dimuat. Anda masih bisa lanjut dari halaman Campaign, Metrik Iklan, atau Leads."
         icon={AlertTriangle}
         onAction={() => void navigate({ to: "/marketing/campaigns" })}
         title="Overview tidak tersedia"
@@ -119,49 +121,49 @@ function MarketingOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Pantau campaign aktif, ads spend bulan ini, ROAS trend, dan kondisi funnel leads tanpa pindah halaman."
-        title="Overview Marketing"
+        description="Campaign aktif, belanja iklan bulan ini, tren ROAS, dan kondisi pipeline lead."
+        title="Ringkasan Marketing"
       >
         <Button onClick={() => void navigate({ to: "/marketing/campaigns" })}>
-          {canManageCampaigns ? "Manage Campaigns" : "View Campaigns"}
+          {canManageCampaigns ? "Kelola campaign" : "Lihat campaign"}
         </Button>
         {canManageAds && (
           <Button
             onClick={() => void navigate({ to: "/marketing/ads-metrics" })}
             variant="secondary"
           >
-            Open Ads Metrics
+            Buka metrik iklan
           </Button>
         )}
       </PageHeader>
 
       <div className="stat-strip">
         <StatCard
-          helper="Campaign dengan status ideation sampai live."
+          helper="Campaign dari tahap Ideation sampai Live."
           icon={Megaphone}
-          label="Active Campaigns"
+          label="Campaign aktif"
           tone="mkt"
           value={overview.active_campaigns.toLocaleString("id-ID")}
         />
         <StatCard
-          helper="Akumulasi amount spent bulan berjalan."
+          helper="Total belanja iklan bulan ini."
           icon={CircleDollarSign}
-          label="Total Ads Spent"
+          label="Total belanja iklan"
           mono
           tone="mkt"
           value={formatIDR(overview.total_ads_spent)}
         />
         <StatCard
-          helper="Revenue dibandingkan dengan total spend bulan ini."
+          helper="Pendapatan dibagi belanja iklan bulan ini."
           icon={BarChart3}
-          label="Overall ROAS"
+          label="ROAS keseluruhan"
           tone={roasTone}
           value={formatRoas(overview.overall_roas)}
         />
         <StatCard
-          helper={`${overview.conversion_rate.toFixed(2)}% conversion rate`}
+          helper={`Konversi ${overview.conversion_rate.toFixed(2)}%`}
           icon={Target}
-          label="Total Leads"
+          label="Total lead"
           tone="info"
           value={overview.total_leads.toLocaleString("id-ID")}
         />
@@ -175,7 +177,7 @@ function MarketingOverviewPage() {
               <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
                 <LineChart data={overview.roas_trend}>
                   <CartesianGrid {...chartGrid} vertical={false} />
-                  <XAxis dataKey="label" {...chartAxis} />
+                  <XAxis dataKey={(point: { key: string }) => formatMonthKey(point.key)} {...chartAxis} />
                   <YAxis {...chartAxis} />
                   <Tooltip
                     {...chartTooltip}
@@ -194,7 +196,7 @@ function MarketingOverviewPage() {
             ) : (
               <EmptyState
                 className="h-full"
-                description="Isi metrik iklan di Ads Metrics, lalu trennya muncul di sini."
+                description="Isi angka iklan di Metrik Iklan, lalu trennya muncul di sini."
                 icon={LineChartIcon}
                 title="Belum ada data ROAS"
               />
@@ -203,14 +205,14 @@ function MarketingOverviewPage() {
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-base font-semibold text-text-primary">Leads per tahap</h2>
+          <h2 className="text-base font-semibold text-text-primary">Lead per tahap</h2>
           <div className="mt-4 h-[280px]">
             {overview.leads_by_stage.some((item) => item.lead_count > 0) ? (
               <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
                 <BarChart data={overview.leads_by_stage} layout="vertical" margin={{ left: 24 }}>
                   <CartesianGrid {...chartGrid} horizontal={false} />
                   <XAxis allowDecimals={false} {...chartAxis} type="number" />
-                  <YAxis dataKey="label" {...chartAxis} type="category" width={96} />
+                  <YAxis dataKey={(stage: { status: string }) => statusLabel(stage.status)} {...chartAxis} type="category" width={96} />
                   <Tooltip {...chartTooltip} cursor={chartBarCursor} />
                   <Bar dataKey="lead_count" fill="var(--module-primary)" maxBarSize={chartBarSize} name="Leads" radius={[0, 4, 4, 0]} />
                 </BarChart>
@@ -233,8 +235,8 @@ function MarketingOverviewPage() {
           <DataTable
             columns={topCampaignColumns}
             data={overview.top_campaigns}
-            emptyDescription="Campaign dengan ROAS terbaik akan muncul saat ads metrics bulan ini sudah terisi."
-            emptyTitle="Belum ada campaign ranking"
+            emptyDescription="Campaign dengan ROAS terbaik muncul setelah metrik iklan bulan ini terisi."
+            emptyTitle="Belum ada peringkat campaign"
             getRowId={(row) => row.campaign_id}
           />
         </div>

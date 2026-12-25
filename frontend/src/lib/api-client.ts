@@ -97,7 +97,7 @@ export async function requestEnvelope<TData>(
       );
     }
 
-    throw new ApiError(response.status, "Request failed");
+    throw new ApiError(response.status, "Permintaan gagal");
   }
 
   return payload;
@@ -190,7 +190,7 @@ async function refreshAuthenticatedSession() {
           );
         }
 
-        throw new ApiError(response.status, "Request failed");
+        throw new ApiError(response.status, "Permintaan gagal");
       }
 
       useAuthStore.getState().setSession(payload.data);
@@ -325,7 +325,7 @@ async function requestBinary(
       );
     }
 
-    throw new ApiError(response.status, "Request failed");
+    throw new ApiError(response.status, "Permintaan gagal");
   }
 
   const contentDisposition = response.headers.get("Content-Disposition") || "";

@@ -81,7 +81,7 @@ export function ToastProvider() {
                 ) : null}
               </div>
               <button
-                aria-label="Dismiss notification"
+                aria-label="Tutup notifikasi"
                 className="rounded-md p-1 text-text-secondary transition hover:bg-surface hover:text-text-primary"
                 onClick={() => dismiss(item.id)}
                 type="button"

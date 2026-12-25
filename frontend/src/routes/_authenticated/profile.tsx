@@ -38,7 +38,7 @@ type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
 
 const changeEmailSchema = z.object({
   email: z.string().email("Email tidak valid").min(1, "Email wajib diisi"),
-  password: z.string().min(1, "Password wajib diisi untuk konfirmasi"),
+  password: z.string().min(1, "Kata sandi wajib diisi untuk konfirmasi"),
 });
 
 type ChangeEmailFormValues = z.infer<typeof changeEmailSchema>;
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
   beforeLoad: async () => {
     const session = await ensureAuthenticated();
     if (!session) {
-      throw new Error("Not authenticated");
+      throw new Error("Belum masuk");
     }
   },
   component: ProfilePage,
@@ -124,7 +124,7 @@ function ProfilePage() {
       setIsPasswordModalOpen(false);
       resetPasswordForm();
       toast.success(
-        "Password berhasil diubah",
+        "Kata sandi berhasil diubah",
         "Silakan login ulang. Semua sesi aktif sudah dicabut.",
       );
       await logout();
@@ -297,9 +297,9 @@ function ProfilePage() {
             </button>
           </ProfileRow>
           <ProfileRow label="Role">{roleLabels.join(", ") || roleSummary || "-"}</ProfileRow>
-          <ProfileRow label="Department">{employee?.department ?? "-"}</ProfileRow>
+          <ProfileRow label="Departemen">{employee?.department ?? "-"}</ProfileRow>
           <ProfileRow label="Tanggal Bergabung">
-            {employee?.date_joined ? formatCalendarDate(employee.date_joined, "id-ID") : "-"}
+            {employee?.date_joined ? formatCalendarDate(employee.date_joined) : "-"}
           </ProfileRow>
           <ProfileRow
             editValue={form.phone}
@@ -331,7 +331,7 @@ function ProfilePage() {
           <ProfileRow
             editValue={form.emergency_contact}
             isEditing={isEditing}
-            label="Emergency Contact"
+            label="Kontak darurat"
             onEdit={(v) => setForm((f) => ({ ...f, emergency_contact: v }))}
             placeholder="Nama - Nomor telepon"
           >
@@ -340,7 +340,7 @@ function ProfilePage() {
           <ProfileRow
             editValue={form.linkedin_profile}
             isEditing={isEditing}
-            label="LinkedIn Profile"
+            label="Profil LinkedIn"
             onEdit={(v) => setForm((f) => ({ ...f, linkedin_profile: v }))}
             placeholder="https://linkedin.com/in/username"
           >
@@ -359,7 +359,7 @@ function ProfilePage() {
           <ProfileRow
             editValue={form.ssh_keys}
             isEditing={isEditing}
-            label="SSH Keys"
+            label="Kunci SSH"
             mono
             onEdit={(v) => setForm((f) => ({ ...f, ssh_keys: v }))}
             placeholder="Tempel public key SSH. Jika lebih dari satu, pisahkan per baris."
@@ -375,10 +375,10 @@ function ProfilePage() {
       </Card>
 
       <Card className="p-5">
-        <SectionHeading description="Setelah password diganti, Anda akan diminta login ulang." title="Keamanan akun">
+        <SectionHeading description="Setelah kata sandi diganti, Anda akan diminta login ulang." title="Keamanan akun">
           <Button onClick={() => setIsPasswordModalOpen(true)} size="sm" type="button" variant="outline">
             <KeyRound className="h-4 w-4" />
-            Ganti Password
+            Ganti kata sandi
           </Button>
         </SectionHeading>
       </Card>
@@ -392,18 +392,18 @@ function ProfilePage() {
         onClose={closePasswordModal}
         onSubmit={submitPasswordForm((values) => changePasswordMutation.mutate(values))}
         size="md"
-        submitLabel="Simpan Password Baru"
-        subtitle="Gunakan password baru yang kuat. Sistem akan mencabut semua sesi aktif setelah perubahan berhasil."
-        title="Ganti Password"
+        submitLabel="Simpan kata sandi baru"
+        subtitle="Gunakan kata sandi baru yang kuat. Sistem akan mencabut semua sesi aktif setelah perubahan berhasil."
+        title="Ganti kata sandi"
       >
         <div className="space-y-1.5">
           <label className="text-sm font-semibold text-text-primary" htmlFor="current_password">
-            Password Saat Ini<span className="ml-0.5 text-priority-high">*</span>
+            Kata sandi saat ini<span className="ml-0.5 text-priority-high">*</span>
           </label>
           <Input
             id="current_password"
             autoComplete="current-password"
-            placeholder="Masukkan password saat ini"
+            placeholder="Masukkan kata sandi saat ini"
             type="password"
             {...registerPasswordField("current_password")}
           />
@@ -414,7 +414,7 @@ function ProfilePage() {
 
         <div className="space-y-1.5">
           <label className="text-sm font-semibold text-text-primary" htmlFor="new_password">
-            Password Baru<span className="ml-0.5 text-priority-high">*</span>
+            Kata sandi baru<span className="ml-0.5 text-priority-high">*</span>
           </label>
           <Input
             id="new_password"
@@ -430,12 +430,12 @@ function ProfilePage() {
 
         <div className="space-y-1.5">
           <label className="text-sm font-semibold text-text-primary" htmlFor="confirm_password">
-            Konfirmasi Password Baru<span className="ml-0.5 text-priority-high">*</span>
+            Konfirmasi kata sandi baru<span className="ml-0.5 text-priority-high">*</span>
           </label>
           <Input
             id="confirm_password"
             autoComplete="new-password"
-            placeholder="Ulangi password baru"
+            placeholder="Ulangi kata sandi baru"
             type="password"
             {...registerPasswordField("confirm_password")}
           />
@@ -453,7 +453,7 @@ function ProfilePage() {
         onSubmit={submitEmailForm((values) => changeEmailMutation.mutate(values))}
         size="md"
         submitLabel="Simpan Email Baru"
-        subtitle="Masukkan email baru dan konfirmasi dengan password Anda."
+        subtitle="Masukkan email baru dan konfirmasi dengan kata sandi Anda."
         title="Ganti Email"
       >
         <div className="space-y-1.5">
@@ -474,12 +474,12 @@ function ProfilePage() {
 
         <div className="space-y-1.5">
           <label className="text-sm font-semibold text-text-primary" htmlFor="email_confirm_password">
-            Password<span className="ml-0.5 text-priority-high">*</span>
+            Kata sandi<span className="ml-0.5 text-priority-high">*</span>
           </label>
           <Input
             id="email_confirm_password"
             autoComplete="current-password"
-            placeholder="Masukkan password untuk konfirmasi"
+            placeholder="Masukkan kata sandi untuk konfirmasi"
             type="password"
             {...registerEmailField("password")}
           />

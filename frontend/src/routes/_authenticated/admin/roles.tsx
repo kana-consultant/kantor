@@ -254,7 +254,7 @@ function AdminRolesPage() {
             {role.is_system ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary">
                 <Lock className="h-3 w-3" />
-                System
+                Bawaan
               </span>
             ) : null}
           </div>
@@ -274,7 +274,7 @@ function AdminRolesPage() {
     },
     {
       id: "permissions_count",
-      header: "Permissions",
+      header: "Izin",
       accessor: "permissions_count",
       sortable: true,
       numeric: true,
@@ -282,7 +282,7 @@ function AdminRolesPage() {
     },
     {
       id: "users_count",
-      header: "Users",
+      header: "Pengguna",
       accessor: "users_count",
       sortable: true,
       numeric: true,
@@ -354,8 +354,8 @@ function AdminRolesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Buat custom role, edit permission system role, dan kelola akses lintas modul tanpa kembali ke role flat lama."
-        title="Roles"
+        description="Buat role sendiri, ubah izin role bawaan, dan kelola akses tiap modul."
+        title="Role"
       >
         {canManageRoles ? (
           <Button onClick={() => setModalState({ mode: "create" })} type="button">
@@ -397,7 +397,7 @@ function AdminRolesPage() {
           value={filters.isSystem == null ? "" : String(filters.isSystem)}
         >
           <option value="">Semua Tipe</option>
-          <option value="true">System</option>
+          <option value="true">Bawaan</option>
           <option value="false">Custom</option>
         </select>
         <select
@@ -431,7 +431,7 @@ function AdminRolesPage() {
       />
 
       <FormModal
-        error={selectedPermissionIDs.length === 0 ? "Pilih minimal satu permission." : null}
+        error={selectedPermissionIDs.length === 0 ? "Pilih minimal satu izin." : null}
         isLoading={isSubmitting}
         isOpen={canManageRoles && modalState !== null}
         onClose={() => setModalState(null)}
@@ -442,7 +442,7 @@ function AdminRolesPage() {
           (modalState?.mode === "edit" && selectedRoleQuery.isLoading)
         }
         submitLabel={modalState?.mode === "edit" ? "Simpan Perubahan" : "Buat Role"}
-        subtitle="System role tidak bisa dihapus, tetapi permission-nya tetap bisa diperbarui."
+        subtitle="Role bawaan tidak bisa dihapus, tetapi izinnya tetap bisa diperbarui."
         title={modalState?.mode === "edit" ? "Edit Role" : "Buat Role Baru"}
       >
         <div className="grid gap-4 md:grid-cols-2">
@@ -495,9 +495,9 @@ function AdminRolesPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-text-primary">Permission Picker</p>
+              <p className="text-sm font-semibold text-text-primary">Pilih izin</p>
               <p className="text-xs text-text-secondary">
-                {selectedPermissionIDs.length} permission dipilih
+                {selectedPermissionIDs.length} izin dipilih
               </p>
             </div>
           </div>
@@ -513,9 +513,9 @@ function AdminRolesPage() {
             </div>
           ) : permissionMatrices.length === 0 ? (
             <EmptyState
-              description="Belum ada permission yang bisa dipilih."
+              description="Belum ada izin yang bisa dipilih."
               icon={Shield}
-              title="Permission kosong"
+              title="Belum ada izin"
             />
           ) : (
             <div className="space-y-4">
@@ -550,7 +550,7 @@ function AdminRolesPage() {
                         <thead className="bg-surface-muted">
                           <tr>
                             <th className="px-4 py-3 text-left text-xs font-medium text-text-secondary">
-                              Resource
+                              Data
                             </th>
                             {matrix.actions.map((action) => (
                               <th
@@ -587,7 +587,7 @@ function AdminRolesPage() {
                                       {row.resource}
                                     </button>
                                     <p className="text-xs text-text-secondary">
-                                      {allRowSelected ? "Semua action dipilih" : "Pilih per action atau per baris"}
+                                      {allRowSelected ? "Semua aksi dipilih" : "Pilih per aksi atau per baris"}
                                     </p>
                                   </div>
                                 </td>
@@ -653,7 +653,7 @@ function AdminRolesPage() {
         confirmLabel="Hapus"
         description={
           deleteTarget?.users_count
-            ? `Role ini masih dipakai ${deleteTarget.users_count} user. Reassign dulu sebelum menghapus.`
+            ? `Role ini masih dipakai ${deleteTarget.users_count} pengguna. Pindahkan dulu ke role lain sebelum menghapus.`
             : `Role ${deleteTarget?.name ?? ""} akan dihapus permanen.`
         }
         isLoading={deleteMutation.isPending}

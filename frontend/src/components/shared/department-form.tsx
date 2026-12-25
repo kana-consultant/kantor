@@ -11,7 +11,7 @@ import type { DepartmentFormValues, Employee } from "@/types/hris";
 import { cn } from "@/lib/utils";
 
 const departmentFormSchema = z.object({
-  name: z.string().min(2, "Nama department minimal 2 karakter"),
+  name: z.string().min(2, "Nama departemen minimal 2 karakter"),
   description: z.string(),
   head_id: z.string(),
 });
@@ -85,7 +85,7 @@ export function DepartmentForm({
       title={title}
       subtitle={description}
     >
-        <Field error={errors.name?.message} label="Nama department" required>
+        <Field error={errors.name?.message} label="Nama departemen" required>
           <Input className="focus-visible:border-hr focus-visible:ring-hr/10" {...register("name")} placeholder="Engineering" />
         </Field>
 
@@ -93,11 +93,11 @@ export function DepartmentForm({
           <textarea
             className={cn(formControlClass, "min-h-[96px] py-3")}
             {...register("description")}
-            placeholder="Ringkasan fungsi team atau ruang lingkup department."
+            placeholder="Ringkasan fungsi tim atau ruang lingkup departemen."
           />
         </Field>
 
-        <Field error={errors.head_id?.message} label="Department head">
+        <Field error={errors.head_id?.message} label="Kepala departemen">
           <select
             className={formControlClass}
             {...register("head_id")}

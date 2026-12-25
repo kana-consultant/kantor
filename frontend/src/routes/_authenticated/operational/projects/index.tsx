@@ -97,7 +97,7 @@ function ProjectsListPage() {
     },
     {
       id: "priority",
-      header: "Priority",
+      header: "Prioritas",
       accessor: "priority",
       sortable: true,
       cell: (project) => <StatusBadge status={project.priority} variant="priority" />,
@@ -108,7 +108,7 @@ function ProjectsListPage() {
       accessor: "deadline",
       sortable: true,
       cell: (project) => (
-        <span className="text-sm text-text-secondary">
+        <span className="whitespace-nowrap text-sm text-text-secondary">
           {project.deadline ? formatCalendarDate(project.deadline) : "-"}
         </span>
       ),
@@ -169,7 +169,7 @@ function ProjectsListPage() {
     <div className="space-y-6">
       <PageHeader
         description="Pantau project aktif, buka board langsung, atau atur konfigurasi project dari satu tempat."
-        title="Projects"
+        title="Project"
       >
         <PermissionGate permission={permissions.operationalProjectView}>
           <ExportButton
@@ -224,7 +224,7 @@ function ProjectsListPage() {
           }
           options={[
             { value: "", label: "Semua status" },
-            { value: "draft", label: "Draft" },
+            { value: "draft", label: "Draf" },
             { value: "active", label: "Aktif" },
             { value: "on_hold", label: "Ditunda" },
             { value: "completed", label: "Selesai" },

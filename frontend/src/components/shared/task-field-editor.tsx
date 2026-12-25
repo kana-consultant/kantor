@@ -95,7 +95,7 @@ export function TaskFieldEditor({ fields, onChange }: TaskFieldEditorProps) {
 							size="sm"
 							type="button"
 							variant="outline">
-							Add {name}
+							Tambah {name}
 							<Plus className="h-3.5 w-3.5" />
 						</Button>
 					))}
@@ -115,7 +115,7 @@ export function TaskFieldEditor({ fields, onChange }: TaskFieldEditorProps) {
 							setDraftName("");
 						}
 					}}
-					placeholder="Add column"
+					placeholder="Tambah kolom"
 					value={draftName}
 				/>
 				<Button

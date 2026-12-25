@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api-client";
 import { ensureModuleAccess } from "@/lib/rbac";
+import { formatDateTime } from "@/lib/date";
 import { useAuthStore } from "@/stores/auth-store";
 import {
   adminRbacKeys,
@@ -32,18 +33,6 @@ export const Route = createFileRoute("/_authenticated/admin/registration")({
 });
 
 const registrationKey = ["admin-rbac", "registration"] as const;
-
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return "-";
-  try {
-    return new Date(value).toLocaleString("id-ID", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
-  } catch {
-    return value;
-  }
-}
 
 function AdminRegistrationPage() {
   const queryClient = useQueryClient();
@@ -187,7 +176,7 @@ function AdminRegistrationPage() {
             value={rotationDays}
           />
           <p className="text-xs text-text-secondary">
-            Kode di-roll otomatis setelah periode ini jika sudah kadaluwarsa. Default 7 hari.
+            Kode diganti otomatis setelah periode ini lewat. Default 7 hari.
           </p>
         </div>
 
@@ -229,7 +218,7 @@ function AdminRegistrationPage() {
           <div>
             <h2 className="text-base font-semibold text-text-primary">Kode Registrasi</h2>
             <p className="text-sm text-text-secondary">
-              Bagikan kode ini ke calon user. Klik mata untuk tampilkan.
+              Bagikan kode ini ke calon pengguna. Klik mata untuk tampilkan.
             </p>
           </div>
           <Button
@@ -275,7 +264,7 @@ function AdminRegistrationPage() {
           <div>
             <dt className="text-text-secondary">Status kode</dt>
             <dd className="font-semibold text-text-primary">
-              {hasCode ? (expired ? "Kadaluwarsa" : "Aktif") : "Belum ada"}
+              {hasCode ? (expired ? "Kedaluwarsa" : "Aktif") : "Belum ada"}
             </dd>
           </div>
           <div>

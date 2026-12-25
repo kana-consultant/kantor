@@ -487,7 +487,7 @@ function AdsMetricsPage() {
     <div className="space-y-6">
       <PageHeader
         description="Catat belanja dan hasil iklan, bandingkan ROAS antar campaign, lalu ekspor laporannya."
-        title="Ads Metrics"
+        title="Metrik Iklan"
       >
         <PermissionGate permission={permissions.marketingAdsMetricsView}>
           <ExportButton
@@ -925,32 +925,32 @@ function AdsMetricsPage() {
 
           <div className="stat-strip">
             <StatCard
-              helper="Spend across the selected period"
+              helper="Belanja selama periode terpilih"
               icon={CircleDollarSign}
-              label="Total spent"
+              label="Total belanja"
               mono
               tone="mkt"
               value={formatIDR(totals.spent)}
             />
             <StatCard
-              helper="Revenue attributed to paid traffic"
+              helper="Pendapatan dari trafik berbayar"
               icon={TrendingUp}
-              label="Total revenue"
+              label="Total pendapatan"
               mono
               tone="success"
               value={formatIDR(totals.revenue)}
             />
             <StatCard
-              helper="Return on ad spend"
+              helper="Pendapatan per rupiah iklan"
               icon={Ratio}
-              label="Overall ROAS"
+              label="ROAS keseluruhan"
               tone={metricTone(overallROAS, "roas").includes("success") ? "success" : metricTone(overallROAS, "roas").includes("warning") ? "warning" : "error"}
               value={formatMetricRatio(overallROAS)}
             />
             <StatCard
-              helper="Click-through rate"
+              helper="Rasio klik per tayangan"
               icon={BarChart3}
-              label="Overall CTR"
+              label="CTR keseluruhan"
               tone={metricTone(overallCTR, "ctr").includes("success") ? "success" : metricTone(overallCTR, "ctr").includes("warning") ? "warning" : "error"}
               value={formatMetricPercent(overallCTR)}
             />
@@ -1048,7 +1048,7 @@ function AdsMetricsPage() {
                       <div>
                         <p className="font-semibold text-text-primary">{row.group_label}</p>
                         <p className="mt-1 text-xs text-text-secondary">
-                          {formatIDR(row.total_spent)} spent | {formatIDR(row.total_revenue)} revenue
+                          {formatIDR(row.total_spent)} belanja | {formatIDR(row.total_revenue)} revenue
                         </p>
                       </div>
                       <div className={`text-right font-mono text-sm tabular-nums ${metricTone(row.roas, "roas")}`}>

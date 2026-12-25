@@ -98,7 +98,7 @@ let refreshSessionPromise: Promise<AuthSession> | null = null;
 
 export async function refreshSession() {
   if (!useAuthStore.getState().session) {
-    throw new Error("No active session");
+    throw new Error("Tidak ada sesi aktif");
   }
 
   if (!refreshSessionPromise) {

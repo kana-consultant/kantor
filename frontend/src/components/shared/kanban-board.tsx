@@ -309,7 +309,7 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 		return (
 			<div
 				aria-busy="true"
-				aria-label="Memuat board proyek"
+				aria-label="Memuat board project"
 				className="flex gap-3 overflow-hidden">
 				{[0, 1, 2, 3].map((index) => (
 					<Skeleton
@@ -324,7 +324,7 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 	if (columnsQuery.error instanceof Error) {
 		return (
 			<Card className="p-8 text-error">
-				{columnsQuery.error.message ?? "Gagal memuat board proyek"}
+				{columnsQuery.error.message ?? "Gagal memuat board project"}
 			</Card>
 		);
 	}

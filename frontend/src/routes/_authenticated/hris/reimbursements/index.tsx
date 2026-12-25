@@ -280,7 +280,7 @@ function ReimbursementsPage() {
   const toggleSelect = (id: string) =>
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (!next.delete(id)) next.add(id);
       return next;
     });
   const selectAll = () => setSelectedIds(new Set(reimbursements.map((r) => r.id)));
@@ -315,7 +315,7 @@ function ReimbursementsPage() {
     },
     {
       id: "title",
-      header: "Request",
+      header: "Pengajuan",
       accessor: "title",
       sortable: true,
       cell: (item) => (
@@ -327,7 +327,7 @@ function ReimbursementsPage() {
     },
     {
       id: "category",
-      header: "Category",
+      header: "Kategori",
       accessor: "category",
       sortable: true,
       cell: (item) => (
@@ -341,7 +341,7 @@ function ReimbursementsPage() {
     },
     {
       id: "amount",
-      header: "Amount",
+      header: "Nominal",
       accessor: "amount",
       numeric: true,
       align: "right",
@@ -357,14 +357,14 @@ function ReimbursementsPage() {
     },
     {
       id: "attachments",
-      header: "Attachments",
+      header: "Lampiran",
       accessor: "attachments",
       align: "right",
       cell: (item) => <span className="tabular-nums text-text-secondary">{item.attachments.length}</span>,
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (item) => (
         <div className="flex items-center justify-end gap-2">
@@ -395,7 +395,7 @@ function ReimbursementsPage() {
             params={{ reimbursementId: item.id }}
             to="/hris/reimbursements/$reimbursementId"
           >
-            Open detail
+            Buka detail
           </Link>
         </div>
       ),
@@ -406,7 +406,7 @@ function ReimbursementsPage() {
     <div className="space-y-6">
       <PageHeader
         description="Ajukan klaim, lampirkan bukti, dan pantau sampai dibayar."
-        title="Reimbursements"
+        title="Reimbursement"
       >
         <PermissionGate permission={permissions.hrisReimbursementView}>
           <ExportButton
@@ -424,30 +424,30 @@ function ReimbursementsPage() {
         <PermissionGate permission={permissions.hrisReimbursementCreate}>
           <Button onClick={() => setShowForm(true)} type="button">
             <Plus className="h-4 w-4" />
-            Submit reimbursement
+            Ajukan reimbursement
           </Button>
         </PermissionGate>
       </PageHeader>
 
       <div className="stat-strip">
         <StatCard
-          helper="Requests waiting for approval"
+          helper="Menunggu persetujuan"
           icon={TimerReset}
-          label="Awaiting review"
+          label="Menunggu review"
           tone="warning"
           value={String(summaryQuery.data?.counts_by_status?.submitted ?? 0)}
         />
         <StatCard
-          helper="Requests already approved"
+          helper="Sudah disetujui"
           icon={Receipt}
-          label="Approved requests"
+          label="Pengajuan disetujui"
           tone="success"
           value={String(summaryQuery.data?.counts_by_status?.approved ?? 0)}
         />
         <StatCard
-          helper={canMarkPaid ? "Approval and payout access active" : canReview ? "Approval access active" : "Self-service mode"}
+          helper={canMarkPaid ? "Bisa menyetujui dan membayar" : canReview ? "Bisa menyetujui" : "Mode pribadi"}
           icon={CircleDollarSign}
-          label="Approved this month"
+          label="Disetujui bulan ini"
           mono
           tone="hr"
           value={formatIDR(summaryQuery.data?.approved_amount_month ?? 0)}
@@ -460,34 +460,34 @@ function ReimbursementsPage() {
           onChange={(event) => setFilters((prev) => ({ ...prev, status: event.target.value, page: 1 }))}
           value={filters.status}
         >
-          <option value="">All statuses</option>
-          <option value="submitted">Submitted</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-          <option value="paid">Paid</option>
+          <option value="">Semua status</option>
+          <option value="submitted">Diajukan</option>
+          <option value="approved">Disetujui</option>
+          <option value="rejected">Ditolak</option>
+          <option value="paid">Dibayar</option>
         </select>
         <select
           className="field-select"
           onChange={(event) => setFilters((prev) => ({ ...prev, employee: event.target.value, page: 1 }))}
           value={filters.employee}
         >
-          <option value="">All employees</option>
+          <option value="">Semua karyawan</option>
           {employees.map((employee) => (
             <option key={employee.id} value={employee.id}>
               {employee.full_name}
             </option>
           ))}
         </select>
-        <Input onChange={(event) => setFilters((prev) => ({ ...prev, month: event.target.value, page: 1 }))} placeholder="Month" type="number" value={filters.month} />
-        <Input onChange={(event) => setFilters((prev) => ({ ...prev, year: event.target.value, page: 1 }))} placeholder="Year" type="number" value={filters.year} />
+        <Input onChange={(event) => setFilters((prev) => ({ ...prev, month: event.target.value, page: 1 }))} placeholder="Bulan" type="number" value={filters.month} />
+        <Input onChange={(event) => setFilters((prev) => ({ ...prev, year: event.target.value, page: 1 }))} placeholder="Tahun" type="number" value={filters.year} />
         <select
           className="field-select"
           onChange={(event) => setFilters((prev) => ({ ...prev, perPage: Number(event.target.value), page: 1 }))}
           value={filters.perPage}
         >
-          <option value={10}>10 per page</option>
-          <option value={20}>20 per page</option>
-          <option value={50}>50 per page</option>
+          <option value={10}>10 per halaman</option>
+          <option value={20}>20 per halaman</option>
+          <option value={50}>50 per halaman</option>
         </select>
       </div>
 
@@ -497,9 +497,9 @@ function ReimbursementsPage() {
         onClose={() => setShowForm(false)}
         onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
         size="lg"
-        submitLabel="Submit claim"
-        title="Submit reimbursement"
-        subtitle="Capture the expense detail, transaction date, and supporting evidence in one focused dialog."
+        submitLabel="Ajukan klaim"
+        title="Ajukan reimbursement"
+        subtitle="Isi rincian pengeluaran, tanggal transaksi, dan bukti pendukung."
       >
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
@@ -728,7 +728,7 @@ function ReimbursementsPage() {
             ) : null}
             {allSelectedSubmitted && canReview ? (
               <Button onClick={() => { setBulkNotes(""); setBulkApproveOpen(true); }} size="sm" type="button">
-                Approve {selectedIds.size} item
+                Setujui {selectedIds.size} item
               </Button>
             ) : null}
             {allSelectedApproved && canMarkPaid ? (
@@ -742,7 +742,7 @@ function ReimbursementsPage() {
 
       {bulkApproveOpen ? (
         <BulkConfirmDialog
-          confirmLabel="Approve semua"
+          confirmLabel="Setujui semua"
           isPending={bulkApproveMutation.isPending}
           items={selectedItems}
           notes={bulkNotes}
@@ -750,7 +750,7 @@ function ReimbursementsPage() {
           onConfirm={() => bulkApproveMutation.mutate()}
           onNotesChange={setBulkNotes}
           notesPlaceholder="Catatan untuk semua item..."
-          title={`Approve ${selectedIds.size} reimbursement?`}
+          title={`Setujui ${selectedIds.size} reimbursement?`}
           subtitle="Semua item yang dipilih akan disetujui sekaligus."
           total={selectedTotal}
         />
@@ -785,9 +785,9 @@ function ReimbursementsPage() {
             sortOrder: nextSort?.direction ?? "desc",
           }))
         }
-        emptyActionLabel={hasPermission(permissions.hrisReimbursementCreate) ? "Submit reimbursement" : undefined}
-        emptyDescription="No reimbursement requests match the current filter."
-        emptyTitle="No reimbursements found"
+        emptyActionLabel={hasPermission(permissions.hrisReimbursementCreate) ? "Ajukan reimbursement" : undefined}
+        emptyDescription="Tidak ada pengajuan yang cocok dengan filter ini."
+        emptyTitle="Reimbursement tidak ditemukan"
         getRowId={(item) => item.id}
         loading={reimbursementsQuery.isLoading}
         loadingRows={6}

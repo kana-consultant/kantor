@@ -70,3 +70,6 @@ The one exception is the building on the sign-in pages (`components/auth/facade-
 - Name a button after what it does ("Simpan kontrak", not "Submit").
 - An empty state says what will appear there and how to get it.
 - Use real or realistic data in examples, never lorem ipsum.
+- The interface is in Indonesian. Keep an English word only when the office uses it that way too (project, task, campaign, lead, role, deadline, reimbursement).
+- Show API status values through `statusLabel` (`lib/status-label.ts`), never raw.
+- Show dates through `lib/date.ts`: `formatCalendarDate` for a day ("25 Des 2026"), `formatDate` and `formatDateTime` for a timestamp ("25 Des 2026, 14.05").

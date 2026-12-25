@@ -234,17 +234,17 @@ export const leadSourceOptions: Array<{ value: LeadSourceChannel; label: string 
   { value: "facebook", label: "Facebook" },
   { value: "website", label: "Website" },
   { value: "referral", label: "Referral" },
-  { value: "other", label: "Other" },
+  { value: "other", label: "Lainnya" },
 ];
 
 export const leadStatusOptions: Array<{ value: LeadPipelineStatus; label: string }> = [
-  { value: "new", label: "New" },
-  { value: "contacted", label: "Contacted" },
-  { value: "qualified", label: "Qualified" },
+  { value: "new", label: "Baru" },
+  { value: "contacted", label: "Dihubungi" },
+  { value: "qualified", label: "Potensial" },
   { value: "proposal", label: "Proposal" },
-  { value: "negotiation", label: "Negotiation" },
-  { value: "won", label: "Won" },
-  { value: "lost", label: "Lost" },
+  { value: "negotiation", label: "Negosiasi" },
+  { value: "won", label: "Menang" },
+  { value: "lost", label: "Gagal" },
 ];
 
 // --- Error text -------------------------------------------------------------
@@ -438,7 +438,7 @@ export function leadSourceMeta(source: LeadSourceChannel) {
       };
     default:
       return {
-        label: "Other",
+        label: "Lainnya",
         icon: Globe,
         dotClassName: "bg-platform-other",
       };

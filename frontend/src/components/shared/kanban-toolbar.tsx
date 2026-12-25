@@ -105,7 +105,7 @@ export function KanbanToolbar({
 					options={[
 						{ value: "", label: "Semua prioritas" },
 						{ value: "low", label: "Rendah" },
-						{ value: "medium", label: "Medium" },
+						{ value: "medium", label: "Sedang" },
 						{ value: "high", label: "Tinggi" },
 						{ value: "critical", label: "Kritis" },
 					]}

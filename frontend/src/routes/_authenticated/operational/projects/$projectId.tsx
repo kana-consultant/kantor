@@ -252,12 +252,12 @@ function ProjectWorkspacePage() {
             <PermissionGate permission={permissions.operationalProjectEdit}>
               <Card className="p-5">
                 <SectionHeading
-                  description="Task baru tanpa assignee akan otomatis di-assign ke member project."
-                  title="Auto-assign"
+                  description="Task baru tanpa PIC otomatis ditugaskan ke anggota project."
+                  title="Penugasan otomatis"
                 />
                 <ViewTabs
                   className={cn("mt-4", autoAssignMutation.isPending && "pointer-events-none opacity-60")}
-                  label="Mode auto-assign"
+                  label="Mode penugasan otomatis"
                   onChange={(mode) => autoAssignMutation.mutate(mode)}
                   options={(["off", "round_robin", "least_busy"] as const).map((mode) => ({
                     value: mode,
@@ -267,10 +267,10 @@ function ProjectWorkspacePage() {
                 />
                 <p className="mt-3 text-sm text-text-secondary">
                   {project.auto_assign_mode === "off"
-                    ? "Auto-assign tidak aktif. Task harus di-assign manual."
+                    ? "Penugasan otomatis tidak aktif. PIC dipilih manual."
                     : project.auto_assign_mode === "round_robin"
-                      ? "Task di-assign bergantian merata antar member project."
-                      : "Task di-assign ke member dengan task aktif paling sedikit."}
+                      ? "Task ditugaskan bergantian ke anggota project."
+                      : "Task ditugaskan ke anggota dengan task aktif paling sedikit."}
                 </p>
               </Card>
             </PermissionGate>
@@ -323,7 +323,7 @@ function ProjectWorkspacePage() {
                             { value: "developer", label: "Developer" },
                             { value: "designer", label: "Designer" },
                             { value: "qa", label: "QA" },
-                            { value: "member", label: "Member" },
+                            { value: "member", label: "Anggota" },
                           ]}
                           value={member.role_in_project}
                         />
@@ -410,7 +410,7 @@ function ProjectWorkspacePage() {
       />
 
       <ConfirmDialog
-        confirmLabel="Keluarkan member"
+        confirmLabel="Keluarkan anggota"
         description={
           memberToRemove
             ? `${memberToRemove.name} akan dihapus dari project ini.`
@@ -424,7 +424,7 @@ function ProjectWorkspacePage() {
             memberMutation.mutate({ operation: "remove", user_id: memberToRemove.id });
           }
         }}
-        title={memberToRemove ? `Keluarkan ${memberToRemove.name}?` : "Keluarkan member?"}
+        title={memberToRemove ? `Keluarkan ${memberToRemove.name}?` : "Keluarkan anggota?"}
       />
     </div>
   );
@@ -506,12 +506,12 @@ function AddMemberModal({
       size="md"
       submitLabel="Tambah anggota"
       title="Tambah anggota project"
-      subtitle="Pilih user yang akan ditambahkan ke project ini."
+      subtitle="Pilih pengguna yang akan ditambahkan ke project ini."
     >
       <div className="grid gap-4">
         <div className="space-y-2">
           <label className="text-sm font-semibold text-text-primary">
-            Pilih user <span className="text-priority-high">*</span>
+            Pilih pengguna <span className="text-priority-high">*</span>
           </label>
 
           {selectedUser ? (
@@ -579,7 +579,7 @@ function AddMemberModal({
               )}
               {dropdownOpen && filtered.length === 0 && (
                 <div className="absolute left-0 right-0 top-full z-[130] mt-1 rounded-lg border border-border bg-surface px-3 py-3 text-center text-sm text-text-tertiary shadow-lg">
-                  {availableUsers.length === 0 ? "Semua user sudah menjadi member" : "Tidak ada hasil"}
+                  {availableUsers.length === 0 ? "Semua pengguna sudah menjadi anggota" : "Tidak ada hasil"}
                 </div>
               )}
             </div>
@@ -596,7 +596,7 @@ function AddMemberModal({
             <option value="developer">Developer</option>
             <option value="designer">Designer</option>
             <option value="qa">QA</option>
-            <option value="member">Member</option>
+            <option value="member">Anggota</option>
           </select>
         </div>
       </div>

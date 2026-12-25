@@ -87,7 +87,7 @@ function buildDocumentMailSchema(current: DocumentMailSetting | undefined) {
           code: "custom",
           path: ["smtp_password"],
           message:
-            "Alamat Gmail atau port berubah: isi app password baru (password lama tidak dipakai untuk akun lain).",
+            "Alamat Gmail atau port berubah: isi app password baru (kata sandi lama tidak dipakai untuk akun lain).",
         });
       }
     });
@@ -429,7 +429,7 @@ export function DocumentMailCard() {
                     type="checkbox"
                     {...register("clear_smtp_password")}
                   />
-                  Hapus password tersimpan
+                  Hapus kata sandi tersimpan
                 </label>
               </div>
             </Field>
@@ -443,7 +443,7 @@ export function DocumentMailCard() {
                   karakter) dan tempel di sini.
                 </li>
                 <li>
-                  Setiap kali password akun Google diganti, App Password otomatis dicabut. Buat yang baru
+                  Setiap kali kata sandi akun Google diganti, App Password otomatis dicabut. Buat yang baru
                   dan kirim email uji lagi.
                 </li>
                 <li>

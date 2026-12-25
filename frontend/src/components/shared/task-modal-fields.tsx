@@ -102,7 +102,7 @@ export function TaskMetaFields({
 					id={`${idPrefix}-priority`}
 					{...register("priority")}>
 					<option value="low">Rendah</option>
-					<option value="medium">Medium</option>
+					<option value="medium">Sedang</option>
 					<option value="high">Tinggi</option>
 					<option value="critical">Kritis</option>
 				</select>

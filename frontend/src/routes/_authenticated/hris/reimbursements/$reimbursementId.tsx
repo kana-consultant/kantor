@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { formatIDR } from "@/lib/currency";
-import { formatCalendarDate } from "@/lib/date";
+import { formatCalendarDate, formatDateTime } from "@/lib/date";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
@@ -80,7 +80,7 @@ function ReimbursementDetailPage() {
         back={
           <Link className={backLinkClass} to="/hris/reimbursements">
             <ArrowLeft className="h-4 w-4" />
-            Reimbursements
+            Reimbursement
           </Link>
         }
         description={item.description || undefined}
@@ -93,11 +93,11 @@ function ReimbursementDetailPage() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <Card className="p-5">
-            <SectionHeading title="Proof files" />
+            <SectionHeading title="Bukti" />
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {item.attachments.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-border p-6 text-sm text-text-secondary md:col-span-2">
-                  Belum ada attachment.
+                  Belum ada lampiran.
                 </div>
               ) : (
                 item.attachments.map((attachment) => (
@@ -108,19 +108,19 @@ function ReimbursementDetailPage() {
           </Card>
 
           <Card className="p-5">
-            <SectionHeading title="Approval timeline" />
+            <SectionHeading title="Riwayat persetujuan" />
             <ol className="mt-4 space-y-4">
-              <TimelineRow label="Submitted" value={new Date(item.created_at).toLocaleString("id-ID")} />
-              <TimelineRow label="Reviewed" value={item.manager_action_at ? new Date(item.manager_action_at).toLocaleString("id-ID") : "-"} notes={item.manager_notes ?? undefined} />
-              <TimelineRow label="Paid" value={item.paid_at ? new Date(item.paid_at).toLocaleString("id-ID") : "-"} />
+              <TimelineRow label="Diajukan" value={formatDateTime(item.created_at)} />
+              <TimelineRow label="Direview" value={formatDateTime(item.manager_action_at)} notes={item.manager_notes ?? undefined} />
+              <TimelineRow label="Dibayar" value={formatDateTime(item.paid_at)} />
             </ol>
           </Card>
         </div>
 
         <div className="space-y-6">
           <Card className="p-5">
-            <SectionHeading title="Actions" />
-            <Input className="mt-4" onChange={(event) => setNotes(event.target.value)} placeholder="Notes for this action" value={notes} />
+            <SectionHeading title="Aksi" />
+            <Input className="mt-4" onChange={(event) => setNotes(event.target.value)} placeholder="Catatan untuk tindakan ini" value={notes} />
             <div className="mt-3 flex flex-col gap-2">
               {canReview && item.status === "submitted" ? (
                 <>
@@ -128,20 +128,20 @@ function ReimbursementDetailPage() {
                     disabled={reviewMutation.isPending}
                     onClick={() => reviewMutation.mutate({ decision: "approved" })}
                   >
-                    Approve reimbursement
+                    Setujui reimbursement
                   </Button>
                   <Button
                     disabled={reviewMutation.isPending}
                     onClick={() => setIsRejectDialogOpen(true)}
                     variant="ghost"
                   >
-                    Reject reimbursement
+                    Tolak reimbursement
                   </Button>
                 </>
               ) : null}
               {canMarkPaid && item.status === "approved" ? (
                 <Button disabled={paidMutation.isPending} onClick={() => paidMutation.mutate()}>
-                  Mark paid
+                  Tandai dibayar
                 </Button>
               ) : null}
               {!canReview && !canMarkPaid ? (
@@ -153,21 +153,21 @@ function ReimbursementDetailPage() {
           </Card>
 
           <Card className="p-5">
-            <SectionHeading title="Claim details" />
+            <SectionHeading title="Rincian klaim" />
             <DetailList className="mt-4">
-              <DetailItem label="Employee" value={item.employee_name} />
-              <DetailItem label="Category" value={item.category} />
-              <DetailItem label="Transaction date" value={formatCalendarDate(item.transaction_date)} />
-              <DetailItem label="Attachments" value={String(item.attachments.length)} />
-              <DetailItem label="Last update" value={new Date(item.updated_at).toLocaleString("id-ID")} />
+              <DetailItem label="Karyawan" value={item.employee_name} />
+              <DetailItem label="Kategori" value={item.category} />
+              <DetailItem label="Tanggal transaksi" value={formatCalendarDate(item.transaction_date)} />
+              <DetailItem label="Lampiran" value={String(item.attachments.length)} />
+              <DetailItem label="Terakhir diperbarui" value={formatDateTime(item.updated_at)} />
             </DetailList>
           </Card>
         </div>
       </div>
 
       <ConfirmDialog
-        confirmLabel="Reject reimbursement"
-        description={`Reimbursement "${item.title}" will be marked as rejected.`}
+        confirmLabel="Tolak reimbursement"
+        description={`Reimbursement "${item.title}" akan ditandai ditolak.`}
         isLoading={reviewMutation.isPending}
         isOpen={isRejectDialogOpen}
         noteLabel="Rejection note"
@@ -177,7 +177,7 @@ function ReimbursementDetailPage() {
         onConfirm={(note) => {
           reviewMutation.mutate({ decision: "rejected", note });
         }}
-        title="Reject reimbursement?"
+        title="Tolak reimbursement?"
       />
     </div>
   );
@@ -215,7 +215,7 @@ function AttachmentPreview({
         if (!active) {
           return;
         }
-        setPreviewError("Preview attachment tidak tersedia.");
+        setPreviewError("Pratinjau lampiran tidak tersedia.");
       });
 
     return () => {
@@ -235,15 +235,15 @@ function AttachmentPreview({
           onClick={() => void openProtectedFile("reimbursements", reimbursementId, fileName)}
           type="button"
         >
-          Open
+          Buka
         </button>
       </div>
       {isPDF ? (
         <div className="flex min-h-[220px] flex-col items-center justify-center rounded-lg bg-surface-muted px-6 text-center">
           <FileText aria-hidden="true" className="h-8 w-8 text-text-tertiary" strokeWidth={1.5} />
-          <p className="mt-3 text-sm font-semibold">Preview PDF dibuka di tab baru</p>
+          <p className="mt-3 text-sm font-semibold">Pratinjau PDF dibuka di tab baru</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Browser sering tidak merender PDF inline dengan konsisten. Gunakan tombol open untuk melihat dokumen penuh.
+            Gunakan tombol Buka untuk melihat dokumen lengkap.
           </p>
         </div>
       ) : previewError ? (

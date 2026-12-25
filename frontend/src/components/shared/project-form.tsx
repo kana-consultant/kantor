@@ -44,7 +44,7 @@ const projectFormSchemaWithMembers = projectFormSchema.extend({
         role_in_project: z.string().min(2, "Role wajib dipilih"),
       }),
     )
-    .min(1, "Pilih minimal 1 member"),
+    .min(1, "Pilih minimal 1 anggota"),
 });
 
 interface ProjectFormProps {
@@ -209,7 +209,7 @@ export function ProjectForm({
     "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
   const richTextareaClass = cn(formControlClass, "h-auto min-h-[96px] py-3");
   const statusOptions = [
-    { value: "draft", label: "Draft" },
+    { value: "draft", label: "Draf" },
     { value: "active", label: "Aktif" },
     { value: "on_hold", label: "Ditunda" },
     { value: "completed", label: "Selesai" },
@@ -226,7 +226,7 @@ export function ProjectForm({
     { value: "developer", label: "Developer" },
     { value: "designer", label: "Designer" },
     { value: "qa", label: "QA" },
-    { value: "member", label: "Member" },
+    { value: "member", label: "Anggota" },
   ];
 
   const memberError = showMemberPicker
@@ -330,20 +330,20 @@ export function ProjectForm({
                     setDropdownOpen(false);
                   }
                 }}
-                placeholder={selectedMembers.length > 0 ? "Tambah anggota lain..." : "Cari employee atau user..."}
+                placeholder={selectedMembers.length > 0 ? "Tambah anggota lain..." : "Cari karyawan atau pengguna..."}
                 value={memberSearch}
               />
             </div>
 
             {dropdownOpen && usersQuery.isLoading && (
               <div className="absolute left-0 right-0 top-full z-[130] mt-1 rounded-lg border border-border bg-surface px-3 py-3 text-center text-sm text-text-tertiary shadow-lg">
-                Memuat daftar user...
+                Memuat daftar pengguna...
               </div>
             )}
 
             {dropdownOpen && usersQuery.isError && (
               <div className="absolute left-0 right-0 top-full z-[130] mt-1 rounded-lg border border-error/30 bg-error-light px-3 py-3 text-center text-sm text-error shadow-lg">
-                Gagal memuat daftar user. Coba tutup lalu buka lagi form project.
+                Gagal memuat daftar pengguna. Coba tutup lalu buka lagi form project.
               </div>
             )}
 
@@ -379,14 +379,14 @@ export function ProjectForm({
             {dropdownOpen && !usersQuery.isLoading && !usersQuery.isError && filteredUsers.length === 0 && availableUsers.length > 0 && (
               <div className="absolute left-0 right-0 top-full z-[130] mt-1 rounded-lg border border-border bg-surface px-3 py-3 text-center text-sm text-text-tertiary shadow-lg">
                 {selectedMembers.length === availableUsers.length
-                  ? "Semua user sudah dipilih"
+                  ? "Semua pengguna sudah dipilih"
                   : "Tidak ada hasil"}
               </div>
             )}
 
             {dropdownOpen && !usersQuery.isLoading && !usersQuery.isError && filteredUsers.length === 0 && availableUsers.length === 0 && (
               <div className="absolute left-0 right-0 top-full z-[130] mt-1 rounded-lg border border-border bg-surface px-3 py-3 text-center text-sm text-text-tertiary shadow-lg">
-                Belum ada user aktif yang bisa dipilih.
+                Belum ada pengguna aktif yang bisa dipilih.
               </div>
             )}
           </div>

@@ -194,7 +194,7 @@ export function EmployeeForm({
   ];
   const employmentStatusOptions = [
     { value: "active", label: "Aktif" },
-    { value: "probation", label: "Probation" },
+    { value: "probation", label: "Masa percobaan" },
     { value: "resigned", label: "Resign" },
     { value: "terminated", label: "Diberhentikan" },
   ];
@@ -327,7 +327,7 @@ export function EmployeeForm({
                 />
                 <div className="space-y-1 text-xs text-text-secondary">
                   <p className="font-medium text-text-primary">
-                    {selectedAvatarPreview ? "Preview avatar baru" : existingAvatarPath ? "Avatar saat ini" : "Belum ada avatar"}
+                    {selectedAvatarPreview ? "Pratinjau avatar baru" : existingAvatarPath ? "Avatar saat ini" : "Belum ada avatar"}
                   </p>
                   <p>Gunakan gambar JPG, PNG, atau WebP dengan ukuran maksimal 5 MB.</p>
                 </div>

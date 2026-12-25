@@ -67,7 +67,7 @@ export function TaskModal({
 								</DrawerTitle>
 								<DrawerDescription>
 									{mode === "create"
-										? "Isi ringkasan task, PIC, dan due date tanpa keluar dari board."
+										? "Isi ringkasan task, PIC, dan deadline tanpa keluar dari board."
 										: "Tinjau detail task, edit informasi pengerjaan, atau hapus task dari board."}
 								</DrawerDescription>
 							</div>

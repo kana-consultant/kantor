@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { formatDate } from "@/lib/date";
 import {
   createDepartment,
   deleteDepartment,
@@ -79,7 +80,7 @@ function DepartmentsPage() {
   const columns: Array<DataTableColumn<Department>> = [
     {
       id: "name",
-      header: "Department",
+      header: "Departemen",
       accessor: "name",
       sortable: true,
       mobilePrimary: true,
@@ -87,14 +88,14 @@ function DepartmentsPage() {
         <div>
           <p className="font-medium text-text-primary">{department.name}</p>
           <p className="max-w-[60ch] text-text-secondary">
-            {department.description || "Belum ada deskripsi fungsi untuk department ini."}
+            {department.description || "Belum ada deskripsi fungsi untuk departemen ini."}
           </p>
         </div>
       ),
     },
     {
       id: "head_name",
-      header: "Department head",
+      header: "Kepala departemen",
       accessor: "head_name",
       sortable: true,
       cell: (department) =>
@@ -111,12 +112,12 @@ function DepartmentsPage() {
       sortable: true,
       hideOnMobile: true,
       cell: (department) => (
-        <span className="text-text-secondary">{new Date(department.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
+        <span className="text-text-secondary">{formatDate(department.created_at)}</span>
       ),
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (department) => (
         <div className="flex justify-end gap-1">
@@ -132,7 +133,7 @@ function DepartmentsPage() {
               size="sm"
               variant="ghost"
             >
-              Delete
+              Hapus
             </Button>
           ) : null}
         </div>
@@ -143,26 +144,26 @@ function DepartmentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Atur department, deskripsi fungsi, dan penanggung jawab utama tiap team di HRIS."
-        title="Departments"
+        description="Atur departemen, fungsinya, dan kepala departemennya."
+        title="Departemen"
       >
         <PermissionGate permission={permissions.hrisDepartmentCreate}>
           <Button onClick={() => setIsCreateOpen(true)} variant="hr">
             <Plus className="h-4 w-4" />
-            Add department
+            Tambah departemen
           </Button>
         </PermissionGate>
       </PageHeader>
 
       <DepartmentForm
-        description="Define the team function, description, and department head in a single compact dialog."
+        description="Isi fungsi tim, deskripsi, dan kepala departemen."
         employees={employeesQuery.data?.items ?? []}
         isOpen={isCreateOpen}
         isSubmitting={createMutation.isPending}
         onCancel={() => setIsCreateOpen(false)}
         onSubmit={(values) => createMutation.mutate(values)}
-        submitLabel="Create department"
-        title="New department"
+        submitLabel="Buat departemen"
+        title="Departemen baru"
       />
 
       {editingDepartment ? (
@@ -172,13 +173,13 @@ function DepartmentsPage() {
             description: editingDepartment.description ?? "",
             head_id: editingDepartment.head_id ?? "",
           }}
-          description="Update the department profile and head assignment without leaving this directory."
+          description="Perbarui data departemen dan kepala departemennya."
           employees={employeesQuery.data?.items ?? []}
           isOpen={Boolean(editingDepartment)}
           isSubmitting={updateMutation.isPending}
           onCancel={() => setEditingDepartment(null)}
           onSubmit={(values) => updateMutation.mutate({ departmentId: editingDepartment.id, values })}
-          submitLabel="Save department"
+          submitLabel="Simpan departemen"
           title={`Edit ${editingDepartment.name}`}
         />
       ) : null}
@@ -190,9 +191,9 @@ function DepartmentsPage() {
       <DataTable
         columns={columns}
         data={departmentsQuery.data ?? []}
-        emptyActionLabel={hasPermission(permissions.hrisDepartmentCreate) ? "Add department" : undefined}
-        emptyDescription="Create the first department to map teams and assign department heads in HRIS."
-        emptyTitle="No departments yet"
+        emptyActionLabel={hasPermission(permissions.hrisDepartmentCreate) ? "Tambah departemen" : undefined}
+        emptyDescription="Buat departemen pertama untuk memetakan tim dan menunjuk kepala departemen."
+        emptyTitle="Belum ada departemen"
         getRowId={(department) => department.id}
         loading={departmentsQuery.isLoading}
         loadingRows={5}
@@ -200,10 +201,10 @@ function DepartmentsPage() {
       />
 
       <ConfirmDialog
-        confirmLabel="Hapus department"
+        confirmLabel="Hapus departemen"
         description={
           departmentToDelete
-            ? `Department "${departmentToDelete.name}" akan dihapus dari struktur organisasi.`
+            ? `Departemen "${departmentToDelete.name}" akan dihapus dari struktur organisasi.`
             : ""
         }
         isLoading={deleteMutation.isPending}
@@ -214,7 +215,7 @@ function DepartmentsPage() {
             deleteMutation.mutate(departmentToDelete.id);
           }
         }}
-        title={departmentToDelete ? `Hapus ${departmentToDelete.name}?` : "Hapus department?"}
+        title={departmentToDelete ? `Hapus ${departmentToDelete.name}?` : "Hapus departemen?"}
       />
     </div>
   );

@@ -29,7 +29,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { chartAxis, chartBarCursor, chartBarSize, chartColors, chartGrid, chartTooltip } from "@/lib/chart-theme";
 import { formatIDR } from "@/lib/currency";
-import { formatCalendarDate } from "@/lib/date";
+import { formatCalendarDate, formatDate, formatMonthKey } from "@/lib/date";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
@@ -63,8 +63,8 @@ function HrisOverviewPage() {
   if (overviewQuery.isError || !overviewQuery.data) {
     return (
       <EmptyState
-        actionLabel="Open employees"
-        description="Data overview HRIS belum bisa dimuat. Anda masih bisa lanjut dari halaman employees atau reimbursements."
+        actionLabel="Buka karyawan"
+        description="Ringkasan HRIS belum bisa dimuat. Anda masih bisa lanjut dari halaman Karyawan atau Reimbursement."
         icon={AlertTriangle}
         onAction={() => void navigate({ to: "/hris/employees" })}
         title="Overview tidak tersedia"
@@ -81,25 +81,25 @@ function HrisOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Ringkasan karyawan aktif, subscription berjalan, kesehatan arus kas, dan reimbursement terbaru dalam satu layar."
-        title="Overview HRIS"
+        description="Karyawan aktif, langganan berjalan, arus kas, dan reimbursement terbaru dalam satu layar."
+        title="Ringkasan HRIS"
       >
-        <Button onClick={() => void navigate({ to: "/hris/employees" })}>Open Employees</Button>
+        <Button onClick={() => void navigate({ to: "/hris/employees" })}>Buka karyawan</Button>
         {canViewReimbursement && (
           <Button
             onClick={() => void navigate({ to: "/hris/reimbursements" })}
             variant="secondary"
           >
-            Open Reimbursements
+            Buka reimbursement
           </Button>
         )}
       </PageHeader>
 
       <div className="stat-strip">
         <StatCard
-          helper="Karyawan dengan status employment active."
+          helper="Karyawan berstatus aktif."
           icon={Users}
-          label="Total Employees"
+          label="Total karyawan"
           tone="hr"
           value={overview.total_employees.toLocaleString("id-ID")}
         />
@@ -107,7 +107,7 @@ function HrisOverviewPage() {
           <StatCard
             helper="Total gaji bersih per bulan seluruh karyawan aktif."
             icon={Wallet}
-            label="Total Payroll"
+            label="Total gaji"
             mono
             tone="hr"
             value={formatIDR(overview.total_monthly_payroll)}
@@ -117,18 +117,18 @@ function HrisOverviewPage() {
           helper={
             canViewSubscription
               ? `${formatIDR(overview.active_subscription_monthly_cost)} per bulan`
-              : "Subscription aktif saat ini."
+              : "Langganan aktif saat ini."
           }
           icon={CreditCard}
-          label="Active Subscriptions"
+          label="Langganan aktif"
           tone="hr"
           value={overview.active_subscriptions.toLocaleString("id-ID")}
         />
         {canViewFinance && (
           <StatCard
-            helper="Income dikurangi outcome bulan berjalan."
+            helper="Pemasukan dikurangi pengeluaran bulan ini."
             icon={Landmark}
-            label="Monthly Net"
+            label="Bersih per bulan"
             mono
             tone={monthlyNetTone}
             value={formatIDR(overview.monthly_net)}
@@ -138,7 +138,7 @@ function HrisOverviewPage() {
           <StatCard
             helper={`${formatIDR(overview.monthly_reimbursement_total)} diajukan bulan ini`}
             icon={Receipt}
-            label="Pending Reimbursements"
+            label="Reimbursement menunggu"
             tone="warning"
             value={overview.pending_reimbursements.toLocaleString("id-ID")}
           />
@@ -157,7 +157,7 @@ function HrisOverviewPage() {
                 <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
                   <BarChart data={overview.income_vs_outcome}>
                     <CartesianGrid {...chartGrid} vertical={false} />
-                    <XAxis dataKey="label" {...chartAxis} />
+                    <XAxis dataKey={(point: { key: string }) => formatMonthKey(point.key)} {...chartAxis} />
                     <YAxis
                       {...chartAxis}
                       tickFormatter={(value) => compactCurrency(value)}
@@ -210,9 +210,9 @@ function HrisOverviewPage() {
                 ))
               ) : (
                 <EmptyState
-                  description="Belum ada subscription aktif yang jatuh tempo dalam 30 hari ke depan."
+                  description="Tidak ada langganan yang jatuh tempo dalam 30 hari ke depan."
                   icon={CreditCard}
-                  title="Tidak ada renewal dekat"
+                  title="Tidak ada perpanjangan dekat"
                 />
               )}
             </div>
@@ -241,7 +241,7 @@ function HrisOverviewPage() {
                       {formatIDR(item.amount)}
                     </span>
                     <span className="text-xs text-text-tertiary">
-                      {new Date(item.created_at).toLocaleDateString("id-ID")}
+                      {formatDate(item.created_at)}
                     </span>
                   </div>
                 </div>

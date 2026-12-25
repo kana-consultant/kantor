@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { env } from "@/lib/env";
+import { formatDateTime } from "@/lib/date";
 import {
   createPersonalAccessToken,
   listPersonalAccessTokens,
@@ -28,17 +29,6 @@ function resolveMcpConfig() {
     ? window.location.origin
     : apiBase.replace(/\/api\/v1\/?$/, "");
   return { mcpUrl: `${origin}/mcp`, baseUrl: origin, host: new URL(origin).host };
-}
-
-function formatTimestamp(value?: string | null) {
-  if (!value) {
-    return "-";
-  }
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return value;
-  }
-  return parsed.toLocaleString("id-ID");
 }
 
 export function TokenManagerCard() {
@@ -118,7 +108,7 @@ export function TokenManagerCard() {
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
               Buat personal access token untuk binding KANTOR ke Claude / Hermes
-              via MCP. Token mewarisi permission akun Anda.
+              via MCP. Token mewarisi izin akun Anda.
             </p>
           </div>
         </div>
@@ -285,7 +275,7 @@ export function TokenManagerCard() {
               <th className="py-2 pr-4 font-semibold">Nama</th>
               <th className="py-2 pr-4 font-semibold">Prefix</th>
               <th className="py-2 pr-4 font-semibold">Terakhir Dipakai</th>
-              <th className="py-2 pr-4 font-semibold">Kadaluarsa</th>
+              <th className="py-2 pr-4 font-semibold">Kedaluwarsa</th>
               <th className="py-2 font-semibold" />
             </tr>
           </thead>
@@ -313,10 +303,10 @@ export function TokenManagerCard() {
                     {token.token_prefix}…
                   </td>
                   <td className="py-2 pr-4">
-                    {formatTimestamp(token.last_used_at)}
+                    {formatDateTime(token.last_used_at)}
                   </td>
                   <td className="py-2 pr-4">
-                    {formatTimestamp(token.expires_at)}
+                    {formatDateTime(token.expires_at)}
                   </td>
                   <td className="py-2">
                     <button

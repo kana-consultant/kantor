@@ -73,7 +73,7 @@ function EmployeesPage() {
   const columns: Array<DataTableColumn<Employee>> = [
     {
       id: "employee",
-      header: "Employee",
+      header: "Karyawan",
       accessor: "full_name",
       sortable: true,
       mobilePrimary: true,
@@ -114,7 +114,7 @@ function EmployeesPage() {
     },
     {
       id: "date_joined",
-      header: "Joined",
+      header: "Bergabung",
       accessor: "date_joined",
       sortable: true,
       hideOnMobile: true,
@@ -126,7 +126,7 @@ function EmployeesPage() {
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (employee) => (
         <div className="flex justify-end gap-2">
@@ -135,7 +135,7 @@ function EmployeesPage() {
             params={{ employeeId: employee.id }}
             to="/hris/employees/$employeeId"
           >
-            Open
+            Buka
           </Link>
           {hasPermission(permissions.hrisEmployeeDelete) ? (
             <Button
@@ -145,7 +145,7 @@ function EmployeesPage() {
               type="button"
               variant="ghost"
             >
-              Delete
+              Hapus
             </Button>
           ) : null}
         </div>
@@ -156,8 +156,8 @@ function EmployeesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Employee otomatis terdaftar saat mendaftar akun. Kelola profil, departemen, dan status dari sini."
-        title="Employees"
+        description="Karyawan otomatis terdaftar saat membuat akun. Kelola profil, departemen, dan statusnya di sini."
+        title="Karyawan"
       >
         <PermissionGate permission={permissions.hrisEmployeeView}>
           <ExportButton
@@ -178,9 +178,9 @@ function EmployeesPage() {
         label="Tampilan data karyawan"
         onChange={setTab}
         options={[
-          { value: "details", label: "Details" },
-          { value: "workhour", label: "Work Hour" },
-          { value: "salaries", label: "Salaries" },
+          { value: "details", label: "Detail" },
+          { value: "workhour", label: "Jam kerja" },
+          { value: "salaries", label: "Gaji" },
         ]}
         value={tab}
       />
@@ -196,7 +196,7 @@ function EmployeesPage() {
               search: event.target.value,
             }))
           }
-          placeholder="Search by employee name"
+          placeholder="Cari nama karyawan"
           value={filters.search}
         />
         <select
@@ -210,7 +210,7 @@ function EmployeesPage() {
           }
           value={filters.department}
         >
-          <option value="">All departments</option>
+          <option value="">Semua departemen</option>
           {(departmentsQuery.data ?? []).map((department) => (
             <option key={department.id} value={department.name}>
               {department.name}
@@ -228,11 +228,11 @@ function EmployeesPage() {
           }
           value={filters.status}
         >
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="probation">Probation</option>
-          <option value="resigned">Resigned</option>
-          <option value="terminated">Terminated</option>
+          <option value="">Semua status</option>
+          <option value="active">Aktif</option>
+          <option value="probation">Masa percobaan</option>
+          <option value="resigned">Resign</option>
+          <option value="terminated">Diberhentikan</option>
         </select>
         <select
           className="field-select"
@@ -245,9 +245,9 @@ function EmployeesPage() {
           }
           value={filters.perPage}
         >
-          <option value={10}>10 per page</option>
-          <option value={20}>20 per page</option>
-          <option value={50}>50 per page</option>
+          <option value={10}>10 per halaman</option>
+          <option value={20}>20 per halaman</option>
+          <option value={50}>50 per halaman</option>
         </select>
       </div>
 
@@ -258,8 +258,8 @@ function EmployeesPage() {
       <DataTable
         columns={columns}
         data={employees}
-        emptyDescription="Tidak ada employee yang cocok dengan filter. Coba perluas filter."
-        emptyTitle="Tidak ada employee"
+        emptyDescription="Tidak ada karyawan yang cocok dengan filter. Coba perluas filter."
+        emptyTitle="Tidak ada karyawan"
         getRowId={(employee) => employee.id}
         loading={employeesQuery.isLoading}
         loadingRows={6}
@@ -294,10 +294,10 @@ function EmployeesPage() {
       ) : null}
 
       <ConfirmDialog
-        confirmLabel="Hapus employee"
+        confirmLabel="Hapus karyawan"
         description={
           employeeToDelete
-            ? `Data employee "${employeeToDelete.full_name}" akan dihapus dari HRIS.`
+            ? `Data karyawan "${employeeToDelete.full_name}" akan dihapus dari HRIS.`
             : ""
         }
         isLoading={deleteMutation.isPending}
@@ -308,7 +308,7 @@ function EmployeesPage() {
             deleteMutation.mutate(employeeToDelete.id);
           }
         }}
-        title={employeeToDelete ? `Hapus ${employeeToDelete.full_name}?` : "Hapus employee?"}
+        title={employeeToDelete ? `Hapus ${employeeToDelete.full_name}?` : "Hapus karyawan?"}
       />
     </div>
   );

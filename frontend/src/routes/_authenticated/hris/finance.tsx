@@ -225,7 +225,7 @@ function FinancePage() {
   const recordColumns: Array<DataTableColumn<FinanceRecord>> = [
     {
       id: "description",
-      header: "Record",
+      header: "Transaksi",
       accessor: "description",
       sortable: true,
       cell: (record) => (
@@ -237,18 +237,18 @@ function FinancePage() {
     },
     {
       id: "type",
-      header: "Type",
+      header: "Tipe",
       accessor: "type",
       sortable: true,
       cell: (record) => (
         <span className={record.type === "income" ? "text-success" : "text-error"}>
-          {record.type === "income" ? "Income" : "Outcome"}
+          {record.type === "income" ? "Pemasukan" : "Pengeluaran"}
         </span>
       ),
     },
     {
       id: "record_date",
-      header: "Date",
+      header: "Tanggal",
       accessor: "record_date",
       sortable: true,
       cell: (record) => (
@@ -259,7 +259,7 @@ function FinancePage() {
     },
     {
       id: "amount",
-      header: "Amount",
+      header: "Nominal",
       accessor: "amount",
       numeric: true,
       align: "right",
@@ -282,7 +282,7 @@ function FinancePage() {
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (record) => (
         <div className="flex justify-end gap-2">
@@ -313,13 +313,13 @@ function FinancePage() {
                 type="button"
                 variant="ghost"
               >
-                Delete
+                Hapus
               </Button>
             </>
           ) : null}
           {hasPermission(permissions.hrisFinanceCreate) && record.approval_status === "draft" ? (
             <Button onClick={() => submitRecordMutation.mutate(record.id)} size="sm" type="button" variant="outline">
-              Submit
+              Ajukan
             </Button>
           ) : null}
           {hasPermission(permissions.hrisFinanceApprove) && record.approval_status === "pending_review" ? (
@@ -329,7 +329,7 @@ function FinancePage() {
                 size="sm"
                 type="button"
               >
-                Approve
+                Setujui
               </Button>
               <Button
                 onClick={() => setRecordToReject(record)}
@@ -337,7 +337,7 @@ function FinancePage() {
                 type="button"
                 variant="ghost"
               >
-                Reject
+                Tolak
               </Button>
             </>
           ) : null}
@@ -366,7 +366,7 @@ function FinancePage() {
     <div className="space-y-6">
       <PageHeader
         description="Catat pemasukan dan pengeluaran, ajukan untuk disetujui, dan lihat tren setahun."
-        title="Finance"
+        title="Keuangan"
       >
         <PermissionGate permission={permissions.hrisFinanceView}>
           <ExportButton
@@ -393,7 +393,7 @@ function FinancePage() {
               type="button"
             >
               <Plus className="h-4 w-4" />
-              New record
+              Transaksi baru
             </Button>
           </PermissionGate>
         ) : null}
@@ -403,7 +403,7 @@ function FinancePage() {
         label="Tampilan keuangan"
         onChange={setActiveTab}
         options={[
-          { value: "records", label: "Records" },
+          { value: "records", label: "Transaksi" },
           { value: "dashboard", label: "Dashboard" },
         ]}
         value={activeTab}
@@ -417,34 +417,34 @@ function FinancePage() {
               onChange={(event) => setFilters((prev) => ({ ...prev, type: event.target.value, page: 1 }))}
               value={filters.type}
             >
-              <option value="">All types</option>
-              <option value="income">Income</option>
-              <option value="outcome">Outcome</option>
+              <option value="">Semua jenis</option>
+              <option value="income">Pemasukan</option>
+              <option value="outcome">Pengeluaran</option>
             </select>
             <select
               className="field-select"
               onChange={(event) => setFilters((prev) => ({ ...prev, category: event.target.value, page: 1 }))}
               value={filters.category}
             >
-              <option value="">All categories</option>
+              <option value="">Semua kategori</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
                 </option>
               ))}
             </select>
-            <Input onChange={(event) => setFilters((prev) => ({ ...prev, month: event.target.value, page: 1 }))} placeholder="Month" type="number" value={filters.month} />
-            <Input onChange={(event) => setFilters((prev) => ({ ...prev, year: event.target.value, page: 1 }))} placeholder="Year" type="number" value={filters.year} />
+            <Input onChange={(event) => setFilters((prev) => ({ ...prev, month: event.target.value, page: 1 }))} placeholder="Bulan" type="number" value={filters.month} />
+            <Input onChange={(event) => setFilters((prev) => ({ ...prev, year: event.target.value, page: 1 }))} placeholder="Tahun" type="number" value={filters.year} />
             <select
               className="field-select"
               onChange={(event) => setFilters((prev) => ({ ...prev, status: event.target.value, page: 1 }))}
               value={filters.status}
             >
-              <option value="">All statuses</option>
-              <option value="draft">Draft</option>
-              <option value="pending_review">Pending review</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
+              <option value="">Semua status</option>
+              <option value="draft">Draf</option>
+              <option value="pending_review">Menunggu review</option>
+              <option value="approved">Disetujui</option>
+              <option value="rejected">Ditolak</option>
             </select>
           </div>
 
@@ -455,8 +455,8 @@ function FinancePage() {
           <DataTable
             columns={recordColumns}
             data={records}
-            emptyDescription="No finance records match the current filter."
-            emptyTitle="No finance records found"
+            emptyDescription="Tidak ada transaksi yang cocok dengan filter ini."
+            emptyTitle="Transaksi tidak ditemukan"
             getRowId={(record) => record.id}
             loading={recordsQuery.isLoading}
             loadingRows={6}
@@ -476,7 +476,7 @@ function FinancePage() {
             {canManageCategories ? (
               <Card className="p-6">
                 <div className="mb-4">
-                  <h4 className="text-base font-semibold text-text-primary">Manage categories</h4>
+                  <h4 className="text-base font-semibold text-text-primary">Kelola kategori</h4>
                 </div>
                 <div className="flex justify-end">
                   <Button
@@ -488,7 +488,7 @@ function FinancePage() {
                     type="button"
                   >
                     <Plus className="h-4 w-4" />
-                    Add category
+                    Tambah kategori
                   </Button>
                 </div>
                 <div className="mt-5 grid gap-3 lg:grid-cols-2">
@@ -497,7 +497,7 @@ function FinancePage() {
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="font-semibold text-text-primary">{category.name}</p>
-                          <p className="text-xs capitalize text-text-secondary">{category.type}</p>
+                          <p className="text-xs text-text-secondary">{category.type === "income" ? "Pemasukan" : "Pengeluaran"}</p>
                         </div>
                         {category.is_default ? (
                           <StatusBadge status="default" />
@@ -516,7 +516,7 @@ function FinancePage() {
                               Edit
                             </Button>
                             <Button onClick={() => setCategoryToDelete(category)} size="sm" type="button" variant="ghost">
-                              Delete
+                              Hapus
                             </Button>
                           </div>
                         )}
@@ -532,27 +532,27 @@ function FinancePage() {
         <div className="space-y-6">
           <div className="stat-strip">
             <StatCard
-              helper="Approved income this year"
+              helper="Pemasukan disetujui tahun ini"
               icon={ArrowUpCircle}
-              label="Total income"
+              label="Total pemasukan"
               mono
               tone="success"
               value={formatIDR(summaryQuery.data?.total_income ?? 0)}
             />
             <StatCard
-              helper="Approved outcome this year"
+              helper="Pengeluaran disetujui tahun ini"
               icon={ArrowDownCircle}
-              label="Total outcome"
+              label="Total pengeluaran"
               mono
               tone="error"
               value={formatIDR(summaryQuery.data?.total_outcome ?? 0)}
             />
             <StatCard
-              helper="Current month net position"
+              helper="Selisih pemasukan dan pengeluaran bulan ini"
               icon={Scale}
               mono
               tone={(summaryQuery.data?.net_profit_this_month ?? 0) >= 0 ? "success" : "error"}
-              label="Net this month"
+              label="Bersih bulan ini"
               value={formatIDR(summaryQuery.data?.net_profit_this_month ?? 0)}
             />
           </div>
@@ -610,9 +610,9 @@ function FinancePage() {
         }}
         onSubmit={handleRecordSubmit}
         size="lg"
-        submitLabel={editingRecord ? "Save record" : "Create record"}
-        title={editingRecord ? "Edit record" : "Create record"}
-        subtitle="Capture the category, amount, and posting date without pushing the records table down."
+        submitLabel={editingRecord ? "Simpan transaksi" : "Buat transaksi"}
+        title={editingRecord ? "Edit transaksi" : "Buat transaksi"}
+        subtitle="Isi kategori, nominal, dan tanggal transaksi."
       >
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
@@ -684,9 +684,9 @@ function FinancePage() {
         }}
         onSubmit={handleCategorySubmit}
         size="sm"
-        submitLabel={editingCategory ? "Save category" : "Add category"}
-        title={editingCategory ? "Edit finance category" : "Add finance category"}
-        subtitle="Keep income and outcome categories tidy so records stay easy to classify."
+        submitLabel={editingCategory ? "Simpan kategori" : "Tambah kategori"}
+        title={editingCategory ? "Edit kategori keuangan" : "Tambah kategori keuangan"}
+        subtitle="Kategori pemasukan dan pengeluaran yang rapi memudahkan pencatatan transaksi."
       >
         <div className="grid gap-4">
           <div>
@@ -710,8 +710,8 @@ function FinancePage() {
       </FormModal>
 
       <ConfirmDialog
-        confirmLabel="Delete record"
-        description={recordToDelete ? `Record "${recordToDelete.description}" will be removed permanently.` : ""}
+        confirmLabel="Hapus transaksi"
+        description={recordToDelete ? `Transaksi "${recordToDelete.description}" akan dihapus permanen.` : ""}
         isLoading={deleteRecordMutation.isPending}
         isOpen={Boolean(recordToDelete)}
         onClose={() => setRecordToDelete(null)}
@@ -720,12 +720,12 @@ function FinancePage() {
             deleteRecordMutation.mutate(recordToDelete.id);
           }
         }}
-        title={recordToDelete ? "Delete finance record?" : "Delete finance record?"}
+        title={recordToDelete ? "Hapus transaksi?" : "Hapus transaksi?"}
       />
 
       <ConfirmDialog
-        confirmLabel="Reject record"
-        description={recordToReject ? `Record "${recordToReject.description}" will be marked as rejected.` : ""}
+        confirmLabel="Tolak transaksi"
+        description={recordToReject ? `Transaksi "${recordToReject.description}" akan ditandai ditolak.` : ""}
         isLoading={reviewRecordMutation.isPending}
         isOpen={Boolean(recordToReject)}
         onClose={() => setRecordToReject(null)}
@@ -734,12 +734,12 @@ function FinancePage() {
             reviewRecordMutation.mutate({ recordId: recordToReject.id, decision: "rejected" });
           }
         }}
-        title={recordToReject ? "Reject finance record?" : "Reject finance record?"}
+        title={recordToReject ? "Tolak transaksi?" : "Tolak transaksi?"}
       />
 
       <ConfirmDialog
-        confirmLabel="Delete category"
-        description={categoryToDelete ? `Category "${categoryToDelete.name}" will be removed from finance settings.` : ""}
+        confirmLabel="Hapus kategori"
+        description={categoryToDelete ? `Kategori "${categoryToDelete.name}" akan dihapus dari pengaturan keuangan.` : ""}
         isLoading={deleteCategoryMutation.isPending}
         isOpen={Boolean(categoryToDelete)}
         onClose={() => setCategoryToDelete(null)}
@@ -748,7 +748,7 @@ function FinancePage() {
             deleteCategoryMutation.mutate(categoryToDelete.id);
           }
         }}
-        title={categoryToDelete ? `Delete ${categoryToDelete.name}?` : "Delete category?"}
+        title={categoryToDelete ? `Hapus ${categoryToDelete.name}?` : "Hapus kategori?"}
       />
     </div>
   );

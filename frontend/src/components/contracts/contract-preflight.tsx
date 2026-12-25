@@ -77,7 +77,7 @@ export function PreflightSummary({ preflight, employeeId }: { preflight: Contrac
         queryClient.invalidateQueries({ queryKey: [...contractsKeys.all, "preflight"] }),
         queryClient.invalidateQueries({ queryKey: [...contractsKeys.all, "detail"] }),
       ]);
-      toast.success(`Status ${saved.full_name} kini Active`);
+      toast.success(`Status ${saved.full_name} kini Aktif`);
     },
     onError: (error) => {
       toast.error("Gagal mengubah status karyawan", error instanceof Error ? error.message : undefined);
@@ -149,7 +149,7 @@ export function PreflightSummary({ preflight, employeeId }: { preflight: Contrac
                   variant="outline"
                 >
                   <UserCheck className="h-4 w-4" />
-                  {activateMutation.isPending ? "Menyimpan..." : "Jadikan Active"}
+                  {activateMutation.isPending ? "Menyimpan..." : "Jadikan Aktif"}
                 </Button>
               ) : null}
             </li>

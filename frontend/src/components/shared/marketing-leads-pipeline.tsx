@@ -19,6 +19,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
 import { formatIDR } from "@/lib/currency";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/date";
+import { statusLabel } from "@/lib/status-label";
 import type { Lead, LeadPipelineColumn } from "@/types/marketing";
 
 interface MarketingLeadsPipelineProps {
@@ -141,7 +143,7 @@ function LeadLane({
         ref={droppable.setNodeRef}
       >
         <div className="flex items-center gap-2 px-2 py-1.5">
-          <h4 className="text-sm font-semibold text-text-primary">{column.label}</h4>
+          <h4 className="text-sm font-semibold text-text-primary">{statusLabel(column.status)}</h4>
           <span className="text-sm tabular-nums text-text-secondary">{column.leads.length}</span>
         </div>
 
@@ -189,7 +191,7 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
         <div className="mt-1.5 space-y-0.5 text-xs text-text-secondary">
           {lead.phone ? <p>{lead.phone}</p> : null}
           {lead.email ? <p className="truncate">{lead.email}</p> : null}
-          {!lead.phone && !lead.email ? <p>No contact info</p> : null}
+          {!lead.phone && !lead.email ? <p>Tanpa info kontak</p> : null}
         </div>
 
         <p className="mt-2.5 text-sm font-semibold text-text-primary">{formatIDR(lead.estimated_value)}</p>
@@ -202,9 +204,9 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
               className="h-5 w-5"
               iconClassName="h-3 w-3"
             />
-            <span className="truncate">{lead.assigned_to_name ?? "Unassigned"}</span>
+            <span className="truncate">{lead.assigned_to_name ?? "Belum ada sales"}</span>
           </div>
-          <span className="shrink-0" title={new Date(lead.updated_at).toLocaleString("id-ID")}>
+          <span className="shrink-0" title={formatDateTime(lead.updated_at)}>
             {formatShortUpdate(lead.updated_at)}
           </span>
         </div>

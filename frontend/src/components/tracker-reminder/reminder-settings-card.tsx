@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/date";
 import { toast } from "@/stores/toast-store";
 import {
   getTrackerReminderConfig,
@@ -50,7 +51,7 @@ function formatNextReminder(iso: string | null | undefined, timezone: string) {
       hour12: false,
     }).format(date);
   } catch {
-    return date.toLocaleString("id-ID");
+    return formatDateTime(iso);
   }
 }
 
@@ -222,7 +223,7 @@ export function ReminderSettingsCard() {
             ) : null}
           </div>
           <p className="mt-1 text-sm text-text-secondary">
-            Kirim reminder otomatis tiap jam saat activity tracker user belum menyala di jam kerja.
+            Kirim reminder otomatis tiap jam saat activity tracker pengguna belum menyala di jam kerja.
           </p>
         </div>
         <label className="inline-flex items-center gap-2 text-sm">
@@ -257,7 +258,7 @@ export function ReminderSettingsCard() {
           ) : null}
         </div>
         <div>
-          <label className="text-xs font-medium text-text-secondary">Timezone</label>
+          <label className="text-xs font-medium text-text-secondary">Zona waktu</label>
           <Select
             value={form.timezone}
             options={TIMEZONE_OPTIONS}
@@ -300,7 +301,7 @@ export function ReminderSettingsCard() {
             checked={form.notify_whatsapp}
             onChange={(e) => setForm({ ...form, notify_whatsapp: e.target.checked })}
           />
-          Kirim via WhatsApp (butuh WA broadcast aktif + nomor user)
+          Kirim via WhatsApp (butuh WA broadcast aktif + nomor pengguna)
         </label>
       </div>
 

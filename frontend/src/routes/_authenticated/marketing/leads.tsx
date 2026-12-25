@@ -39,6 +39,7 @@ import { formatIDR } from "@/lib/currency";
 import { leadSourceOptions, leadStatusOptions } from "@/lib/marketing";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { formatDate, formatDateTime } from "@/lib/date";
 import { campaignsKeys, listCampaigns } from "@/services/marketing-campaigns";
 import {
   createLead,
@@ -71,7 +72,7 @@ const leadSchema = z
     assigned_to: z.string(),
     notes: z.string(),
     company_name: z.string(),
-    estimated_value: z.number().min(0, "Estimated value minimal 0"),
+    estimated_value: z.number().min(0, "Estimasi nilai minimal 0"),
   })
   .refine((value) => value.phone !== "" || value.email !== "", {
     message: "Phone atau email wajib diisi salah satu",
@@ -335,13 +336,13 @@ function MarketingLeadsPage() {
       cell: (lead) => (
         <button className="space-y-1 text-left" onClick={() => setSelectedLeadId(lead.id)} type="button">
           <p className="font-semibold text-text-primary">{lead.name}</p>
-          <p className="text-sm text-text-secondary">{lead.phone || lead.email || "No contact"}</p>
+          <p className="text-sm text-text-secondary">{lead.phone || lead.email || "Tanpa kontak"}</p>
         </button>
       ),
     },
     {
       id: "source",
-      header: "Source",
+      header: "Sumber",
       accessor: "source_channel",
       sortable: true,
       cell: (lead) => {
@@ -353,18 +354,18 @@ function MarketingLeadsPage() {
       header: "Campaign",
       accessor: "campaign_name",
       sortable: true,
-      cell: (lead) => <span className="text-sm text-text-secondary">{lead.campaign_name ?? "Not linked"}</span>,
+      cell: (lead) => <span className="text-sm text-text-secondary">{lead.campaign_name ?? "Belum terhubung"}</span>,
     },
     {
       id: "assigned",
-      header: "Assigned",
+      header: "Penanggung jawab",
       accessor: "assigned_to_name",
       sortable: true,
-      cell: (lead) => <span className="text-sm text-text-primary">{lead.assigned_to_name ?? "Unassigned"}</span>,
+      cell: (lead) => <span className="text-sm text-text-primary">{lead.assigned_to_name ?? "Belum ada sales"}</span>,
     },
     {
       id: "value",
-      header: "Estimated value",
+      header: "Estimasi nilai",
       accessor: "estimated_value",
       numeric: true,
       align: "right",
@@ -380,23 +381,23 @@ function MarketingLeadsPage() {
     },
     {
       id: "updated",
-      header: "Updated",
+      header: "Diperbarui",
       accessor: "updated_at",
       sortable: true,
       cell: (lead) => (
         <span className="text-sm text-text-secondary">
-          {new Date(lead.updated_at).toLocaleDateString("id-ID")}
+          {formatDate(lead.updated_at)}
         </span>
       ),
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (lead) => (
         <div className="flex justify-end gap-2">
           <Button onClick={() => setSelectedLeadId(lead.id)} size="sm" type="button" variant="outline">
-            Open
+            Buka
           </Button>
           <PermissionGate permission={permissions.marketingLeadsEdit}>
             <Button
@@ -410,7 +411,7 @@ function MarketingLeadsPage() {
           </PermissionGate>
           <PermissionGate permission={permissions.marketingLeadsDelete}>
             <Button onClick={() => setLeadToDelete(lead)} size="sm" type="button" variant="ghost">
-              Delete
+              Hapus
             </Button>
           </PermissionGate>
         </div>
@@ -421,20 +422,20 @@ function MarketingLeadsPage() {
   const importPreviewColumns: Array<DataTableColumn<LeadImportPreviewRow>> = [
     {
       id: "row",
-      header: "Row",
+      header: "Baris",
       accessor: "rowNumber",
       sortable: true,
       widthClassName: "w-20",
       cell: (row) => <span className="tabular-nums">{row.rowNumber}</span>,
     },
-    { id: "name", header: "Name", accessor: "name", sortable: true },
-    { id: "phone", header: "Phone", accessor: "phone", sortable: true },
+    { id: "name", header: "Nama", accessor: "name", sortable: true },
+    { id: "phone", header: "Telepon", accessor: "phone", sortable: true },
     { id: "email", header: "Email", accessor: "email", sortable: true },
-    { id: "source", header: "Source", accessor: "source_channel", sortable: true },
+    { id: "source", header: "Sumber", accessor: "source_channel", sortable: true },
     { id: "status", header: "Status", accessor: "pipeline_status", sortable: true },
     {
       id: "errors",
-      header: "Validation",
+      header: "Validasi",
       cell: (row) =>
         row.errors.length > 0 ? (
           <div className="space-y-1 text-xs text-error">
@@ -443,7 +444,7 @@ function MarketingLeadsPage() {
             ))}
           </div>
         ) : (
-          <span className="text-sm text-success">Ready</span>
+          <span className="text-sm text-success">Siap</span>
         ),
     },
   ];
@@ -476,7 +477,7 @@ function MarketingLeadsPage() {
         const fields = results.meta.fields?.map((field) => field.trim()) ?? [];
         const missingHeaders = leadImportHeaders.filter((header) => !fields.includes(header));
         if (missingHeaders.length > 0) {
-          setImportPreviewError(`Missing headers: ${missingHeaders.join(", ")}`);
+          setImportPreviewError(`Kolom belum ada: ${missingHeaders.join(", ")}`);
           return;
         }
 
@@ -510,7 +511,7 @@ function MarketingLeadsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Lacak lead dari kontak pertama sampai won atau lost, lengkap dengan assigned sales, nilai estimasi, dan history follow-up."
+        description="Lacak lead dari kontak pertama sampai menang atau gagal, lengkap dengan sales, estimasi nilai, dan riwayat follow-up."
         title="Leads"
       >
         <PermissionGate permission={permissions.marketingLeadsView}>
@@ -549,17 +550,17 @@ function MarketingLeadsPage() {
             variant="mkt"
           >
             <Plus className="h-4 w-4" />
-            New lead
+            Lead baru
           </Button>
         </PermissionGate>
       </PageHeader>
 
       <div className="stat-strip">
-        <SummaryCard label="Total leads" value={String(summaryQuery.data?.total_leads ?? 0)} />
-        <SummaryCard label="Won leads" value={String(summaryQuery.data?.won_leads ?? 0)} />
-        <SummaryCard label="Conversion rate" value={`${(summaryQuery.data?.conversion_rate ?? 0).toFixed(2)}%`} />
+        <SummaryCard label="Total lead" value={String(summaryQuery.data?.total_leads ?? 0)} />
+        <SummaryCard label="Lead menang" value={String(summaryQuery.data?.won_leads ?? 0)} />
+        <SummaryCard label="Tingkat konversi" value={`${(summaryQuery.data?.conversion_rate ?? 0).toFixed(2)}%`} />
         <SummaryCard
-          label="Pipeline value"
+          label="Nilai pipeline"
           value={formatIDR((summaryQuery.data?.by_status ?? []).reduce((total, row) => total + row.estimated_value, 0))}
         />
       </div>
@@ -577,7 +578,7 @@ function MarketingLeadsPage() {
       <div className="filter-bar">
         <Input
           onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value, page: 1 }))}
-          placeholder="Search name, phone, or email"
+          placeholder="Cari nama, telepon, atau email"
           value={filters.search}
         />
         <select
@@ -585,7 +586,7 @@ function MarketingLeadsPage() {
           onChange={(event) => setFilters((current) => ({ ...current, pipelineStatus: event.target.value, page: 1 }))}
           value={filters.pipelineStatus}
         >
-          <option value="">All statuses</option>
+          <option value="">Semua status</option>
           {leadStatusOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -597,7 +598,7 @@ function MarketingLeadsPage() {
           onChange={(event) => setFilters((current) => ({ ...current, sourceChannel: event.target.value, page: 1 }))}
           value={filters.sourceChannel}
         >
-          <option value="">All sources</option>
+          <option value="">Semua sumber</option>
           {leadSourceOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -609,7 +610,7 @@ function MarketingLeadsPage() {
           onChange={(event) => setFilters((current) => ({ ...current, campaignId: event.target.value, page: 1 }))}
           value={filters.campaignId}
         >
-          <option value="">All campaigns</option>
+          <option value="">Semua campaign</option>
           {campaigns.map((campaign) => (
             <option key={campaign.id} value={campaign.id}>
               {campaign.name}
@@ -621,7 +622,7 @@ function MarketingLeadsPage() {
           onChange={(event) => setFilters((current) => ({ ...current, assignedTo: event.target.value, page: 1 }))}
           value={filters.assignedTo}
         >
-          <option value="">All assigned sales</option>
+          <option value="">Semua sales</option>
           {employees.map((employee) => (
             <option key={employee.id} value={employee.id}>
               {employee.full_name}
@@ -652,9 +653,9 @@ function MarketingLeadsPage() {
         <DataTable
           columns={leadColumns}
           data={tableItems}
-          emptyActionLabel={hasPermission(permissions.marketingLeadsCreate) ? "New lead" : undefined}
-          emptyDescription="No leads match the current filters."
-          emptyTitle="No leads found"
+          emptyActionLabel={hasPermission(permissions.marketingLeadsCreate) ? "Lead baru" : undefined}
+          emptyDescription="Tidak ada lead yang cocok dengan filter ini."
+          emptyTitle="Lead tidak ditemukan"
           getRowId={(lead) => lead.id}
           loading={leadsQuery.isLoading}
           loadingRows={6}
@@ -687,9 +688,9 @@ function MarketingLeadsPage() {
         onClose={() => closeLeadForm(form, setEditingLead, setShowForm)}
         onSubmit={handleSubmit}
         size="lg"
-        submitLabel={editingLead ? "Save lead" : "Create lead"}
-        title={editingLead ? "Edit lead" : "Create lead"}
-        subtitle="Capture the lead profile, contact details, assignment, and estimated value without pushing the pipeline down."
+        submitLabel={editingLead ? "Simpan lead" : "Buat lead"}
+        title={editingLead ? "Edit lead" : "Buat lead"}
+        subtitle="Isi profil lead, kontak, penanggung jawab, dan estimasi nilainya."
       >
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
@@ -749,7 +750,7 @@ function MarketingLeadsPage() {
             {form.formState.errors.pipeline_status ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.pipeline_status.message}</p> : null}
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-text-primary">Kampanye</label>
+            <label className="mb-1 block text-sm font-medium text-text-primary">Campaign</label>
             <select className="field-select" {...form.register("campaign_id")}>
               <option value="">Belum terhubung kampanye</option>
               {campaigns.map((campaign) => (
@@ -786,7 +787,7 @@ function MarketingLeadsPage() {
       </FormModal>
 
       <FormModal
-        cancelLabel={importResult ? "Close" : "Cancel"}
+        cancelLabel={importResult ? "Tutup" : "Batal"}
         error={importPreviewError}
         isLoading={importMutation.isPending}
         isOpen={showImport}
@@ -797,15 +798,15 @@ function MarketingLeadsPage() {
         }}
         size="xl"
         submitDisabled={!importFile || Boolean(importPreviewError) || importPreviewRows.length === 0}
-        submitLabel="Confirm import"
-        title="Import leads from CSV"
-        subtitle="Preview the first rows, validate contact fields, and confirm the batch before it is sent to the backend."
+        submitLabel="Import sekarang"
+        title="Import lead dari CSV"
+        subtitle="Cek baris pertama dan data kontaknya sebelum lead diimport."
       >
         <div className="space-y-4">
           <div className="rounded-md border border-dashed border-border bg-surface-muted p-4">
             <label className="flex cursor-pointer flex-col gap-2 text-sm text-text-secondary">
-              <span className="font-medium text-text-primary">Upload CSV file</span>
-              <span>Required headers: {leadImportHeaders.join(", ")}</span>
+              <span className="font-medium text-text-primary">Unggah file CSV</span>
+              <span>Kolom wajib: {leadImportHeaders.join(", ")}</span>
               <input
                 accept=".csv,text/csv"
                 className="hidden"
@@ -816,12 +817,12 @@ function MarketingLeadsPage() {
                 type="file"
               />
               <span className="inline-flex w-fit items-center rounded-md border border-border bg-surface px-3 py-2 text-sm font-semibold text-text-primary">
-                Choose CSV
+                Pilih CSV
               </span>
             </label>
           </div>
 
-          {isParsingImport ? <p className="text-sm text-text-secondary">Parsing CSV preview...</p> : null}
+          {isParsingImport ? <p className="text-sm text-text-secondary">Membaca CSV...</p> : null}
 
           {importFile && importPreviewRows.length > 0 ? (
             <>
@@ -830,15 +831,15 @@ function MarketingLeadsPage() {
                   <div>
                     <p className="text-sm font-semibold text-text-primary">{importFile.name}</p>
                     <p className="mt-1 text-sm text-text-secondary">
-                      Showing the first {Math.min(importPreviewRows.length, 10)} rows before import.
+                      {Math.min(importPreviewRows.length, 10)} baris pertama sebelum diimport.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-sm">
                     <span className="text-success">
-                      {importPreviewRows.filter((row) => row.errors.length === 0).length} ready
+                      {importPreviewRows.filter((row) => row.errors.length === 0).length} siap
                     </span>
                     <span className="text-error">
-                      {importPreviewRows.filter((row) => row.errors.length > 0).length} flagged
+                      {importPreviewRows.filter((row) => row.errors.length > 0).length} perlu diperbaiki
                     </span>
                   </div>
                 </div>
@@ -847,8 +848,8 @@ function MarketingLeadsPage() {
               <DataTable
                 columns={importPreviewColumns}
                 data={importPreviewRows.slice(0, 10)}
-                emptyDescription="Upload a CSV file to preview import rows."
-                emptyTitle="No preview rows"
+                emptyDescription="Unggah file CSV untuk melihat pratinjau."
+                emptyTitle="Belum ada pratinjau"
                 getRowClassName={(row) => (row.errors.length > 0 ? "bg-error-light hover:bg-error-light" : undefined)}
                 getRowId={(row) => row.id}
                 loading={false}
@@ -860,20 +861,20 @@ function MarketingLeadsPage() {
             <Card className="p-4">
               <div className="grid gap-3 md:grid-cols-2">
                 <div>
-                  <p className="text-sm font-semibold text-text-primary">Import result</p>
-                  <p className="mt-2 text-sm text-text-secondary">Success: {importResult.success_count}</p>
-                  <p className="text-sm text-text-secondary">Failed: {importResult.failed_count}</p>
+                  <p className="text-sm font-semibold text-text-primary">Hasil import</p>
+                  <p className="mt-2 text-sm text-text-secondary">Berhasil: {importResult.success_count}</p>
+                  <p className="text-sm text-text-secondary">Gagal: {importResult.failed_count}</p>
                 </div>
                 {importResult.errors.length > 0 ? (
                   <div className="space-y-1 text-sm text-error">
                     {importResult.errors.map((error) => (
                       <p key={`${error.row}-${error.message}`}>
-                        Row {error.row}: {error.message}
+                        Baris {error.row}: {error.message}
                       </p>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-success">All rows were imported successfully.</p>
+                  <p className="text-sm text-success">Semua baris berhasil diimport.</p>
                 )}
               </div>
             </Card>
@@ -923,14 +924,14 @@ function MarketingLeadsPage() {
         }}
         size="sm"
         submitDisabled={!activityNote.trim()}
-        submitLabel="Add note"
-        title="Add follow-up note"
-        subtitle="Capture the next step or latest conversation for this lead."
+        submitLabel="Tambah catatan"
+        title="Tambah catatan follow-up"
+        subtitle="Catat langkah berikutnya atau percakapan terakhir dengan lead ini."
       >
         <textarea
           className="min-h-28 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field"
           onChange={(event) => setActivityNote(event.target.value)}
-          placeholder="Write the follow-up note"
+          placeholder="Tulis catatan follow-up"
           value={activityNote}
         />
       </FormModal>
@@ -942,8 +943,8 @@ function MarketingLeadsPage() {
       />
 
       <ConfirmDialog
-        confirmLabel="Delete lead"
-        description={leadToDelete ? `Lead "${leadToDelete.name}" and its activity history will be removed.` : ""}
+        confirmLabel="Hapus lead"
+        description={leadToDelete ? `Lead "${leadToDelete.name}" beserta riwayat aktivitasnya akan dihapus.` : ""}
         isLoading={deleteMutation.isPending}
         isOpen={Boolean(leadToDelete)}
         onClose={() => setLeadToDelete(null)}
@@ -952,7 +953,7 @@ function MarketingLeadsPage() {
             deleteMutation.mutate(leadToDelete.id);
           }
         }}
-        title={leadToDelete ? `Delete ${leadToDelete.name}?` : "Delete lead?"}
+        title={leadToDelete ? `Hapus ${leadToDelete.name}?` : "Hapus lead?"}
       />
     </div>
   );
@@ -988,9 +989,9 @@ function LeadDetailDrawer({
       <DrawerContent size="lg">
         <DrawerHeader className="flex items-start justify-between gap-4">
           <div>
-            <DrawerTitle>{lead?.name ?? (isLoading ? "Loading lead..." : "Lead detail")}</DrawerTitle>
+            <DrawerTitle>{lead?.name ?? (isLoading ? "Memuat lead..." : "Detail lead")}</DrawerTitle>
             <DrawerDescription>
-              Review assignment, status, campaign link, and follow-up history without leaving the pipeline.
+              Penanggung jawab, status, campaign, dan riwayat follow-up lead ini.
             </DrawerDescription>
           </div>
           <DrawerClose />
@@ -1006,43 +1007,43 @@ function LeadDetailDrawer({
               {canAddActivity ? (
                 <Button onClick={onAddActivity} size="sm" type="button" variant="outline">
                   <MessageSquarePlus className="h-4 w-4" />
-                  Add follow-up
+                  Tambah follow-up
                 </Button>
               ) : null}
               {canDelete ? (
                 <Button onClick={onDelete} size="sm" type="button" variant="ghost">
-                  Delete lead
+                  Hapus lead
                 </Button>
               ) : null}
             </div>
           ) : null}
 
-          {isLoading ? <Card className="p-6 text-sm text-text-secondary">Loading lead details...</Card> : null}
+          {isLoading ? <Card className="p-6 text-sm text-text-secondary">Memuat detail lead...</Card> : null}
 
           {lead ? (
             <>
               <DetailList>
                 <DetailItem label="Status" value={<StatusBadge status={lead.pipeline_status} variant="lead-status" />} />
-                <DetailItem label="Source" value={<LeadSourceBadge source={lead.source_channel} />} />
-                <DetailItem label="Contact" value={[lead.phone, lead.email].filter(Boolean).join(" · ") || "No contact"} />
-                <DetailItem label="Campaign" value={lead.campaign_name ?? "Not linked"} />
-                <DetailItem label="Assigned" value={lead.assigned_to_name ?? "Unassigned"} />
-                <DetailItem label="Estimated value" value={formatIDR(lead.estimated_value)} />
+                <DetailItem label="Sumber" value={<LeadSourceBadge source={lead.source_channel} />} />
+                <DetailItem label="Kontak" value={[lead.phone, lead.email].filter(Boolean).join(" · ") || "Tanpa kontak"} />
+                <DetailItem label="Campaign" value={lead.campaign_name ?? "Belum terhubung"} />
+                <DetailItem label="Penanggung jawab" value={lead.assigned_to_name ?? "Belum ada sales"} />
+                <DetailItem label="Estimasi nilai" value={formatIDR(lead.estimated_value)} />
               </DetailList>
 
               <section>
-                <SectionHeading title="Notes" />
-                <p className="mt-2 whitespace-pre-line break-words text-sm text-text-secondary">{lead.notes || "No notes yet."}</p>
+                <SectionHeading title="Catatan" />
+                <p className="mt-2 whitespace-pre-line break-words text-sm text-text-secondary">{lead.notes || "Belum ada catatan."}</p>
               </section>
 
               <section>
-                <SectionHeading title="Activity timeline" />
+                <SectionHeading title="Riwayat aktivitas" />
                 <div className="mt-3 divide-y divide-border">
                   {activities.map((activity) => (
                     <div className="py-3 first:pt-0 last:pb-0" key={activity.id}>
                       <p className="text-sm font-medium text-text-primary">{activity.description}</p>
                       <p className="mt-0.5 text-xs text-text-secondary">
-                        {activity.created_by_name ?? "System"} · {new Date(activity.created_at).toLocaleString("id-ID")} ·{" "}
+                        {activity.created_by_name ?? "Sistem"} · {formatDateTime(activity.created_at)} ·{" "}
                         {formatLeadActivity(activity.activity_type)}
                       </p>
                     </div>
@@ -1050,9 +1051,9 @@ function LeadDetailDrawer({
                   {activities.length === 0 ? (
                     <EmptyState
                       className="border-border/70 bg-transparent px-4 py-8"
-                      description="Timeline events and follow-up notes will appear here once the lead starts moving through the pipeline."
+                      description="Riwayat dan catatan follow-up muncul di sini begitu lead mulai diproses."
                       icon={LayoutList}
-                      title="No activities yet"
+                      title="Belum ada aktivitas"
                     />
                   ) : null}
                 </div>
@@ -1150,8 +1151,18 @@ function toLeadForm(lead: Lead): LeadFormValues {
   };
 }
 
+const leadActivityLabels: Record<string, string> = {
+  status_change: "Perubahan status",
+  note_added: "Catatan",
+  call: "Telepon",
+  email_sent: "Email terkirim",
+  whatsapp_sent: "WhatsApp terkirim",
+  meeting: "Meeting",
+  follow_up: "Follow-up",
+};
+
 function formatLeadActivity(value: string) {
-  return value.replaceAll("_", " ");
+  return leadActivityLabels[value] ?? value.replaceAll("_", " ");
 }
 
 async function invalidateLeads(queryClient: ReturnType<typeof useQueryClient>) {

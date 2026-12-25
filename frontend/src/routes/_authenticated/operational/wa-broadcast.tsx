@@ -40,6 +40,8 @@ import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { useRBAC } from "@/hooks/use-rbac";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/date";
+import { statusLabel } from "@/lib/status-label";
 import {
   waKeys,
   getWAStatus,
@@ -90,10 +92,10 @@ function WABroadcastPage() {
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: "dashboard", label: "Dashboard" },
-    { key: "templates", label: "Templates" },
-    { key: "schedules", label: "Schedules" },
-    { key: "logs", label: "Logs" },
-    ...(canManage ? [{ key: "settings" as const, label: "Settings" }] : []),
+    { key: "templates", label: "Template" },
+    { key: "schedules", label: "Jadwal" },
+    { key: "logs", label: "Log" },
+    ...(canManage ? [{ key: "settings" as const, label: "Pengaturan" }] : []),
   ];
 
   return (
@@ -170,13 +172,13 @@ function DashboardTab() {
               {canManage && !isConnected && !isScanning && (
                 <Button size="sm" onClick={() => startMutation.mutate()} disabled={startMutation.isPending}>
                   <Play className="h-3.5 w-3.5" />
-                  {startMutation.isPending ? "Memulai..." : isFailed ? "Reconnect" : "Start Session"}
+                  {startMutation.isPending ? "Memulai..." : isFailed ? "Sambungkan ulang" : "Mulai sesi"}
                 </Button>
               )}
               {canManage && isConnected && (
                 <Button size="sm" variant="outline" onClick={() => stopMutation.mutate()} disabled={stopMutation.isPending}>
                   <Square className="h-3.5 w-3.5" />
-                  {stopMutation.isPending ? "Stopping..." : "Stop Session"}
+                  {stopMutation.isPending ? "Menghentikan..." : "Hentikan sesi"}
                 </Button>
               )}
             </div>
@@ -187,7 +189,7 @@ function DashboardTab() {
           <div className="mt-4 flex items-center gap-3 rounded-lg border border-border bg-surface-muted p-4">
             <WifiOff className="h-5 w-5 shrink-0 text-text-secondary" />
             <p className="text-sm text-text-secondary">
-              WA Broadcast belum dikonfigurasi. Buka tab <strong>Settings</strong> untuk mengatur koneksi WhatsApp.
+              WA Broadcast belum dikonfigurasi. Buka tab <strong>Pengaturan</strong> untuk mengatur koneksi WhatsApp.
             </p>
           </div>
         ) : (
@@ -232,7 +234,7 @@ function DashboardTab() {
                     ? "Tunggu sebentar..."
                     : isFailed
                     ? "Klik Reconnect untuk reset sesi dan scan QR ulang"
-                    : "Klik Start Session untuk memulai"
+                    : "Klik Mulai sesi untuk memulai"
                   }
                 </p>
               </div>
@@ -294,7 +296,7 @@ function DashboardTab() {
         <Card className="p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-semibold text-text-primary">Quick Send</h2>
+              <h2 className="text-base font-semibold text-text-primary">Kirim cepat</h2>
               <p className="text-sm text-text-secondary">Kirim pesan WhatsApp langsung ke nomor tertentu</p>
             </div>
             <Button size="sm" onClick={() => setQuickSendOpen(true)}>
@@ -327,7 +329,7 @@ function QuickSendDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Quick Send WhatsApp</DialogTitle>
+          <DialogTitle>Kirim cepat WhatsApp</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
@@ -376,31 +378,31 @@ const GENERAL_TEMPLATE_VARIABLES: { label: string; vars: string[] } = {
 /** Map of available variables per template category/slug */
 const TEMPLATE_VARIABLES: Record<string, { label: string; vars: string[] }> = {
   task_assigned: {
-    label: "Task Assigned",
+    label: "Task ditugaskan",
     vars: ["name", "task_title", "project_name", "due_date", "priority", "app_url"],
   },
   task_due_today: {
-    label: "Task Due Today",
+    label: "Task jatuh tempo hari ini",
     vars: ["name", "task_title", "project_name", "due_date", "priority", "app_url"],
   },
   task_overdue: {
-    label: "Task Overdue",
+    label: "Task terlambat",
     vars: ["name", "task_title", "project_name", "due_date", "priority", "app_url"],
   },
   project_deadline_h3: {
-    label: "Project Deadline H-3",
+    label: "Deadline project H-3",
     vars: ["name", "project_name", "deadline", "project_status", "open_tasks_count", "total_tasks_count", "app_url"],
   },
   project_deadline_warning: {
-    label: "Project Deadline H-3",
+    label: "Deadline project H-3",
     vars: ["name", "project_name", "deadline", "project_status", "open_tasks_count", "total_tasks_count", "app_url"],
   },
   weekly_digest: {
-    label: "Weekly Digest",
+    label: "Rangkuman mingguan",
     vars: ["name", "week_start", "week_end", "completed_count", "open_count", "overdue_count", "app_url"],
   },
   reimbursement_status: {
-    label: "Reimbursement Status",
+    label: "Status reimbursement",
     vars: ["name", "reimbursement_title", "amount", "new_status", "reviewer_notes_section", "app_url"],
   },
   _general: GENERAL_TEMPLATE_VARIABLES,
@@ -487,7 +489,7 @@ function TemplatesTab() {
     },
     {
       id: "trigger_type",
-      header: "Trigger",
+      header: "Pemicu",
       cell: (template) => (
         <SharedStatusBadge
           label={formatWATriggerLabel(template.trigger_type)}
@@ -516,7 +518,7 @@ function TemplatesTab() {
             className="h-8 w-8"
             onClick={() => void handlePreview(template)}
             size="icon"
-            title="Preview"
+            title="Pratinjau"
             type="button"
             variant="ghost"
           >
@@ -559,10 +561,10 @@ function TemplatesTab() {
             onValueChange={setCategoryFilter}
             options={[
               { value: "", label: "Semua Kategori" },
-              { value: "operational", label: "Operational" },
+              { value: "operational", label: "Operasional" },
               { value: "hris", label: "HRIS" },
               { value: "marketing", label: "Marketing" },
-              { value: "general", label: "General" },
+              { value: "general", label: "Umum" },
             ]}
             value={categoryFilter}
           />
@@ -570,8 +572,8 @@ function TemplatesTab() {
             onValueChange={setTriggerFilter}
             options={[
               { value: "", label: "Semua Trigger" },
-              { value: "auto_scheduled", label: "Auto Scheduled" },
-              { value: "event_triggered", label: "Event Triggered" },
+              { value: "auto_scheduled", label: "Terjadwal otomatis" },
+              { value: "event_triggered", label: "Dipicu event" },
               { value: "manual", label: "Manual" },
             ]}
             value={triggerFilter}
@@ -619,7 +621,7 @@ function TemplatesTab() {
         <DialogContent className="max-w-lg">
           <DialogHeader className="flex items-start justify-between gap-4">
             <div>
-              <DialogTitle>Preview: {previewData?.name}</DialogTitle>
+              <DialogTitle>Pratinjau: {previewData?.name}</DialogTitle>
               <DialogDescription>
                 Pesan di bawah memakai data contoh. Saat dikirim, isi template akan memakai data aktual.
               </DialogDescription>
@@ -805,7 +807,7 @@ function TemplateFormDialog({ template, onClose }: { template: WATemplate | null
             <Card className="order-3 p-4 sm:p-5 lg:col-start-1 lg:row-start-2">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-text-primary">Body Template</p>
+                  <p className="text-sm font-semibold text-text-primary">Isi template</p>
                   <p className="mt-1 text-xs leading-5 text-text-secondary">Tulis pesan final yang akan dikirim. Variabel bisa disisipkan dari panel kanan.</p>
                 </div>
                 <div className="rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-text-secondary">
@@ -842,7 +844,7 @@ function TemplateFormDialog({ template, onClose }: { template: WATemplate | null
               <ul className="mt-3 space-y-2 text-xs leading-5 text-text-secondary">
                 <li>Slug sebaiknya singkat dan stabil karena dipakai sebagai identifier template.</li>
                 <li>Gunakan <span className="font-semibold text-text-primary">Manual</span> untuk template kirim cepat.</li>
-                <li>Gunakan <span className="font-semibold text-text-primary">Event Triggered</span> atau <span className="font-semibold text-text-primary">Auto Scheduled</span> untuk automasi.</li>
+                <li>Gunakan <span className="font-semibold text-text-primary">Dipicu event</span> atau <span className="font-semibold text-text-primary">Terjadwal otomatis</span> untuk automasi.</li>
               </ul>
             </Card>
           </div>
@@ -948,7 +950,7 @@ function SchedulesTab() {
       header: "Terakhir Jalan",
       cell: (schedule) => (
         <span className="text-xs text-text-secondary">
-          {schedule.last_run_at ? new Date(schedule.last_run_at).toLocaleString("id-ID") : "-"}
+          {formatDateTime(schedule.last_run_at)}
         </span>
       ),
       hideOnMobile: true,
@@ -1004,8 +1006,7 @@ function SchedulesTab() {
         <div className="flex gap-3">
           <Info className="h-5 w-5 text-info shrink-0 mt-0.5" />
           <p className="text-sm text-info">
-            Schedule bawaan (task due/overdue, project deadline H-3, weekly digest) berjalan otomatis sesuai konfigurasi server.
-            Tab ini untuk membuat schedule custom tambahan.
+            Jadwal bawaan (task jatuh tempo dan terlambat, deadline project H-3, rangkuman mingguan) berjalan otomatis. Tab ini untuk membuat jadwal tambahan.
           </p>
         </div>
       </Card>
@@ -1013,7 +1014,7 @@ function SchedulesTab() {
       {canManage && (
         <div className="flex justify-end">
           <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-3.5 w-3.5" /> Buat Schedule
+            <Plus className="h-3.5 w-3.5" /> Buat Jadwal
           </Button>
         </div>
       )}
@@ -1021,9 +1022,9 @@ function SchedulesTab() {
       <DataTable
         columns={columns}
         data={schedulesQuery.data ?? []}
-        emptyActionLabel={canManage ? "Buat Schedule" : undefined}
-        emptyDescription="Schedule custom akan tampil di sini setelah dibuat untuk tenant ini."
-        emptyTitle="Belum ada schedule custom"
+        emptyActionLabel={canManage ? "Buat Jadwal" : undefined}
+        emptyDescription="Jadwal tambahan muncul di sini setelah dibuat."
+        emptyTitle="Belum ada jadwal tambahan"
         getRowId={(schedule) => schedule.id}
         loading={schedulesQuery.isLoading}
         onEmptyAction={canManage ? () => setCreateOpen(true) : undefined}
@@ -1037,12 +1038,12 @@ function SchedulesTab() {
       )}
 
       <ConfirmDialog
-        confirmLabel={scheduleAction?.kind === "trigger" ? "Jalankan sekarang" : "Hapus schedule"}
+        confirmLabel={scheduleAction?.kind === "trigger" ? "Jalankan sekarang" : "Hapus jadwal"}
         description={
           scheduleAction
             ? scheduleAction.kind === "trigger"
-              ? `Schedule "${scheduleAction.schedule.name}" akan dijalankan manual sekarang.`
-              : `Schedule "${scheduleAction.schedule.name}" akan dihapus permanen dari tenant ini.`
+              ? `Jadwal "${scheduleAction.schedule.name}" akan dijalankan manual sekarang.`
+              : `Jadwal "${scheduleAction.schedule.name}" akan dihapus permanen dari tenant ini.`
             : ""
         }
         isLoading={triggerMutation.isPending || deleteMutation.isPending}
@@ -1070,7 +1071,7 @@ function SchedulesTab() {
             },
           });
         }}
-        title={scheduleAction?.kind === "trigger" ? "Jalankan schedule sekarang?" : "Hapus schedule WA?"}
+        title={scheduleAction?.kind === "trigger" ? "Jalankan jadwal sekarang?" : "Hapus jadwal WA?"}
         tone={scheduleAction?.kind === "trigger" ? "warning" : "danger"}
       />
     </div>
@@ -1113,10 +1114,10 @@ function ScheduleFormDialog({ schedule, onClose }: { schedule: WASchedule | null
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle>{isEdit ? "Edit Schedule" : "Buat Schedule Baru"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{isEdit ? "Edit jadwal" : "Buat Jadwal Baru"}</DialogTitle></DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <label className="text-sm font-medium text-text-primary">Nama Schedule</label>
+            <label className="text-sm font-medium text-text-primary">Nama Jadwal</label>
             <Input className="mt-1.5" placeholder="e.g. Reminder Harian" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div>
@@ -1153,7 +1154,7 @@ function ScheduleFormDialog({ schedule, onClose }: { schedule: WASchedule | null
               </div>
             </div>
             <div>
-              <label className="text-sm font-medium text-text-primary">Cron Expression</label>
+              <label className="text-sm font-medium text-text-primary">Ekspresi cron</label>
               <Input className="mt-1.5 font-mono text-sm" placeholder="0 8 * * 1-5" value={cronExpression} onChange={(e) => setCronExpression(e.target.value)} />
               <p className="mt-1 text-xs text-text-secondary">Format: menit jam hari bulan hariMinggu</p>
             </div>
@@ -1165,8 +1166,8 @@ function ScheduleFormDialog({ schedule, onClose }: { schedule: WASchedule | null
                 onValueChange={setTargetType}
                 options={[
                   { value: "all_employees", label: "Semua Karyawan" },
-                  { value: "department", label: "Per Department" },
-                  { value: "specific_users", label: "User Tertentu" },
+                  { value: "department", label: "Per departemen" },
+                  { value: "specific_users", label: "Pengguna tertentu" },
                   { value: "project_members", label: "Anggota Project" },
                 ]}
                 value={targetType}
@@ -1175,7 +1176,7 @@ function ScheduleFormDialog({ schedule, onClose }: { schedule: WASchedule | null
           </div>
           <label className="flex items-center gap-2.5 cursor-pointer">
             <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 rounded border-border" />
-            <span className="text-sm font-medium">Schedule aktif</span>
+            <span className="text-sm font-medium">Jadwal aktif</span>
           </label>
         </div>
         <DialogFooter>
@@ -1186,7 +1187,7 @@ function ScheduleFormDialog({ schedule, onClose }: { schedule: WASchedule | null
         </DialogFooter>
         {mutation.isError && (
           <div className="mt-2 rounded-md bg-error-light p-3 text-sm text-error">
-            Gagal menyimpan schedule.
+            Gagal menyimpan jadwal.
           </div>
         )}
       </DialogContent>
@@ -1227,7 +1228,7 @@ function LogsTab() {
       sortable: true,
       cell: (log) => (
         <span className="text-xs text-text-secondary">
-          {new Date(log.created_at).toLocaleString("id-ID")}
+          {formatDateTime(log.created_at)}
         </span>
       ),
       hideOnMobile: true,
@@ -1249,7 +1250,7 @@ function LogsTab() {
     },
     {
       id: "trigger_type",
-      header: "Trigger",
+      header: "Pemicu",
       accessor: "trigger_type",
       cell: (log) => (
         <SharedStatusBadge
@@ -1313,7 +1314,7 @@ function LogsTab() {
           onValueChange={(value) => setFilters({ ...filters, triggerType: value || undefined, page: 1 })}
           options={[
             { value: "", label: "Semua Trigger" },
-            { value: "auto_scheduled", label: "Auto" },
+            { value: "auto_scheduled", label: "Otomatis" },
             { value: "event_triggered", label: "Event" },
             { value: "manual_quick_send", label: "Manual" },
           ]}
@@ -1325,9 +1326,9 @@ function LogsTab() {
             { value: "", label: "Semua Status" },
             { value: "sent", label: "Terkirim" },
             { value: "failed", label: "Gagal" },
-            { value: "skipped_no_phone", label: "Dilewati (no phone)" },
-            { value: "skipped_no_wa", label: "Dilewati (no WA)" },
-            { value: "daily_limit_reached", label: "Limit Harian" },
+            { value: "skipped_no_phone", label: "Dilewati (tanpa nomor)" },
+            { value: "skipped_no_wa", label: "Dilewati (tidak ada WA)" },
+            { value: "daily_limit_reached", label: "Batas harian" },
           ]}
           value={filters.status ?? ""}
         />
@@ -1368,7 +1369,7 @@ function LogsTab() {
                   Detail broadcast untuk {log.recipient_name?.trim() || maskPhone(log.recipient_phone)}
                 </p>
                 <p className="text-xs text-text-secondary">
-                  {new Date(log.created_at).toLocaleString("id-ID")} | {formatWATriggerLabel(log.trigger_type)}
+                  {formatDateTime(log.created_at)} | {formatWATriggerLabel(log.trigger_type)}
                   {log.template_slug ? ` | ${log.template_slug}` : ""}
                 </p>
               </div>
@@ -1397,7 +1398,7 @@ function LogsTab() {
                 <p className="mt-1 text-sm text-text-primary">
                   {log.reference_type ? `${log.reference_type} / ${log.reference_id ?? "-"}` : "Tidak ada referensi"}
                 </p>
-                {log.sent_at ? <p className="mt-1">Sent at {new Date(log.sent_at).toLocaleString("id-ID")}</p> : null}
+                {log.sent_at ? <p className="mt-1">Dikirim pada {formatDateTime(log.sent_at)}</p> : null}
               </div>
             </div>
 
@@ -1514,7 +1515,7 @@ function SettingsTab() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Session Name</label>
+                <label className="mb-1.5 block text-sm font-medium">Nama sesi</label>
                 <Input
                   value={form.session_name}
                   onChange={(e) => updateField("session_name", e.target.value)}
@@ -1526,7 +1527,7 @@ function SettingsTab() {
 
           {/* Rate Limiting */}
           <div className="space-y-4">
-            <h4 className="text-sm font-medium text-text-secondary ">Rate Limiting</h4>
+            <h4 className="text-sm font-medium text-text-secondary ">Batas pengiriman</h4>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Maks Pesan / Hari</label>
@@ -1538,7 +1539,7 @@ function SettingsTab() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Min Delay (ms)</label>
+                <label className="mb-1.5 block text-sm font-medium">Jeda minimal (ms)</label>
                 <Input
                   type="number"
                   value={form.min_delay_ms}
@@ -1547,7 +1548,7 @@ function SettingsTab() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Max Delay (ms)</label>
+                <label className="mb-1.5 block text-sm font-medium">Jeda maksimal (ms)</label>
                 <Input
                   type="number"
                   value={form.max_delay_ms}
@@ -1563,7 +1564,7 @@ function SettingsTab() {
             <h4 className="text-sm font-medium text-text-secondary ">Jadwal Otomatis</h4>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Reminder Cron</label>
+                <label className="mb-1.5 block text-sm font-medium">Cron pengingat</label>
                 <Input
                   value={form.reminder_cron}
                   onChange={(e) => updateField("reminder_cron", e.target.value)}
@@ -1572,13 +1573,13 @@ function SettingsTab() {
                 <p className="mt-1 text-xs text-text-secondary">Jadwal reminder harian (default: Senin-Jumat jam 8)</p>
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Weekly Digest Cron</label>
+                <label className="mb-1.5 block text-sm font-medium">Cron rangkuman mingguan</label>
                 <Input
                   value={form.weekly_digest_cron}
                   onChange={(e) => updateField("weekly_digest_cron", e.target.value)}
                   placeholder="0 8 * * 1"
                 />
-                <p className="mt-1 text-xs text-text-secondary">Jadwal digest mingguan (default: Senin jam 8)</p>
+                <p className="mt-1 text-xs text-text-secondary">Jadwal rangkuman mingguan (default: Senin jam 8)</p>
               </div>
             </div>
           </div>
@@ -1612,15 +1613,15 @@ function CategoryBadge({ category }: { category: string }) {
     general: "bg-surface-muted text-text-secondary",
   };
   return (
-    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize", colors[category] ?? colors.general)}>
-      {category}
+    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", colors[category] ?? colors.general)}>
+      {category === "general" ? "Umum" : statusLabel(category)}
     </span>
   );
 }
 
 function formatWATriggerLabel(trigger: string) {
   const labels: Record<string, string> = {
-    auto_scheduled: "Auto",
+    auto_scheduled: "Otomatis",
     event_triggered: "Event",
     manual: "Manual",
     manual_quick_send: "Manual",
@@ -1633,10 +1634,10 @@ function formatWALogStatusLabel(status: string) {
     sent: "Terkirim",
     failed: "Gagal",
     queued: "Antrian",
-    skipped_no_phone: "No Phone",
-    skipped_no_wa: "No WA",
-    skipped_disabled: "Disabled",
-    daily_limit_reached: "Limit Harian",
+    skipped_no_phone: "Tanpa nomor",
+    skipped_no_wa: "Tidak ada WA",
+    skipped_disabled: "Nonaktif",
+    daily_limit_reached: "Batas harian",
   };
   return labels[status] ?? status.replace(/_/g, " ");
 }
@@ -1644,8 +1645,8 @@ function formatWALogStatusLabel(status: string) {
 function formatScheduleTargetLabel(targetType: string) {
   const labels: Record<string, string> = {
     all_employees: "Semua Karyawan",
-    department: "Per Department",
-    specific_users: "User Tertentu",
+    department: "Per departemen",
+    specific_users: "Pengguna tertentu",
     project_members: "Anggota Project",
   };
   return labels[targetType] ?? targetType.replace(/_/g, " ");

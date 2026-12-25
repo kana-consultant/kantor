@@ -30,6 +30,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { chartAxis, chartBarCursor, chartBarSize, chartGrid, chartTooltip } from "@/lib/chart-theme";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { formatDateTime } from "@/lib/date";
 import { overviewKeys, getOperationalOverview } from "@/services/overview";
 
 export const Route = createFileRoute("/_authenticated/operational/overview")({
@@ -87,8 +88,8 @@ function OperationalOverviewPage() {
   if (overviewQuery.isError || !overviewQuery.data) {
     return (
       <EmptyState
-        actionLabel="Open projects"
-        description="Data overview operasional belum bisa dimuat. Buka daftar project untuk lanjut bekerja."
+        actionLabel="Buka project"
+        description="Ringkasan operasional belum bisa dimuat. Buka daftar project untuk lanjut bekerja."
         icon={AlertTriangle}
         onAction={() => void navigate({ to: "/operational/projects" })}
         title="Overview tidak tersedia"
@@ -101,8 +102,8 @@ function OperationalOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Pantau jumlah project aktif, beban task berjalan, task overdue, dan update task terbaru dari seluruh board."
-        title="Overview Operasional"
+        description="Project aktif, task berjalan, task terlambat, dan update terbaru dari semua board."
+        title="Ringkasan Operasional"
       >
         <Button onClick={() => void navigate({ to: "/operational/projects" })}>
           {canCreateProject ? "Kelola project" : "Lihat project"}
@@ -111,7 +112,7 @@ function OperationalOverviewPage() {
 
       <div className="stat-strip">
         <StatCard
-          helper="Seluruh project yang tercatat di workspace."
+          helper="Semua project yang tercatat."
           icon={FolderKanban}
           label="Total project"
           tone="ops"
@@ -125,14 +126,14 @@ function OperationalOverviewPage() {
           value={overview.active_tasks.toLocaleString("id-ID")}
         />
         <StatCard
-          helper="Task melewati due date dan belum berada di kolom Done."
+          helper="Melewati deadline dan belum masuk kolom Done."
           icon={AlertTriangle}
-          label="Task overdue"
+          label="Task terlambat"
           tone={overview.overdue_tasks > 0 ? "error" : "success"}
           value={overview.overdue_tasks.toLocaleString("id-ID")}
         />
         <StatCard
-          helper="Member unik yang sudah di-assign ke project."
+          helper="Anggota yang sudah masuk project."
           icon={Users}
           label="Anggota tim"
           tone="info"
@@ -215,11 +216,3 @@ function OperationalOverviewPage() {
   );
 }
 
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}

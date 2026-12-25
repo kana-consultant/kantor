@@ -36,9 +36,9 @@ export const HEALTH_TONES: Record<VPSHealthStatus, string> = {
 
 export const HEALTH_LABELS: Record<VPSHealthStatus, string> = {
   up: "Up",
-  degraded: "Degraded",
+  degraded: "Terganggu",
   down: "Down",
-  unknown: "Unknown",
+  unknown: "Belum diketahui",
 };
 
 export function HealthPill({ status }: { status: VPSHealthStatus }) {
@@ -48,13 +48,6 @@ export function HealthPill({ status }: { status: VPSHealthStatus }) {
       {HEALTH_LABELS[status]}
     </span>
   );
-}
-
-export function formatDateTime(iso?: string | null) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString();
 }
 
 export function relativeTime(iso?: string | null): string {
@@ -214,7 +207,7 @@ export function CostField({
   const [raw, setRaw] = useState<string>(amount ? amount.toLocaleString("id-ID") : "");
   return (
     <div className="block text-sm">
-      <span className="mb-1 block font-medium">Biaya per cycle</span>
+      <span className="mb-1 block font-medium">Biaya per siklus</span>
       <div className="flex gap-2">
         <div className="w-28 shrink-0">
           <Select value={currency || "IDR"} options={CURRENCY_OPTIONS} onValueChange={(v) => onChange(v, amount)} />
@@ -278,13 +271,13 @@ export function VPSFormDialog({
             <div className="rounded border border-error/40 bg-error-light px-3 py-2 text-sm text-error">{submitError}</div>
           )}
 
-          <FormSection title="Identitas" hint="Label & provider — buat memudahkan kamu cari VPS ini di list.">
+          <FormSection title="Identitas" hint="Label dan provider, supaya VPS ini mudah dicari di daftar.">
             <LabeledInput label="Label" value={values.label} onChange={(v) => setValues({ ...values, label: v })} required placeholder="kantor-prod-1" />
             <LabeledInput label="Provider" value={values.provider} onChange={(v) => setValues({ ...values, provider: v })} placeholder="Hetzner / Contabo / DO" />
             <LabeledInput label="Hostname" value={values.hostname} onChange={(v) => setValues({ ...values, hostname: v })} placeholder="prod-1.example.com" />
             <LabeledInput label="IP Address" value={values.ip_address} onChange={(v) => setValues({ ...values, ip_address: v })} placeholder="203.0.113.10" />
             <LabeledInput label="Region" value={values.region} onChange={(v) => setValues({ ...values, region: v })} placeholder="Singapore / Frankfurt" />
-            <LabeledInput label="Tags" value={tagsRaw} onChange={setTagsRaw} placeholder="prod, db, asia" hint="Pisahkan koma. Lowercase otomatis." />
+            <LabeledInput label="Tag" value={tagsRaw} onChange={setTagsRaw} placeholder="prod, db, asia" hint="Pisahkan koma. Lowercase otomatis." />
           </FormSection>
 
           <FormSection title="Spesifikasi" hint="Hanya catatan — tidak dipakai untuk monitoring.">
@@ -293,14 +286,14 @@ export function VPSFormDialog({
             <LabeledNumber label="Disk" suffix="GB" value={values.disk_gb} onChange={(v) => setValues({ ...values, disk_gb: v })} />
           </FormSection>
 
-          <FormSection title="Billing" hint="Untuk reminder renewal otomatis.">
+          <FormSection title="Tagihan" hint="Untuk pengingat perpanjangan otomatis.">
             <CostField
               currency={values.cost_currency}
               amount={values.cost_amount}
               onChange={(c, a) => setValues({ ...values, cost_currency: c, cost_amount: a })}
             />
             <LabeledSelect
-              label="Billing cycle"
+              label="Siklus tagihan"
               value={values.billing_cycle}
               onValueChange={(v) => setValues({ ...values, billing_cycle: v as VPSFormValues["billing_cycle"] })}
               options={[
@@ -310,7 +303,7 @@ export function VPSFormDialog({
               ]}
             />
             <LabeledInput
-              label="Renewal date"
+              label="Tanggal perpanjangan"
               type="date"
               value={values.renewal_date ?? ""}
               onChange={(v) => setValues({ ...values, renewal_date: v || null })}
@@ -321,15 +314,15 @@ export function VPSFormDialog({
               value={values.status}
               onValueChange={(v) => setValues({ ...values, status: v as VPSFormValues["status"] })}
               options={[
-                { value: "active", label: "Active" },
-                { value: "suspended", label: "Suspended" },
-                { value: "decommissioned", label: "Decommissioned" },
+                { value: "active", label: "Aktif" },
+                { value: "suspended", label: "Ditangguhkan" },
+                { value: "decommissioned", label: "Dinonaktifkan" },
               ]}
             />
           </FormSection>
 
           <div>
-            <label className="mb-1 block text-sm font-medium">Notes</label>
+            <label className="mb-1 block text-sm font-medium">Catatan</label>
             <textarea
               className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
               rows={3}
@@ -342,7 +335,7 @@ export function VPSFormDialog({
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Batal</Button>
           <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
-            {mutation.isPending ? "Saving…" : editing ? "Simpan perubahan" : "Tambah VPS"}
+            {mutation.isPending ? "Menyimpan…" : editing ? "Simpan perubahan" : "Tambah VPS"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -410,7 +403,7 @@ export function CheckFormDialog({
 
           <LabeledInput label="Label" value={values.label} onChange={(v) => setValues({ ...values, label: v })} required placeholder="api uptime" />
           <LabeledSelect
-            label="Type"
+            label="Tipe"
             value={values.type}
             onValueChange={(v) => setValues({ ...values, type: v as VPSCheckFormValues["type"] })}
             options={[
@@ -428,8 +421,8 @@ export function CheckFormDialog({
             required
           />
           <div className="grid gap-3 md:grid-cols-2">
-            <LabeledNumber label="Interval" suffix="detik" value={values.interval_seconds} onChange={(v) => setValues({ ...values, interval_seconds: v })} hint="Min 30, max 86400." />
-            <LabeledNumber label="Timeout" suffix="detik" value={values.timeout_seconds} onChange={(v) => setValues({ ...values, timeout_seconds: v })} hint="Min 1, max 60." />
+            <LabeledNumber label="Interval" suffix="detik" value={values.interval_seconds} onChange={(v) => setValues({ ...values, interval_seconds: v })} hint="Minimal 30, maksimal 86400." />
+            <LabeledNumber label="Timeout" suffix="detik" value={values.timeout_seconds} onChange={(v) => setValues({ ...values, timeout_seconds: v })} hint="Minimal 1, maksimal 60." />
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -443,7 +436,7 @@ export function CheckFormDialog({
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Batal</Button>
           <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
-            {mutation.isPending ? "Saving…" : editing ? "Simpan perubahan" : "Tambah Check"}
+            {mutation.isPending ? "Menyimpan…" : editing ? "Simpan perubahan" : "Tambah Check"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -508,14 +501,14 @@ export function AppFormDialog({
             <LabeledInput label="URL" value={values.url} onChange={(v) => setValues({ ...values, url: v })} placeholder="https://api.example.com" />
           </div>
           <LabeledSelect
-            label="Linked check (opsional)"
+            label="Check terkait (opsional)"
             value={values.check_id ?? ""}
             onValueChange={(v) => setValues({ ...values, check_id: v || null })}
             options={[{ value: "", label: "— Tidak dimonitor —" }, ...checks.map((c) => ({ value: c.id, label: `${c.label} (${c.type})` }))]}
             hint="Pilih check yang sudah dibuat untuk lihat uptime per app."
           />
           <div>
-            <label className="mb-1 block text-sm font-medium">Notes</label>
+            <label className="mb-1 block text-sm font-medium">Catatan</label>
             <textarea
               className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
               rows={3}
@@ -527,7 +520,7 @@ export function AppFormDialog({
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Batal</Button>
           <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
-            {mutation.isPending ? "Saving…" : editing ? "Simpan perubahan" : "Tambah App"}
+            {mutation.isPending ? "Menyimpan…" : editing ? "Simpan perubahan" : "Tambah App"}
           </Button>
         </DialogFooter>
       </DialogContent>

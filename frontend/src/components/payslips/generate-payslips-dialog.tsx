@@ -60,7 +60,7 @@ export function GeneratePayslipsDialog({
   month,
   targets,
   defaultPayDate,
-  title = "Generate Draft",
+  title = "Generate draf",
   onGenerated,
 }: {
   open: boolean;

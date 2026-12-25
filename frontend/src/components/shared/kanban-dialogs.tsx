@@ -89,7 +89,7 @@ export function KanbanDialogs({
 				<div className="flex flex-wrap gap-2">
 					{columnColorOptions.map((color) => (
 						<button
-							aria-label={`Choose list color ${color}`}
+							aria-label={`Pilih warna ${color}`}
 							className={cn(
 								"h-9 w-9 rounded-full border-2 transition hover:scale-105",
 								columnForm.color === color

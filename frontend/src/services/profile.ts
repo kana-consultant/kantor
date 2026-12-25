@@ -77,7 +77,7 @@ export async function uploadProfileAvatar(file: File): Promise<{ avatar_url: str
     if ("error" in payload) {
       throw new ApiError(response.status, payload.error.message, payload.error.code);
     }
-    throw new ApiError(response.status, "Upload failed");
+    throw new ApiError(response.status, "Upload gagal");
   }
 
   return payload.data;
@@ -86,7 +86,7 @@ export async function uploadProfileAvatar(file: File): Promise<{ avatar_url: str
 async function requireAccessToken() {
   const session = await ensureAuthenticated();
   if (!session?.tokens.access_token) {
-    throw new ApiError(401, "Session is not available");
+    throw new ApiError(401, "Sesi tidak tersedia");
   }
   return session.tokens.access_token;
 }

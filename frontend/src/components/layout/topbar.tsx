@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { useModuleTheme } from "@/hooks/use-module-theme";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/date";
 import {
   connectNotificationsStream,
   getUnreadNotificationsCount,
@@ -443,7 +444,7 @@ export function Topbar() {
                           <p className="text-sm font-semibold text-text-primary">{item.title}</p>
                           <p className="mt-1 text-sm leading-5 text-text-secondary">{item.message}</p>
                           <p className="mt-2 text-xs text-text-tertiary">
-                            {new Date(item.created_at).toLocaleString("id-ID")}
+                            {formatDateTime(item.created_at)}
                           </p>
                         </div>
                       </button>

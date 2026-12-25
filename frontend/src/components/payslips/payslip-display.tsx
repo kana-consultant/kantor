@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { OctagonAlert, TriangleAlert, LoaderCircle } from "lucide-react";
 
+import { formatDateTime as formatLocalDateTime } from "@/lib/date";
 import { formatIDR } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import type {
@@ -50,23 +51,9 @@ export function formatLongDate(value: string | null | undefined) {
   }).format(date);
 }
 
-/** Timestamp in Asia/Jakarta, e.g. "25 Sep 2026 14.05". */
+/** Timestamp in Asia/Jakarta, e.g. "25 Sep 2026, 14.05". */
 export function formatDateTime(value: string | null | undefined) {
-  if (!value) {
-    return "-";
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "-";
-  }
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta",
-  }).format(date);
+  return formatLocalDateTime(value, "Asia/Jakarta");
 }
 
 export function formatAmount(value: number) {

@@ -21,6 +21,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { ApiError } from "@/lib/api-client";
 import { permissions } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { statusLabel } from "@/lib/status-label";
 import { contractsKeys, createContract, updateContract } from "@/services/hris-contracts";
 import { departmentsKeys, listDepartments } from "@/services/hris-departments";
 import { employeesKeys, getEmployee, listEmployees } from "@/services/hris-employees";
@@ -488,7 +489,7 @@ export function ContractForm({
                 <option key={employee.id} value={employee.id}>
                   {employee.full_name}
                   {employee.department ? ` · ${employee.department}` : ""}
-                  {employee.employment_status !== "active" ? ` (${employee.employment_status})` : ""}
+                  {employee.employment_status !== "active" ? ` (${statusLabel(employee.employment_status)})` : ""}
                 </option>
               ))}
             </select>

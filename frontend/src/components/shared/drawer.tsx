@@ -185,7 +185,7 @@ export const DrawerContent = forwardRef<
   return createPortal(
     <div className="fixed inset-0 z-[95]" data-modal-root={state}>
       <button
-        aria-label="Close drawer"
+        aria-label="Tutup panel"
         className={cn(
           "absolute inset-0 h-full w-full bg-[rgb(12_14_20/0.45)]",
           "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in motion-safe:data-[state=open]:duration-150",
@@ -294,7 +294,7 @@ export function DrawerClose({
 
   return (
     <Button
-      aria-label="Close drawer"
+      aria-label="Tutup panel"
       className={className}
       onClick={(event) => {
         props.onClick?.(event);

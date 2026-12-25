@@ -52,6 +52,8 @@ import { env } from "@/lib/env";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/date";
+import { humanizeValue } from "@/lib/status-label";
 import {
   trackerKeys,
   bulkClassifyObservedTrackerDomains,
@@ -130,14 +132,14 @@ function describeExtensionError(error: unknown): string {
 }
 const TRACKER_EXTENSION_SOURCE = "KANTOR_TRACKER_EXTENSION";
 const DOMAIN_CATEGORY_OPTIONS = [
-  { value: "development", label: "Development" },
-  { value: "documentation", label: "Documentation" },
-  { value: "communication", label: "Communication" },
-  { value: "design", label: "Design" },
-  { value: "social_media", label: "Social Media" },
-  { value: "entertainment", label: "Entertainment" },
-  { value: "other", label: "Other" },
-  { value: "uncategorized", label: "Uncategorized" },
+  { value: "development", label: "Pengembangan" },
+  { value: "documentation", label: "Dokumentasi" },
+  { value: "communication", label: "Komunikasi" },
+  { value: "design", label: "Desain" },
+  { value: "social_media", label: "Media sosial" },
+  { value: "entertainment", label: "Hiburan" },
+  { value: "other", label: "Lainnya" },
+  { value: "uncategorized", label: "Tanpa kategori" },
 ];
 
 export const Route = createFileRoute("/_authenticated/operational/tracker")({
@@ -258,7 +260,7 @@ function OperationalTrackerPage() {
   const revokeConsentMutation = useMutation({
     mutationFn: revokeTrackerConsent,
     onSuccess: async () => {
-      toast.warning("Consent dicabut", "Extension tracker harus meminta izin lagi sebelum mengirim heartbeat.");
+      toast.warning("Izin tracking dicabut", "Extension tracker harus meminta izin lagi sebelum mengirim heartbeat.");
       await queryClient.invalidateQueries({ queryKey: trackerKeys.consent() });
       await queryClient.invalidateQueries({ queryKey: trackerKeys.consents() });
     },
@@ -305,7 +307,7 @@ function OperationalTrackerPage() {
       }),
     onSuccess: async (result, variables) => {
       toast.success(
-        variables.isProductive ? "Domain ditandai productive" : "Domain ditandai unproductive",
+        variables.isProductive ? "Domain ditandai produktif" : "Domain ditandai tidak produktif",
         `${result.updated_count} domain ter-track berhasil diperbarui.`,
       );
       setSelectedObservedDomains([]);
@@ -364,7 +366,7 @@ function OperationalTrackerPage() {
         if (data.success) {
           pending.resolve(data.payload);
         } else {
-          pending.reject(new Error(data.error || "Extension action failed"));
+          pending.reject(new Error(data.error || "Aksi extension gagal"));
         }
       }
     };
@@ -410,7 +412,7 @@ function OperationalTrackerPage() {
 
   async function requestExtensionAction(type: string) {
     if (!session?.tokens.access_token) {
-      throw new Error("Session web KANTOR tidak ditemukan. Login ulang lalu coba lagi.");
+      throw new Error("Sesi KANTOR tidak ditemukan. Login ulang lalu coba lagi.");
     }
 
     const extensionToken = await issueExtensionToken();
@@ -536,7 +538,7 @@ function OperationalTrackerPage() {
     },
     {
       id: "active_seconds",
-      header: "Active",
+      header: "Aktif",
       sortable: true,
       numeric: true,
       cell: (row) => <span className="tabular-nums">{formatDuration(row.active_seconds)}</span>,
@@ -550,14 +552,14 @@ function OperationalTrackerPage() {
     },
     {
       id: "productivity_score",
-      header: "Productivity",
+      header: "Produktivitas",
       sortable: true,
       numeric: true,
       cell: (row) => <span className="tabular-nums">{formatPercent(row.productivity_score)}</span>,
     },
     {
       id: "top_domain",
-      header: "Top Domain",
+      header: "Domain teratas",
       accessor: "top_domain",
       sortable: true,
       cell: (row) => <span className="font-mono text-sm">{row.top_domain || "-"}</span>,
@@ -628,7 +630,7 @@ function OperationalTrackerPage() {
   const consentAuditColumns: Array<DataTableColumn<TrackerConsentAudit>> = [
     {
       id: "user_name",
-      header: "User",
+      header: "Pengguna",
       accessor: "user_name",
       sortable: true,
       cell: (row) => (
@@ -652,13 +654,13 @@ function OperationalTrackerPage() {
     },
     {
       id: "client_context",
-      header: "Versi & Timezone",
+      header: "Versi & zona waktu",
       cell: (row) => (
         <div className="space-y-1">
           <p className="font-mono text-xs text-text-primary">
             {row.tracker_extension_version ? `v${row.tracker_extension_version}` : "Belum lapor versi"}
           </p>
-          <p className="text-xs text-text-secondary">{row.browser_timezone || "Belum ada fallback timezone"}</p>
+          <p className="text-xs text-text-secondary">{row.browser_timezone || "Belum ada zona waktu cadangan"}</p>
           <p className="text-xs text-text-secondary">
             {row.tracker_extension_reported_at
               ? `Lapor ${formatDateTime(row.tracker_extension_reported_at)}`
@@ -784,8 +786,8 @@ function OperationalTrackerPage() {
         onChange={setActiveTab}
         options={[
           { value: "setup", label: "Setup Tracker" },
-          { value: "my", label: "My Activity" },
-          ...(hasPermission(permissions.operationalTrackerViewTeam) ? [{ value: "team" as const, label: "Team Activity" }] : []),
+          { value: "my", label: "Aktivitas saya" },
+          ...(hasPermission(permissions.operationalTrackerViewTeam) ? [{ value: "team" as const, label: "Aktivitas tim" }] : []),
         ]}
         value={activeTab}
       />
@@ -802,13 +804,13 @@ function OperationalTrackerPage() {
           </label>
           {activeTab === "team" && canViewTeam ? (
             <label className="flex-1 text-sm font-medium text-text-primary">
-              Filter employee
+              Filter karyawan
               <select
                 className="mt-1.5 h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none focus:border-module focus:shadow-field"
                 value={teamUserFilter}
                 onChange={(event) => setTeamUserFilter(event.target.value)}
               >
-                <option value="">Semua user</option>
+                <option value="">Semua pengguna</option>
                 {teamActivityQuery.data?.users.map((user) => (
                   <option key={user.user_id} value={user.user_id}>
                     {user.user_name}
@@ -846,7 +848,7 @@ function OperationalTrackerPage() {
           fallback={
             <EmptyState
               icon={Users2}
-              title="Akses team activity tidak tersedia"
+              title="Akses aktivitas tim tidak tersedia"
               description="Halaman ini hanya bisa dibuka manager atau admin operasional."
             />
           }
@@ -926,7 +928,7 @@ function OperationalTrackerPage() {
               <div>
                 <DialogTitle>Kelola Domain Tracker</DialogTitle>
                 <DialogDescription>
-                  Pilih domain yang sudah ter-track untuk bulk update, atau pindah ke tab Rules Manual untuk mengatur exact rule secara langsung.
+                  Pilih beberapa domain untuk diubah sekaligus, atau buka tab Rule manual untuk mengatur satu per satu.
                 </DialogDescription>
               </div>
               <DialogClose />
@@ -958,7 +960,7 @@ function OperationalTrackerPage() {
                   )}
                   onClick={() => setDomainManagementTab("rules")}
                 >
-                  Rules Manual
+                  Rule manual
                   <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary">
                     {domainsQuery.data?.length ?? 0}
                   </span>
@@ -971,7 +973,7 @@ function OperationalTrackerPage() {
                   <div className="space-y-1">
                     <p className="text-sm font-semibold text-text-primary">Semua domain yang sudah ter-track</p>
                     <p className="text-sm leading-6 text-text-secondary">
-                      List ini diambil dari data tracker yang benar-benar pernah masuk. Bulk action di bawah akan membuat exact override rule untuk domain yang dipilih.
+                      Daftar ini berasal dari data tracker yang pernah masuk. Tombol di bawah membuat rule khusus untuk domain yang dipilih.
                     </p>
                   </div>
                   <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -999,7 +1001,7 @@ function OperationalTrackerPage() {
                         disabled={selectedObservedDomains.length === 0 || bulkClassifyObservedDomainsMutation.isPending}
                         onClick={() => bulkClassifyObservedDomainsMutation.mutate({ isProductive: true })}
                       >
-                        Tandai Productive
+                        Tandai produktif
                       </Button>
                       <Button
                         type="button"
@@ -1007,7 +1009,7 @@ function OperationalTrackerPage() {
                         disabled={selectedObservedDomains.length === 0 || bulkClassifyObservedDomainsMutation.isPending}
                         onClick={() => bulkClassifyObservedDomainsMutation.mutate({ isProductive: false })}
                       >
-                        Tandai Unproductive
+                        Tandai tidak produktif
                       </Button>
                     </div>
                   </div>
@@ -1111,7 +1113,7 @@ function OperationalTrackerPage() {
                     </div>
                     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
                       <label className="text-sm font-medium text-text-primary">
-                        Domain pattern
+                        Pola domain
                         <Input
                           className="mt-1.5"
                           placeholder="contoh: github.com atau docs.google.com"
@@ -1138,7 +1140,7 @@ function OperationalTrackerPage() {
                           checked={domainForm.isProductive}
                           onChange={(event) => setDomainForm((current) => ({ ...current, isProductive: event.target.checked }))}
                         />
-                        Tandai sebagai productive domain
+                        Tandai sebagai domain produktif
                       </label>
                       {editingDomain ? (
                         <Button
@@ -1180,7 +1182,7 @@ function OperationalTrackerPage() {
                     Tutup
                   </Button>
                   <Button type="button" onClick={() => setDomainManagementTab("rules")}>
-                    Kelola Rules Manual
+                    Kelola rule manual
                   </Button>
                 </>
               ) : (
@@ -1222,8 +1224,8 @@ function OperationalTrackerPage() {
         <DrawerContent size="lg">
           <DrawerHeader className="flex items-start justify-between gap-4">
             <div>
-              <DrawerTitle>{selectedUser?.user_name ?? "Detail user"}</DrawerTitle>
-              <DrawerDescription>Drill-down aktivitas user dari data Chrome extension pada rentang tanggal terpilih.</DrawerDescription>
+              <DrawerTitle>{selectedUser?.user_name ?? "Detail pengguna"}</DrawerTitle>
+              <DrawerDescription>Aktivitas pengguna ini pada rentang tanggal terpilih.</DrawerDescription>
             </div>
             <DrawerClose />
           </DrawerHeader>
@@ -1236,7 +1238,7 @@ function OperationalTrackerPage() {
               <EmptyState
                 icon={Eye}
                 title="Detail aktivitas belum tersedia"
-                description="Pilih user yang memiliki data tracker pada rentang tanggal ini."
+                description="Pilih pengguna yang memiliki data tracker pada rentang tanggal ini."
               />
             )}
           </DrawerBody>
@@ -1288,19 +1290,17 @@ function OperationalTrackerPage() {
 }
 
 function formatDomainCategoryLabel(category: string) {
-  return category
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+  return DOMAIN_CATEGORY_OPTIONS.find((option) => option.value === category)?.label ?? humanizeValue(category);
 }
 
 function formatObservedDomainRuleSource(source: TrackerObservedDomain["rule_source"]) {
   switch (source) {
     case "exact":
-      return "Exact";
+      return "Persis";
     case "pattern":
-      return "Pattern";
+      return "Pola";
     default:
-      return "Fallback";
+      return "Bawaan";
   }
 }
 
@@ -1344,8 +1344,8 @@ function TrackerSetupTab({
   const extensionStatus = extensionInstalled === true ? "active" : extensionInstalled === false ? "inactive" : "pending";
   const extensionVersionLabel = extensionVersion ? `v${extensionVersion}` : "Belum terlapor";
   const timezoneHelper = browserTimezone
-    ? "Backend akan memakai timezone ini saat extension lama belum mengirim metadata lengkap."
-    : "Buka dashboard setelah login agar browser timezone tersimpan sebagai fallback.";
+    ? "Zona waktu ini dipakai saat extension lama belum mengirim data lengkap."
+    : "Buka dashboard setelah login agar zona waktu browser tersimpan sebagai cadangan.";
 
   return (
     <div className="space-y-6">
@@ -1365,7 +1365,7 @@ function TrackerSetupTab({
         />
         <StatCard
           icon={Globe2}
-          label="Fallback Timezone"
+          label="Zona waktu cadangan"
           tone="info"
           value={browserTimezone ?? "Belum tersimpan"}
           helper={timezoneHelper}
@@ -1375,19 +1375,19 @@ function TrackerSetupTab({
           label="Versi Extension"
           tone={extensionVersion ? "success" : "warning"}
           value={extensionVersionLabel}
-          helper={extensionReportedAt ? `Laporan terakhir ${formatDateTime(extensionReportedAt)}` : "Jika kosong, browser fallback tetap dipakai sampai extension diperbarui."}
+          helper={extensionReportedAt ? `Laporan terakhir ${formatDateTime(extensionReportedAt)}` : "Jika kosong, zona waktu browser tetap dipakai sampai extension diperbarui."}
         />
       </div>
 
       {showAdminAuditHint ? (
         <p className="text-sm text-text-secondary">
-          Admin dapat memantau versi extension dan fallback timezone user dari tab <strong>Team Activity</strong> pada tabel <strong>Consent Audit</strong>.
+          Admin dapat memantau versi extension dan zona waktu cadangan pengguna dari tab <strong>Aktivitas tim</strong> pada tabel <strong>Riwayat izin tracking</strong>.
         </p>
       ) : null}
 
       <Card className="p-6">
         <div>
-          <h2 className="text-base font-semibold text-text-primary">Langkah yang paling mudah untuk user</h2>
+          <h2 className="text-base font-semibold text-text-primary">Langkah yang paling mudah untuk pengguna</h2>
         </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           <div className="rounded-lg border border-border bg-surface-muted/50 p-4">
@@ -1396,7 +1396,7 @@ function TrackerSetupTab({
               <div className="space-y-2">
                 <p className="font-semibold text-text-primary">Download extension dari dashboard ini</p>
                 <p className="text-sm leading-6 text-text-secondary">
-                  User tidak perlu akses repo. Klik tombol download di bawah untuk mengambil paket ZIP extension resmi dari KANTOR.
+                  Klik tombol download di bawah untuk mengambil file ZIP extension resmi dari KANTOR.
                 </p>
                 <Button type="button" variant="outline" onClick={onDownloadExtension} disabled={isDownloadingExtension}>
                   <Download className="h-4 w-4" />
@@ -1490,10 +1490,10 @@ function TrackerSetupTab({
               <div className="space-y-2">
                 <p className="font-semibold text-text-primary">Di mana admin lihat siapa yang on/off?</p>
                 <p className="text-sm leading-6 text-text-secondary">
-                  Admin atau super admin bisa membuka tab <strong>Team Activity</strong>, lalu lihat tabel <strong>Consent Audit</strong>.
+                  Admin atau super admin bisa membuka tab <strong>Aktivitas tim</strong>, lalu lihat tabel <strong>Riwayat izin tracking</strong>.
                 </p>
                 <p className="text-sm leading-6 text-text-secondary">
-                  Di sana terlihat siapa yang sedang aktif, kapan consent dinyalakan, kapan dimatikan, versi extension yang dipakai, timezone fallback yang tersimpan, dan aktivitas terakhirnya.
+                  Di sana terlihat siapa yang sedang aktif, kapan izinnya dinyalakan dan dimatikan, versi extension, zona waktu cadangan, dan aktivitas terakhirnya.
                 </p>
               </div>
             </div>
@@ -1518,16 +1518,16 @@ function MyActivityContent({ data, topDomainColumns }: { data: TrackerActivityOv
   return (
     <div className="space-y-6">
       <div className="stat-strip">
-        <StatCard icon={Clock3} label="Total Active Time" mono tone="ops" value={formatDuration(data.total_active_seconds)} />
-        <StatCard icon={Activity} label="Total Idle Time" mono tone="warning" value={formatDuration(data.total_idle_seconds)} />
+        <StatCard icon={Clock3} label="Total waktu aktif" mono tone="ops" value={formatDuration(data.total_active_seconds)} />
+        <StatCard icon={Activity} label="Total waktu idle" mono tone="warning" value={formatDuration(data.total_idle_seconds)} />
         <StatCard
           icon={BarChart3}
-          label="Productivity Score"
+          label="Skor produktivitas"
           mono
           tone={data.productivity_score >= 70 ? "success" : data.productivity_score >= 40 ? "warning" : "error"}
           value={formatPercent(data.productivity_score)}
         />
-        <StatCard icon={Globe2} label="Most Used Domain" helper="Domain dominan pada rentang tanggal aktif." tone="info" value={data.most_used_domain ?? "-"} />
+        <StatCard icon={Globe2} label="Domain tersering" helper="Domain dominan pada rentang tanggal aktif." tone="info" value={data.most_used_domain ?? "-"} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -1558,7 +1558,7 @@ function MyActivityContent({ data, topDomainColumns }: { data: TrackerActivityOv
                 formatValue={formatDuration}
                 rows={data.category_breakdown.map((entry) => ({
                   key: entry.category,
-                  label: entry.category,
+                  label: formatDomainCategoryLabel(entry.category),
                   value: entry.duration_seconds,
                 }))}
               />
@@ -1581,8 +1581,8 @@ function MyActivityContent({ data, topDomainColumns }: { data: TrackerActivityOv
           <DataTable
             columns={topDomainColumns}
             data={data.top_domains}
-            emptyDescription="Top domains akan tampil setelah extension mencatat aktivitas di browser."
-            emptyTitle="Belum ada domain activity"
+            emptyDescription="Domain teratas muncul setelah extension mencatat aktivitas di browser."
+            emptyTitle="Belum ada aktivitas domain"
             getRowId={(row) => row.domain}
           />
         </div>
@@ -1618,21 +1618,21 @@ function TeamActivityTab({
     return <OverviewSkeleton />;
   }
   if (!data || data.users.length === 0) {
-    return <EmptyState icon={Users2} title="Belum ada data team tracker" description="Per-user summary akan muncul setelah extension mengirim heartbeat dari anggota tim." />;
+    return <EmptyState icon={Users2} title="Belum ada data tracker tim" description="Ringkasan tiap pengguna muncul setelah extension anggota tim mengirim data." />;
   }
   return (
     <div className="space-y-6">
       <div className="stat-strip">
-        <StatCard icon={Users2} label="Members Tracked" tone="ops" value={String(data.members_tracked)} />
-        <StatCard icon={Clock3} label="Avg Active Time" mono tone="info" value={formatDuration(data.avg_active_seconds)} />
-        <StatCard icon={BarChart3} label="Top Productive Member" tone="success" value={data.top_productive_member ?? "-"} />
-        <StatCard icon={Activity} label="Least Productive Member" tone="warning" value={data.least_productive_member ?? "-"} />
+        <StatCard icon={Users2} label="Anggota terlacak" tone="ops" value={String(data.members_tracked)} />
+        <StatCard icon={Clock3} label="Rata-rata waktu aktif" mono tone="info" value={formatDuration(data.avg_active_seconds)} />
+        <StatCard icon={BarChart3} label="Anggota paling produktif" tone="success" value={data.top_productive_member ?? "-"} />
+        <StatCard icon={Activity} label="Anggota paling tidak produktif" tone="warning" value={data.least_productive_member ?? "-"} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card className="p-6">
           <div>
-            <h2 className="text-base font-semibold text-text-primary">Stacked category time per user</h2>
+            <h2 className="text-base font-semibold text-text-primary">Waktu per kategori tiap pengguna</h2>
           </div>
           <div className="mt-6 h-[320px]">
             <ResponsiveContainer width="100%" height="100%" minHeight={240} minWidth={1}>
@@ -1652,17 +1652,17 @@ function TeamActivityTab({
 
         <Card className="p-6">
           <div>
-            <h2 className="text-base font-semibold text-text-primary">Domain highlights</h2>
+            <h2 className="text-base font-semibold text-text-primary">Sorotan domain</h2>
           </div>
           <div className="mt-6 space-y-6">
             <div>
-              <p className="text-sm font-semibold text-text-primary">Top productive domains</p>
+              <p className="text-sm font-semibold text-text-primary">Domain produktif teratas</p>
               <div className="mt-3 space-y-2">
                 {summary?.top_productive_domains?.length ? summary.top_productive_domains.map((item) => (
                   <div key={item.domain} className="flex items-center justify-between rounded-md border border-border bg-surface-muted/50 px-3 py-2">
                     <div>
                       <p className="font-mono text-sm text-text-primary">{item.domain}</p>
-                      <p className="text-xs text-text-secondary">{item.category}</p>
+                      <p className="text-xs text-text-secondary">{formatDomainCategoryLabel(item.category)}</p>
                     </div>
                     <StatusBadge status="productive" />
                   </div>
@@ -1670,13 +1670,13 @@ function TeamActivityTab({
               </div>
             </div>
             <div>
-              <p className="text-sm font-semibold text-text-primary">Top unproductive domains</p>
+              <p className="text-sm font-semibold text-text-primary">Domain tidak produktif teratas</p>
               <div className="mt-3 space-y-2">
                 {summary?.top_unproductive_domains?.length ? summary.top_unproductive_domains.map((item) => (
                   <div key={item.domain} className="flex items-center justify-between rounded-md border border-border bg-surface-muted/50 px-3 py-2">
                     <div>
                       <p className="font-mono text-sm text-text-primary">{item.domain}</p>
-                      <p className="text-xs text-text-secondary">{item.category}</p>
+                      <p className="text-xs text-text-secondary">{formatDomainCategoryLabel(item.category)}</p>
                     </div>
                     <StatusBadge status="unproductive" />
                   </div>
@@ -1695,8 +1695,8 @@ function TeamActivityTab({
           <DataTable
             columns={columns}
             data={data.users}
-            emptyDescription="Summary per user akan muncul setelah extension aktif dipakai tim."
-            emptyTitle="Belum ada user yang ter-track"
+            emptyDescription="Ringkasan tiap pengguna muncul setelah extension dipakai tim."
+            emptyTitle="Belum ada pengguna yang terlacak"
             getRowId={(row) => row.user_id}
             onRowClick={onSelectUser}
           />
@@ -1712,7 +1712,7 @@ function TeamActivityTab({
             <DataTable
               columns={consentAuditColumns}
               data={consentAuditItems ?? []}
-              emptyDescription="Riwayat consent akan muncul setelah user pertama kali mengaktifkan tracker di browser mereka."
+              emptyDescription="Riwayat izin muncul setelah pengguna pertama kali mengaktifkan tracker di browsernya."
               emptyTitle="Belum ada consent tracker"
               getRowId={(row) => row.user_id}
             />
@@ -1745,14 +1745,6 @@ function formatDuration(totalSeconds: number) {
 
 function formatPercent(value: number) {
   return `${value.toFixed(1)}%`;
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) {
-    return "-";
-  }
-
-  return new Date(value).toLocaleString("id-ID");
 }
 
 function formatHourTick(value: number) {

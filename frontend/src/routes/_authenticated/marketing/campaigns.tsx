@@ -44,7 +44,7 @@ import {
   splitTextLinks,
 } from "@/lib/marketing";
 import { formatIDR } from "@/lib/currency";
-import { extractDateInputValue } from "@/lib/date";
+import { extractDateInputValue, formatDateTime } from "@/lib/date";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { getProtectedFileName, openProtectedFile } from "@/services/files";
@@ -557,7 +557,7 @@ function MarketingCampaignsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader description="Rencanakan, jalankan, dan pantau campaign marketing di satu board" title="Campaigns">
+      <PageHeader description="Rencanakan, jalankan, dan pantau campaign marketing di satu board" title="Campaign">
         <PermissionGate permission={permissions.marketingCampaignView}>
           <ExportButton
             endpoint="/marketing/campaigns/export"
@@ -739,7 +739,7 @@ function MarketingCampaignsPage() {
               : null
           }
           defaultValues={editValues}
-          description="Perbarui detail utama campaign tanpa meninggalkan workspace marketing."
+          description="Perbarui detail utama campaign."
           error={updateMutation.error}
           isOpen
           isSubmitting={updateMutation.isPending}
@@ -932,7 +932,7 @@ function MarketingCampaignsPage() {
         confirmLabel="Hapus campaign"
         description={
           campaignToDelete
-            ? `Campaign "${campaignToDelete.name}" akan dihapus permanen beserta lampiran dan data ads metrics-nya. Lead yang tertaut tetap ada, tetapi tidak lagi terhubung ke campaign ini.`
+            ? `Campaign "${campaignToDelete.name}" akan dihapus permanen beserta lampiran dan data metrik iklannya. Lead yang tertaut tetap ada, tetapi tidak lagi terhubung ke campaign ini.`
             : ""
         }
         isLoading={deleteMutation.isPending}
@@ -1295,7 +1295,7 @@ function CampaignDetailDrawer({
                           <div className="min-w-0">
                             <p className="break-words text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{attachment.file_name}</p>
                             <p className="mt-0.5 text-xs text-text-secondary">
-                              {formatFileSize(attachment.file_size)} · {new Date(attachment.created_at).toLocaleString("id-ID")}
+                              {formatFileSize(attachment.file_size)} · {formatDateTime(attachment.created_at)}
                             </p>
                           </div>
                           <div className="flex gap-2">
@@ -1446,7 +1446,7 @@ function CampaignDetailDrawer({
                             <p className="text-sm font-medium text-text-primary">{activity.description}</p>
                             <p className="mt-0.5 text-xs text-text-secondary">{activity.actor_name ?? "Sistem"}</p>
                           </div>
-                          <p className="shrink-0 text-xs text-text-secondary">{new Date(activity.created_at).toLocaleString("id-ID")}</p>
+                          <p className="shrink-0 text-xs text-text-secondary">{formatDateTime(activity.created_at)}</p>
                         </li>
                       ))}
                     </ul>

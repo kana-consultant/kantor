@@ -398,13 +398,13 @@ function PayslipsPage() {
               <Button
                 disabled={generateTargets.length === 0}
                 onClick={() =>
-                  setGenerateState({ targets: generateTargets, payDate: null, title: "Generate Draft" })
+                  setGenerateState({ targets: generateTargets, payDate: null, title: "Generate draf" })
                 }
                 size="sm"
                 type="button"
               >
                 <FilePlus2 className="h-4 w-4" />
-                Generate Draft ({generateTargets.length})
+                Generate draf ({generateTargets.length})
               </Button>
             ) : null}
             {canSend ? (

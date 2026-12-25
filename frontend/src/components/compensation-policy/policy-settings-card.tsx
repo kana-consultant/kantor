@@ -89,7 +89,7 @@ export function PolicySettingsCard() {
             className="text-sm font-semibold text-text-primary"
             htmlFor="monthly-base-salary"
           >
-            Base Salary Bulanan Default (Rp)
+            Gaji pokok bulanan default (Rp)
           </label>
           <Input
             disabled={!canManage}
@@ -112,7 +112,7 @@ export function PolicySettingsCard() {
             className="text-sm font-semibold text-text-primary"
             htmlFor="policy-timezone"
           >
-            Timezone
+            Zona waktu
           </label>
           <select
             className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"

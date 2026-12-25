@@ -191,7 +191,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
     return createPortal(
       <div className="fixed inset-0 z-[110]" data-modal-root={state}>
         <button
-          aria-label="Close dialog"
+          aria-label="Tutup dialog"
           className={cn(
             "absolute inset-0 h-full w-full bg-[rgb(12_14_20/0.45)]",
             "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in",
@@ -323,7 +323,7 @@ export function DialogClose({
 
   return (
     <Button
-      aria-label="Close dialog"
+      aria-label="Tutup dialog"
       className={className}
       onClick={(event) => {
         props.onClick?.(event);

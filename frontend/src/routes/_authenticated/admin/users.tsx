@@ -193,13 +193,13 @@ function AdminUsersPage() {
   const ensureEmployeeMutation = useMutation({
     mutationFn: (userID: string) => ensureAdminUserEmployeeProfile(userID),
     onSuccess: async (_, userID) => {
-      toast.success("Profil employee berhasil dibuat ulang");
+      toast.success("Profil karyawan berhasil dibuat ulang");
       await queryClient.invalidateQueries({ queryKey: adminRbacKeys.users() });
       await queryClient.invalidateQueries({ queryKey: adminRbacKeys.userDetail(userID) });
     },
     onError: (error) => {
       toast.error(
-        "Gagal membuat ulang profil employee",
+        "Gagal membuat ulang profil karyawan",
         error instanceof Error ? error.message : undefined,
       );
     },
@@ -208,7 +208,7 @@ function AdminUsersPage() {
   const columns: Array<DataTableColumn<AdminUserSummary>> = [
     {
       id: "user",
-      header: "User",
+      header: "Pengguna",
       cell: (item) => (
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -226,7 +226,7 @@ function AdminUsersPage() {
     },
     {
       id: "module_roles",
-      header: "Module Roles",
+      header: "Role per modul",
       cell: (item) => (
         <div className="flex flex-wrap gap-2">
           {renderModuleBadges(item.module_roles)}
@@ -242,7 +242,7 @@ function AdminUsersPage() {
     },
     {
       id: "employee_profile",
-      header: "Employee",
+      header: "Karyawan",
       cell: (item) =>
         item.has_employee_profile ? (
           <span className="inline-flex rounded-full bg-success-light px-2 py-0.5 text-xs font-semibold text-success-dark">
@@ -357,8 +357,8 @@ function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Assign role berbeda per modul, cabut akses per modul tanpa menghapus akun, dan kelola status super admin secara terpisah."
-        title="Users"
+        description="Atur role tiap modul, cabut akses tanpa menghapus akun, dan kelola status super admin."
+        title="Pengguna"
       />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_200px_220px]">
@@ -421,8 +421,8 @@ function AdminUsersPage() {
       <DataTable
         columns={columns}
         data={users}
-        emptyDescription="Belum ada user yang cocok dengan filter aktif."
-        emptyTitle="User tidak ditemukan"
+        emptyDescription="Belum ada pengguna yang cocok dengan filter aktif."
+        emptyTitle="Pengguna tidak ditemukan"
         getRowId={(item) => item.user.id}
         loading={usersQuery.isLoading}
         pagination={
@@ -465,7 +465,7 @@ function AdminUsersPage() {
         }}
         size="lg"
         submitLabel="Simpan Perubahan"
-        subtitle="Pilih satu role. Sistem akan mengaktifkan modul mengikuti permission yang ada di role tersebut."
+        subtitle="Pilih satu role. Sistem akan mengaktifkan modul mengikuti izin yang ada di role tersebut."
         title="Edit Akses Pengguna"
       >
         {userDetailQuery.isLoading || !userDetailQuery.data ? (
@@ -494,11 +494,11 @@ function AdminUsersPage() {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {userDetailQuery.data.has_employee_profile ? (
                   <span className="inline-flex rounded-full bg-success-light px-2 py-0.5 text-xs font-semibold text-success-dark">
-                    Profil employee tersambung
+                    Profil karyawan tersambung
                   </span>
                 ) : (
                   <span className="inline-flex rounded-full bg-warning-light px-2 py-0.5 text-xs font-semibold text-warning-dark">
-                    User ini belum punya profil employee
+                    Pengguna ini belum punya profil karyawan
                   </span>
                 )}
                 {!userDetailQuery.data.has_employee_profile ? (
@@ -514,7 +514,7 @@ function AdminUsersPage() {
                     variant="secondary"
                   >
                     <UserPlus className="h-4 w-4" />
-                    Buat Profil Employee
+                    Buat Profil Karyawan
                   </Button>
                 ) : null}
               </div>
@@ -557,7 +557,7 @@ function AdminUsersPage() {
               <div className="rounded-md border border-border p-4">
                 <p className="text-sm font-semibold text-text-primary">Modul yang akan aktif</p>
                 <p className="mt-1 text-xs text-text-secondary">
-                  Modul diaktifkan otomatis berdasarkan permission yang ada di role.
+                  Modul diaktifkan otomatis berdasarkan izin yang ada di role.
                 </p>
                 {selectedRoleID && selectedRoleQuery.isLoading ? (
                   <div className="mt-3 h-10 animate-pulse rounded-md bg-surface-muted" />
@@ -599,7 +599,7 @@ function AdminUsersPage() {
                       Super Admin
                     </p>
                     <p className="text-xs text-text-secondary">
-                      Bypass semua permission dan module access.
+                      Bisa membuka semua modul tanpa batasan izin.
                     </p>
                   </div>
                   <input
@@ -616,16 +616,16 @@ function AdminUsersPage() {
               <div className="flex items-center gap-2">
                 <UserCog className="h-4 w-4 text-error" />
                 <p className="text-sm font-semibold text-text-primary">
-                  Effective Permissions
+                  Izin yang berlaku
                 </p>
               </div>
               {selectedIsSuperAdmin ? (
                 <p className="text-sm text-text-secondary">
-                  User ini akan bypass seluruh permission check sebagai super admin.
+                  Sebagai super admin, pengguna ini bisa membuka dan mengubah semuanya.
                 </p>
               ) : effectivePermissionPreview.length === 0 ? (
                 <p className="text-sm text-text-secondary">
-                  Belum ada permission efektif karena semua modul disetel tanpa akses.
+                  Belum ada izin yang berlaku karena semua modul disetel tanpa akses.
                 </p>
               ) : (
                 <div className="max-h-52 overflow-y-auto rounded-md bg-surface-muted/60 p-3">
