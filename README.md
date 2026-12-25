@@ -68,7 +68,7 @@ The first page after sign-in collects your tasks, the approvals waiting for you 
 
 - **Hari ini** &mdash; One page with your own tasks, approvals waiting for your decision, leads without a follow-up, and close deadlines
 - **Page guides (Panduan)** &mdash; A step-by-step walkthrough on every page. It opens the real form, highlights each field, then hands over so you can try it. It never fills in or saves anything
-- **Quick search** &mdash; <kbd>Ctrl</kbd>/<kbd>&#8984;</kbd> + <kbd>K</kbd> opens any page or record you have access to
+- **Quick search** &mdash; <kbd>Ctrl</kbd>/<kbd>&#8984;</kbd> + <kbd>K</kbd> opens any page you have access to, and finds employees, projects and leads
 - **Light and dark theme**, and a layout that works on phones
 
 ### Operational Module
