@@ -200,12 +200,12 @@ export function SendContractDialog({
         </DialogHeader>
         <DialogBody className="space-y-4">
           {!resend && contract.revision > 0 && contract.last_sent_at ? (
-            <p className="rounded-xl border border-info/30 bg-info-light px-3 py-2.5 text-[13px] text-info">
+            <p className="rounded-xl border border-info/30 bg-info-light px-3 py-2.5 text-sm text-info">
               Revisi {contract.revision} menggantikan dokumen yang dikirim {formatDateTime(contract.last_sent_at)}.
             </p>
           ) : null}
           {resend ? (
-            <div className="space-y-2 rounded-xl border border-warning/30 bg-warning-light px-3 py-2.5 text-[13px] text-warning">
+            <div className="space-y-2 rounded-xl border border-warning/30 bg-warning-light px-3 py-2.5 text-sm text-warning">
               <p>
                 Kontrak ini sudah dikirim {formatDateTime(contract.last_sent_at)}
                 {contract.last_sent_delivery?.recipient ? ` ke ${contract.last_sent_delivery.recipient}` : ""}.
@@ -241,7 +241,7 @@ export function SendContractDialog({
               ))}
             </select>
             {base && !base.personal_available ? (
-              <p className="text-[12px] text-text-tertiary">
+              <p className="text-xs text-text-tertiary">
                 Email pribadi belum diisi di Data Identitas karyawan.
               </p>
             ) : null}
@@ -265,7 +265,7 @@ export function SendContractDialog({
                   {recipient.is_new ? <Pill tone="warning">alamat baru</Pill> : null}
                   {recipient.recipient_source === "personal" ? <Pill tone="warning">email pribadi</Pill> : null}
                 </p>
-                <p className="text-[12px] text-text-secondary">
+                <p className="text-xs text-text-secondary">
                   {recipientSourceLabels[recipient.recipient_source]}
                   {recipient.is_new && recipient.previous_recipient
                     ? ` · dokumen sebelumnya dikirim ke ${recipient.previous_recipient}`
@@ -309,13 +309,13 @@ export function SendContractDialog({
               </Button>
             </div>
             {ccMessage ? (
-              <p className="text-[12px] text-error" data-testid="contract-cc-error">
+              <p className="text-xs text-error" data-testid="contract-cc-error">
                 {ccMessage}
               </p>
             ) : pendingInput ? (
-              <p className="text-[12px] text-warning">Tekan Tambah untuk memasukkan alamat ini ke CC.</p>
+              <p className="text-xs text-warning">Tekan Tambah untuk memasukkan alamat ini ke CC.</p>
             ) : (
-              <p className="text-[12px] text-text-tertiary">
+              <p className="text-xs text-text-tertiary">
                 {!canCc
                   ? "CC memerlukan izin melihat kontrak, identitas karyawan, dan gaji."
                   : domain
@@ -327,7 +327,7 @@ export function SendContractDialog({
               <ul className="flex flex-wrap gap-1.5">
                 {cc.map((address) => (
                   <li
-                    className="inline-flex items-center gap-1 rounded-full bg-hr-light px-2.5 py-1 text-[12px] font-semibold text-hr"
+                    className="inline-flex items-center gap-1 rounded-full bg-hr-light px-2.5 py-1 text-xs font-semibold text-hr"
                     key={address}
                   >
                     {address}
@@ -346,12 +346,12 @@ export function SendContractDialog({
             ) : null}
           </div>
 
-          <p className="flex items-center gap-1.5 text-[12px] text-text-secondary">
+          <p className="flex items-center gap-1.5 text-xs text-text-secondary">
             <Paperclip className="h-3.5 w-3.5" />
             {contract.doc_number} · {contract.nda_doc_number}
           </p>
 
-          {blocked ? <p className="text-[13px] text-warning">{blocked}</p> : null}
+          {blocked ? <p className="text-sm text-warning">{blocked}</p> : null}
         </DialogBody>
         <DialogFooter>
           <Button disabled={mutation.isPending} onClick={onClose} type="button" variant="ghost">

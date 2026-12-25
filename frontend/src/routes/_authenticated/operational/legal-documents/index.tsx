@@ -4,6 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Search, Trash2, UserPlus } from "lucide-react";
 import { z } from "zod";
 
+import { ViewTabs } from "@/components/shared/view-tabs";
+import { PageHeader } from "@/components/shared/page-header";
 import { formatShortDate } from "@/components/contracts/contract-display";
 import { LegalStatusPill, legalStatusLabels, legalStatusValues, partyTypeLabels } from "@/components/legal/legal-display";
 import { PartyFormDialog } from "@/components/legal/party-form-dialog";
@@ -11,14 +13,12 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { FormModal } from "@/components/shared/form-modal";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
-import { cn } from "@/lib/utils";
 import {
   createLegalDocument,
   deleteLegalParty,
@@ -65,46 +65,27 @@ function LegalDocumentsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h3 className="text-[28px] font-[700] text-text-primary">Dokumen Legal</h3>
-            <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-text-secondary">
-              Buat perjanjian kemitraan freelance, subkontrak, lingkup kerja (SOW), SLA, dan berita acara serah terima (BAST)
-              dari template perusahaan. Generate PDF, kirim ke email pihak terkait, lalu simpan salinan yang sudah ditandatangani.
-            </p>
-          </div>
-          {canManage ? (
-            <Button onClick={() => setCreateOpen(true)} type="button" variant="ops">
-              <Plus className="h-4 w-4" />
-              Dokumen baru
-            </Button>
-          ) : null}
-        </div>
-      </Card>
+      <PageHeader
+        description="Buat perjanjian kemitraan freelance, subkontrak, lingkup kerja (SOW), SLA, dan berita acara serah terima (BAST) dari template perusahaan. Generate PDF, kirim ke email pihak terkait, lalu simpan salinan yang sudah ditandatangani."
+        title="Dokumen Legal"
+      >
+        {canManage ? (
+          <Button onClick={() => setCreateOpen(true)} type="button" variant="ops">
+            <Plus className="h-4 w-4" />
+            Dokumen baru
+          </Button>
+        ) : null}
+      </PageHeader>
 
-      <div className="flex gap-1 border-b border-border" role="tablist">
-        {(
-          [
-            ["documents", "Dokumen"],
-            ["parties", "Daftar pihak"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            aria-selected={tab === value}
-            className={cn(
-              "-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
-              tab === value ? "border-ops text-ops" : "border-transparent text-text-secondary hover:text-text-primary",
-            )}
-            key={value}
-            onClick={() => setSearch({ tab: value === "documents" ? undefined : value })}
-            role="tab"
-            type="button"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <ViewTabs
+        label="Bagian dokumen legal"
+        onChange={(value) => setSearch({ tab: value === "documents" ? undefined : value })}
+        options={[
+          { value: "documents", label: "Dokumen" },
+          { value: "parties", label: "Daftar pihak" },
+        ]}
+        value={tab}
+      />
 
       {tab === "documents" ? (
         <DocumentsTab
@@ -170,7 +151,7 @@ function DocumentsTab({
       cell: (item) => (
         <div className="min-w-[180px] space-y-0.5">
           <p className="font-semibold text-text-primary">{item.title}</p>
-          <p className="text-[12px] text-text-secondary">{specByType.get(item.doc_type)?.short_label ?? item.doc_type}</p>
+          <p className="text-xs text-text-secondary">{specByType.get(item.doc_type)?.short_label ?? item.doc_type}</p>
         </div>
       ),
     },
@@ -180,9 +161,9 @@ function DocumentsTab({
       header: "No. dokumen",
       cell: (item) =>
         item.doc_number ? (
-          <span className="whitespace-nowrap font-mono text-[12px] text-text-primary">{item.doc_number}</span>
+          <span className="whitespace-nowrap font-mono text-xs text-text-primary">{item.doc_number}</span>
         ) : (
-          <span className="text-[12px] text-text-secondary">Belum terbit</span>
+          <span className="text-xs text-text-secondary">Belum terbit</span>
         ),
     },
     { id: "date", header: "Tanggal", cell: (item) => <span className="whitespace-nowrap">{formatShortDate(item.document_date)}</span>, hideOnMobile: true },
@@ -190,19 +171,19 @@ function DocumentsTab({
   ];
 
   return (
-    <Card className="space-y-4 p-6">
-      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-        <div className="relative w-full lg:max-w-xs">
+    <div className="space-y-4">
+      <div className="filter-bar">
+        <div className="filter-search relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
           <Input
             aria-label="Cari dokumen"
-            className="h-10 pl-9"
+            className="h-9 pl-9"
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Cari judul, pihak, nomor"
             value={query}
           />
         </div>
-        <div className="w-full lg:w-[220px]">
+        <div>
           <Select
             aria-label="Filter jenis"
             onValueChange={(value) => onSearch({ type: (value || undefined) as LegalDocType | undefined })}
@@ -210,7 +191,7 @@ function DocumentsTab({
             value={type ?? ""}
           />
         </div>
-        <div className="w-full lg:w-[200px]">
+        <div>
           <Select
             aria-label="Filter status"
             onValueChange={(value) => onSearch({ status: (value || undefined) as (typeof legalStatusValues)[number] | undefined })}
@@ -236,7 +217,7 @@ function DocumentsTab({
           onRowClick={onOpen}
         />
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -272,7 +253,7 @@ function PartiesTab({ canManage }: { canManage: boolean }) {
       cell: (item) => (
         <div className="min-w-[160px] space-y-0.5">
           <p className="font-semibold text-text-primary">{item.name}</p>
-          <p className="text-[12px] text-text-secondary">{partyTypeLabels[item.party_type]}</p>
+          <p className="text-xs text-text-secondary">{partyTypeLabels[item.party_type]}</p>
         </div>
       ),
     },
@@ -302,13 +283,13 @@ function PartiesTab({ canManage }: { canManage: boolean }) {
   ];
 
   return (
-    <Card className="space-y-4 p-6">
+    <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
           <Input
             aria-label="Cari pihak"
-            className="h-10 pl-9"
+            className="h-9 pl-9"
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Cari nama atau email"
             value={query}
@@ -355,7 +336,7 @@ function PartiesTab({ canManage }: { canManage: boolean }) {
         title="Hapus pihak?"
         tone="danger"
       />
-    </Card>
+    </div>
   );
 }
 
@@ -461,7 +442,7 @@ function CreateDocumentDialog({
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-new-type">
+            <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-new-type">
               Jenis dokumen
             </label>
             <Select
@@ -474,10 +455,10 @@ function CreateDocumentDialog({
               options={specs.map((item) => ({ value: item.type, label: item.label, description: item.description }))}
               value={docType}
             />
-            {spec ? <p className="text-[12px] text-text-secondary">{spec.description}</p> : null}
+            {spec ? <p className="text-xs text-text-secondary">{spec.description}</p> : null}
           </div>
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-new-party">
+            <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-new-party">
               {spec?.party_label ?? "Pihak"}
             </label>
             <div className="flex gap-2">
@@ -498,7 +479,7 @@ function CreateDocumentDialog({
           </div>
           {docType === "bast" ? (
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-new-related">
+              <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-new-related">
                 SOW acuan (opsional)
               </label>
               <Select
@@ -507,11 +488,11 @@ function CreateDocumentDialog({
                 options={[{ value: "", label: "Tanpa SOW" }, ...sows.map((item) => ({ value: item.id, label: `${item.doc_number} — ${item.title}` }))]}
                 value={relatedId}
               />
-              <p className="text-[12px] text-text-secondary">Nomor kontrak, tanggal, proyek, dan milestone bisa diambil dari SOW.</p>
+              <p className="text-xs text-text-secondary">Nomor kontrak, tanggal, proyek, dan milestone bisa diambil dari SOW.</p>
             </div>
           ) : null}
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-new-title">
+            <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-new-title">
               Judul (untuk daftar)
             </label>
             <Input

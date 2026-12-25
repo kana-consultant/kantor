@@ -12,13 +12,12 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Clock3 } from "lucide-react";
 
+import { LeadSourceBadge } from "@/components/shared/channel-badge";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
 import { formatIDR } from "@/lib/currency";
-import { leadSourceMeta } from "@/lib/marketing";
 import { cn } from "@/lib/utils";
 import type { Lead, LeadPipelineColumn } from "@/types/marketing";
 
@@ -108,7 +107,7 @@ export function MarketingLeadsPipeline({
           itself, which hid the last lane's edge and the end of the scrollbar.
           pr-3 keeps the last lane clear of the page's overlay scrollbar. */}
       <div className="overflow-x-auto pb-3">
-        <div className="flex min-w-max gap-3 pr-3 md:gap-5">
+        <div className="flex min-w-max gap-3 pr-3">
           {boardColumns.map((column) => (
             <LeadLane column={column} key={column.status} onLeadOpen={onLeadOpen} />
           ))}
@@ -133,22 +132,20 @@ function LeadLane({
   });
 
   return (
-    <div className="w-[min(82vw,320px)] shrink-0 md:w-[320px]">
-      <Card
+    <div className="w-[min(82vw,288px)] shrink-0 md:w-[288px]">
+      <div
         className={cn(
-          "flex min-h-[420px] flex-col border border-border bg-surface-muted p-3 shadow-sm transition-all md:min-h-[500px] md:p-4",
-          droppable.isOver && "border-mkt/50 shadow-card bg-mkt/5",
+          "flex min-h-[420px] flex-col rounded-xl border border-transparent bg-surface-muted p-2 transition-colors duration-150",
+          droppable.isOver && "border-mkt/50 bg-mkt-light",
         )}
         ref={droppable.setNodeRef}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-          <div>
-            <h4 className="font-[600] text-[14px] text-text-primary">{column.label}</h4>
-            <p className="mt-1 text-[12px] font-[500] text-text-tertiary">{column.leads.length} leads</p>
-          </div>
+        <div className="flex items-center gap-2 px-2 py-1.5">
+          <h4 className="text-sm font-semibold text-text-primary">{column.label}</h4>
+          <span className="text-sm tabular-nums text-text-secondary">{column.leads.length}</span>
         </div>
 
-        <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
+        <div className="mt-1 flex-1 space-y-2">
           <SortableContext items={column.leads.map((lead) => lead.id)} strategy={verticalListSortingStrategy}>
             {column.leads.map((lead) => (
               <LeadCard key={lead.id} lead={lead} onClick={() => onLeadOpen(lead)} />
@@ -156,12 +153,10 @@ function LeadLane({
           </SortableContext>
 
           {column.leads.length === 0 ? (
-            <div className="rounded-[12px] border border-dashed border-border bg-background/50 px-4 py-10 text-center text-[13px] font-[500] text-text-tertiary">
-              Drop lead here.
-            </div>
+            <p className="px-2 py-8 text-center text-sm text-text-secondary">Belum ada lead</p>
           ) : null}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
@@ -175,56 +170,43 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
     transform: CSS.Transform.toString(sortable.transform),
     transition: sortable.transition,
   };
-  const source = leadSourceMeta(lead.source_channel);
-  const SourceIcon = source.icon;
-
   return (
     <div ref={sortable.setNodeRef} style={style}>
       <Card
         {...sortable.attributes}
         {...sortable.listeners}
         className={cn(
-          "cursor-grab border border-border bg-background p-4 shadow-sm transition-all hover:border-mkt/30 hover:shadow-card active:cursor-grabbing group",
-          sortable.isDragging && "opacity-60 ring-2 ring-mkt",
+          "cursor-grab p-3 shadow-xs transition-colors duration-150 hover:border-border-strong focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing",
+          sortable.isDragging && "opacity-50",
         )}
         onClick={onClick}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className={cn("inline-flex items-center gap-1.5 rounded-[6px] border px-2 py-0.5 text-[11px] font-[700] uppercase tracking-wider", source.badgeClassName)}>
-              <SourceIcon className="h-3.5 w-3.5" />
-              <span>{source.label}</span>
-            </div>
-            <h5 className="mt-2 text-[14px] font-[600] text-text-primary leading-tight">{lead.name}</h5>
-          </div>
-          <span className="opacity-0 group-hover:opacity-100 transition-opacity rounded-[6px] border border-border bg-surface-muted px-2 py-1 text-[10px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-            Move
-          </span>
+        <div className="flex items-start justify-between gap-2">
+          <h5 className="min-w-0 break-words text-sm font-semibold leading-snug text-text-primary">{lead.name}</h5>
+          <LeadSourceBadge className="shrink-0" source={lead.source_channel} />
         </div>
 
-        <div className="mt-3 space-y-1 text-[12px] text-text-secondary leading-relaxed">
+        <div className="mt-1.5 space-y-0.5 text-xs text-text-secondary">
           {lead.phone ? <p>{lead.phone}</p> : null}
-          {lead.email ? <p>{lead.email}</p> : null}
+          {lead.email ? <p className="truncate">{lead.email}</p> : null}
           {!lead.phone && !lead.email ? <p>No contact info</p> : null}
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
-          <div className="flex items-center gap-2">
+        <p className="mt-2.5 text-sm font-semibold text-text-primary">{formatIDR(lead.estimated_value)}</p>
+
+        <div className="mt-2.5 flex items-center justify-between gap-3 text-xs text-text-secondary">
+          <div className="flex min-w-0 items-center gap-1.5">
             <ProtectedAvatar
-              alt={lead.assigned_to_name ?? "Lead assignee"}
+              alt={lead.assigned_to_name ?? ""}
               avatarUrl={lead.assigned_to_avatar}
-              className="h-6 w-6 shadow-sm ring-2 ring-background"
-              fallbackClassName="bg-mkt text-white"
+              className="h-5 w-5"
               iconClassName="h-3 w-3"
             />
-            <span className="max-w-[8rem] truncate text-[12px] font-[500] text-text-primary">{lead.assigned_to_name ?? "Unassigned"}</span>
+            <span className="truncate">{lead.assigned_to_name ?? "Unassigned"}</span>
           </div>
-          <span className="text-[13px] font-[600] text-text-primary">{formatIDR(lead.estimated_value)}</span>
-        </div>
-
-        <div className="mt-3 flex items-center gap-1.5 text-[11px] font-[600] text-text-tertiary uppercase tracking-wider">
-          <Clock3 className="h-3 w-3" />
-          <span>{new Date(lead.updated_at).toLocaleString("id-ID")}</span>
+          <span className="shrink-0" title={new Date(lead.updated_at).toLocaleString("id-ID")}>
+            {formatShortUpdate(lead.updated_at)}
+          </span>
         </div>
       </Card>
     </div>
@@ -233,13 +215,17 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
 
 function LeadOverlay({ lead }: { lead: Lead }) {
   return (
-    <div className="w-[min(82vw,320px)] md:w-[320px]">
-      <Card className="border-mkt shadow-2xl p-4 rotate-2 rounded-[12px]">
+    <div className="w-[min(82vw,288px)] md:w-[288px]">
+      <Card className="border-mkt p-3 shadow-lg">
         <StatusBadge status={lead.pipeline_status} variant="lead-status" />
-        <p className="mt-2 text-[14px] font-[600] text-text-primary leading-tight">{lead.name}</p>
+        <p className="mt-2 text-sm font-semibold text-text-primary leading-tight">{lead.name}</p>
       </Card>
     </div>
   );
+}
+
+function formatShortUpdate(value: string) {
+  return new Date(value).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 }
 
 function isLeadDragData(value: unknown): value is LeadDragData {

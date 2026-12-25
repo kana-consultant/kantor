@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { OverviewSkeleton } from "@/components/shared/skeletons";
@@ -26,6 +27,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRBAC } from "@/hooks/use-rbac";
+import { chartAxis, chartBarCursor, chartBarSize, chartGrid, chartTooltip } from "@/lib/chart-theme";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { overviewKeys, getOperationalOverview } from "@/services/overview";
@@ -98,28 +100,16 @@ function OperationalOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-5 sm:p-6 lg:p-7">
-        <div className="flex flex-col gap-4 border-b border-border/80 pb-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">
-              Operasional
-            </p>
-            <h1 className="mt-2 text-[24px] font-bold tracking-tight text-text-primary sm:text-[28px]">
-              Ringkasan eksekusi project
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-              Pantau jumlah project aktif, beban task berjalan, task overdue, dan update task terbaru dari seluruh board.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button className="w-full sm:w-auto" onClick={() => void navigate({ to: "/operational/projects" })}>
-              {canCreateProject ? "Kelola project" : "Lihat project"}
-            </Button>
-          </div>
-        </div>
-      </Card>
+      <PageHeader
+        description="Pantau jumlah project aktif, beban task berjalan, task overdue, dan update task terbaru dari seluruh board."
+        title="Overview Operasional"
+      >
+        <Button onClick={() => void navigate({ to: "/operational/projects" })}>
+          {canCreateProject ? "Kelola project" : "Lihat project"}
+        </Button>
+      </PageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-strip">
         <StatCard
           helper="Seluruh project yang tercatat di workspace."
           icon={FolderKanban}
@@ -150,33 +140,28 @@ function OperationalOverviewPage() {
         />
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr,340px]">
-        <Card className="min-w-0 p-6">
-          <div className="border-b border-border pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">
-              Aktivitas project
-            </p>
-            <h2 className="mt-1.5 text-xl font-bold text-text-primary">
-              Task selesai per minggu
-            </h2>
-          </div>
-          <div className="mt-6 h-[280px] min-w-0" ref={chartContainerRef}>
-            {canRenderCharts ? (
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Card className="min-w-0 p-5">
+          <h2 className="text-base font-semibold text-text-primary">Task selesai per minggu</h2>
+          <div className="mt-4 h-[280px] min-w-0" ref={chartContainerRef}>
+            {!overview.completed_by_week.some((week) => week.value > 0) ? (
+              <EmptyState
+                className="h-full"
+                description="Task yang dipindah ke kolom Done akan terhitung di sini."
+                icon={ListChecks}
+                title="Belum ada task selesai 4 minggu terakhir"
+              />
+            ) : canRenderCharts ? (
               <ResponsiveContainer height="100%" minHeight={200} minWidth={1} width="100%">
                 <BarChart data={overview.completed_by_week} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="4 4" vertical={false} />
-                  <XAxis dataKey="label" stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
+                  <CartesianGrid {...chartGrid} vertical={false} />
+                  <XAxis dataKey="label" {...chartAxis} />
+                  <YAxis allowDecimals={false} {...chartAxis} />
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--surface))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: 8,
-                      boxShadow: "0 4px 8px -2px rgba(23,43,77,0.08), 0 2px 4px -2px rgba(23,43,77,0.06)",
-                    }}
-                    cursor={{ fill: "hsl(var(--surface-muted))" }}
+                    {...chartTooltip}
+                    cursor={chartBarCursor}
                   />
-                  <Bar dataKey="value" fill="var(--module-primary)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="value" fill="var(--module-primary)" maxBarSize={chartBarSize} name="Task selesai" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -188,15 +173,8 @@ function OperationalOverviewPage() {
         </Card>
 
         <Card className="p-5">
-          <div className="border-b border-border pb-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">
-              Task terbaru
-            </p>
-            <h2 className="mt-1.5 text-xl font-bold text-text-primary">
-              Update terkini
-            </h2>
-          </div>
-          <div className="mt-4 space-y-1">
+          <h2 className="text-base font-semibold text-text-primary">Update terkini</h2>
+          <div className="-mx-3 mt-2 space-y-1">
             {overview.recent_tasks.length > 0 ? (
               overview.recent_tasks.map((task) => (
                 <Link
@@ -210,7 +188,6 @@ function OperationalOverviewPage() {
                     alt={task.assignee_name ?? "?"}
                     avatarUrl={task.assignee_avatar}
                     className="mt-0.5 h-7 w-7 shrink-0"
-                    fallbackClassName="bg-module text-white text-[10px]"
                     iconClassName="h-3 w-3"
                   />
                   <div className="min-w-0 flex-1">
@@ -225,7 +202,8 @@ function OperationalOverviewPage() {
               ))
             ) : (
               <EmptyState
-                description="Task terbaru akan muncul di sini setelah board mulai digunakan."
+                className="mx-3"
+                description="Update dari project yang kamu ikuti akan muncul di sini."
                 icon={ListChecks}
                 title="Belum ada aktivitas task"
               />

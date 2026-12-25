@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import {
@@ -37,11 +38,14 @@ export function useKanbanColumnTasks(
 			lastPage.has_more ? lastPage.offset + lastPage.items.length : undefined,
 	});
 
-	const pages = query.data?.pages ?? [];
+	const pages = query.data?.pages;
+	// The same array until the data changes: the board copies it into state in an
+	// effect, so a new array on every render would re-render the board forever.
+	const tasks = useMemo(() => (pages ?? []).flatMap((page) => page.items), [pages]);
 
 	return {
-		tasks: pages.flatMap((page) => page.items),
-		total: pages[0]?.total ?? 0,
+		tasks,
+		total: pages?.[0]?.total ?? 0,
 		hasMore: Boolean(query.hasNextPage),
 		isLoading: query.isLoading,
 		isFetchingMore: query.isFetchingNextPage,

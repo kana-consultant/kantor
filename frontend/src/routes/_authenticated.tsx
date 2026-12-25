@@ -109,11 +109,8 @@ function AuthenticatedErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <PageShell>
       <div className="flex flex-1 items-center justify-center p-6">
-        <div className="rounded-[28px] border border-border bg-card/80 p-8 text-center shadow-panel max-w-md">
-          <p className="text-sm uppercase tracking-[0.3em] text-destructive">
-            Galat
-          </p>
-          <h1 className="mt-3 text-2xl font-bold">Terjadi masalah</h1>
+        <div className="rounded-2xl border border-border bg-card/80 p-8 text-center shadow-panel max-w-md">
+          <h1 className="mt-3 text-2xl font-semibold">Terjadi masalah</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {error.message || "Terjadi kesalahan yang tidak terduga"}
           </p>

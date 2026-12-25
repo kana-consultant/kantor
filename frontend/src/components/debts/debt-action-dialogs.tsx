@@ -103,7 +103,7 @@ export function ReviewDebtDialog({ debt, isOpen, onClose, decision }: DialogProp
         />
       </DebtField>
       {approving ? (
-        <p className="mt-3 text-[12px] text-text-tertiary">Setelah disetujui, catat pencairannya begitu dana ditransfer.</p>
+        <p className="mt-3 text-xs text-text-tertiary">Setelah disetujui, catat pencairannya begitu dana ditransfer.</p>
       ) : null}
     </FormModal>
   );
@@ -369,7 +369,7 @@ export function ReviewInstallmentDialog({
       title={confirming ? "Konfirmasi bukti cicilan?" : "Tolak bukti cicilan?"}
     >
       {confirming ? (
-        <p className="mb-3 text-[13px] text-text-secondary">
+        <p className="mb-3 text-sm text-text-secondary">
           Pastikan dana sudah masuk ke rekening kantor. Setelah dikonfirmasi, sisa utang menjadi{" "}
           <span className="font-semibold text-text-primary">{formatIDR(Math.max(0, debt.outstanding_amount - installment.amount))}</span>.
         </p>

@@ -2,16 +2,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { Plus, UserMinus, X } from "lucide-react";
+import { ArrowLeft, Plus, Settings2, SquareKanban, UserMinus, X } from "lucide-react";
 
 import { KanbanBoard } from "@/components/shared/kanban-board";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { backLinkClass, DetailItem, DetailList, SectionHeading } from "@/components/shared/detail-list";
 import { ExportButton } from "@/components/shared/export-button";
 import { FormModal } from "@/components/shared/form-modal";
+import { PageHeader } from "@/components/shared/page-header";
 import { PermissionGate } from "@/components/shared/permission-gate";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { ProjectForm } from "@/components/shared/project-form";
 import { StatusBadge as SharedStatusBadge } from "@/components/shared/status-badge";
+import { ViewTabs } from "@/components/shared/view-tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
@@ -19,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { extractDateInputValue, formatCalendarDate } from "@/lib/date";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 import {
   deleteProject,
   getProject,
@@ -126,23 +130,12 @@ function ProjectWorkspacePage() {
   if (projectQuery.isLoading) {
     return (
       <div className="space-y-6">
-        <Card className="overflow-hidden border-ops/20 bg-gradient-to-br from-ops/10 via-background to-background p-8">
-          <div className="flex flex-col gap-6">
-            <Skeleton className="h-4 w-[250px] bg-muted/60" />
-            <div className="flex flex-wrap items-center gap-3">
-              <Skeleton className="h-7 w-[90px] rounded-full bg-muted/60" />
-              <Skeleton className="h-7 w-[80px] rounded-full bg-muted/60" />
-              <Skeleton className="h-7 w-[100px] rounded-full bg-muted/60" />
-            </div>
-            <Skeleton className="h-10 w-[400px] max-w-full bg-muted/60" />
-            <Skeleton className="h-5 w-[500px] max-w-full bg-muted/60" />
-            <div className="flex flex-wrap gap-3">
-              <Skeleton className="h-10 w-[90px] rounded-[6px] bg-muted/60" />
-              <Skeleton className="h-10 w-[110px] rounded-[6px] bg-muted/60" />
-              <Skeleton className="h-10 w-[110px] rounded-[6px] bg-muted/60" />
-            </div>
-          </div>
-        </Card>
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-8 w-[400px] max-w-full" />
+          <Skeleton className="h-4 w-[500px] max-w-full" />
+        </div>
+        <Skeleton className="h-[420px] w-full rounded-xl" />
       </div>
     );
   }
@@ -163,214 +156,116 @@ function ProjectWorkspacePage() {
 
   return (
     <div className="space-y-6">
-      <Card className="overflow-hidden border-ops/20 bg-gradient-to-br from-ops/10 via-background to-background p-8">
-        <div className="flex flex-col gap-6">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
-              <Link
-                className="underline-offset-4 hover:underline"
-                to="/operational"
-              >
-                Operasional
-              </Link>
-              <span>/</span>
-              <Link
-                className="underline-offset-4 hover:underline"
-                to="/operational/projects"
-              >
-                Project
-              </Link>
-              <span>/</span>
-              <span>{project.name}</span>
-            </div>
+      <PageHeader
+        back={
+          <Link className={backLinkClass} to="/operational/projects">
+            <ArrowLeft className="h-4 w-4" />
+            Semua project
+          </Link>
+        }
+        description={project.description || undefined}
+        meta={
+          <>
+            <SharedStatusBadge status={project.status} variant="project-status" />
+            <SharedStatusBadge status={project.priority} variant="priority" />
+            <span className="text-sm text-text-secondary">
+              {project.deadline ? `Deadline ${formatCalendarDate(project.deadline)}` : "Tanpa deadline"}
+            </span>
+            <Link
+              className="flex items-center gap-2 rounded-md text-sm text-text-secondary hover:text-text-primary focus-visible:shadow-focus focus-visible:outline-none"
+              params={{ projectId }}
+              search={{ view: "settings" }}
+              title="Lihat dan kelola anggota"
+              to="/operational/projects/$projectId"
+            >
+              <span aria-hidden="true" className="flex -space-x-1">
+                {members.slice(0, 5).map((member) => (
+                  <span
+                    className="rounded-full ring-2 ring-surface"
+                    key={member.user_id}
+                    title={`${member.full_name || member.user_email || member.user_id} (${member.role_in_project})`}
+                  >
+                    <ProtectedAvatar alt={member.full_name || member.user_email || member.user_id} avatarUrl={member.avatar_url} className="h-6 w-6" />
+                  </span>
+                ))}
+              </span>
+              {project.member_count} anggota
+            </Link>
+          </>
+        }
+        title={project.name}
+      >
+        <PermissionGate permission={permissions.operationalProjectView}>
+          <ExportButton
+            endpoint={`/operational/projects/${projectId}/export`}
+            filename={`project-${projectId}`}
+            formats={["pdf"]}
+          />
+        </PermissionGate>
+      </PageHeader>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <SharedStatusBadge status={project.status} variant="project-status" />
-              <SharedStatusBadge status={project.priority} variant="priority" />
-              <Badge value={`${project.member_count} anggota`} />
-              <Badge
-                value={project.deadline ? `Deadline ${formatCalendarDate(project.deadline)}` : "Tanpa deadline"}
-              />
-            </div>
-
-            <h3 className="mt-5 max-w-4xl text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">{project.name}</h3>
-            <p className="mt-3 max-w-3xl text-muted-foreground">
-              {project.description || "Board ini siap dipakai untuk koordinasi task harian dan kerja bareng tim."}
-            </p>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              {([
-                { key: "board", label: "Board" },
-                { key: "settings", label: "Pengaturan" },
-              ] as const).map((view) => (
-                <Button
-                  key={view.key}
-                  onClick={() =>
-                    void navigate({
-                      to: "/operational/projects/$projectId",
-                      params: { projectId },
-                      search: { view: view.key },
-                    })
-                  }
-                  variant={activeView === view.key ? "ops" : "outline"}
-                >
-                  {view.label}
-                </Button>
-              ))}
-              <PermissionGate permission={permissions.operationalProjectView}>
-                <ExportButton
-                  endpoint={`/operational/projects/${projectId}/export`}
-                  filename={`project-${projectId}`}
-                  formats={["pdf"]}
-                />
-              </PermissionGate>
-            </div>
-          </div>
-        </div>
-      </Card>
+      <ViewTabs
+        label="Tampilan project"
+        onChange={(view) =>
+          void navigate({
+            to: "/operational/projects/$projectId",
+            params: { projectId },
+            search: { view },
+          })
+        }
+        options={[
+          { value: "board", label: "Board", icon: SquareKanban },
+          { value: "settings", label: "Pengaturan", icon: Settings2 },
+        ]}
+        value={activeView}
+      />
 
       {activeView === "board" ? (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <PermissionGate
-            fallback={
-              <Card className="p-8 text-sm text-muted-foreground">
-                Anda tidak punya akses untuk melihat board ini.
-              </Card>
-            }
-            permission={permissions.operationalTaskView}
-          >
-            <KanbanBoard members={members} projectId={projectId} />
-          </PermissionGate>
-
-          <div className="space-y-6">
-            <Card className="border-border/60 bg-background/50 p-6 backdrop-blur-sm">
-              <p className="text-sm font-semibold uppercase tracking-[0.24em] text-ops">
-                Ringkasan board
-              </p>
-              <div className="mt-4 grid gap-3">
-                <SummaryRow label="Status" value={project.status.replace("_", " ")} />
-                <SummaryRow label="Priority" value={project.priority} />
-                <SummaryRow
-                  label="Deadline"
-                  value={project.deadline ? formatCalendarDate(project.deadline) : "-"}
-                />
-                <SummaryRow label="Anggota" value={String(project.member_count)} />
-                <SummaryRow label="Auto-assign" value={autoAssignLabels[project.auto_assign_mode] ?? "Nonaktif"} />
-              </div>
-            </Card>
-
-            <Card className="border-border/60 bg-background/50 p-6 backdrop-blur-sm">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold uppercase tracking-[0.24em] text-ops">
-                    Anggota project
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Lihat siapa saja yang ikut bekerja di board ini tanpa pindah halaman.
-                  </p>
-                </div>
-                <Button
-                  onClick={() =>
-                    void navigate({
-                      to: "/operational/projects/$projectId",
-                      params: { projectId },
-                      search: { view: "settings" },
-                    })
-                  }
-                  size="sm"
-                  variant="outline"
-                >
-                  Kelola
-                </Button>
-              </div>
-
-              <div className="mt-5 space-y-3">
-                {members.map((member) => (
-                  <div
-                    className="flex flex-col gap-3 rounded-[22px] border border-border/70 bg-background/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                    key={member.user_id}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ProtectedAvatar
-                        alt={member.full_name || member.user_email || member.user_id}
-                        avatarUrl={member.avatar_url}
-                        className="h-11 w-11 border border-border/70"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">
-                          {member.full_name || member.user_id}
-                        </p>
-                        <p className="truncate text-sm text-muted-foreground">
-                          {member.user_email || member.user_id}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex max-w-full self-start rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground sm:self-auto">
-                      <span className="truncate">{member.role_in_project}</span>
-                    </span>
-                  </div>
-                ))}
-
-                {members.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Belum ada anggota yang ditambahkan.</p>
-                ) : null}
-              </div>
-            </Card>
-          </div>
-        </div>
+        <PermissionGate
+          fallback={<p className="text-sm text-text-secondary">Anda tidak punya akses untuk melihat board ini.</p>}
+          permission={permissions.operationalTaskView}
+        >
+          <KanbanBoard members={members} projectId={projectId} />
+        </PermissionGate>
       ) : null}
 
       {activeView === "settings" ? (
-        <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <div className="space-y-6">
-            <Card className="border-border/60 bg-background/50 p-6 backdrop-blur-sm">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.24em] text-ops">
-                    Pengaturan project
-                  </p>
-                  <h4 className="mt-2 text-xl font-bold tracking-tight text-foreground">Detail project utama</h4>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Perbarui brief, deadline, dan prioritas project.
-                  </p>
-                </div>
+            <Card className="p-5">
+              <SectionHeading description="Perbarui brief, deadline, dan prioritas project." title="Detail project">
                 <PermissionGate permission={permissions.operationalProjectEdit}>
-                  <Button onClick={() => setIsEditOpen(true)} variant="ops">
+                  <Button onClick={() => setIsEditOpen(true)} size="sm" variant="outline">
                     Edit project
                   </Button>
                 </PermissionGate>
-              </div>
+              </SectionHeading>
 
-              <div className="mt-5 grid gap-3">
-                <SummaryRow label="Status" value={project.status.replace("_", " ")} />
-                <SummaryRow label="Priority" value={project.priority} />
-                <SummaryRow label="Deadline" value={project.deadline ? formatCalendarDate(project.deadline) : "-"} />
-                <SummaryRow label="Deskripsi" value={project.description || "-"} />
-              </div>
+              <DetailList className="mt-4">
+                <DetailItem label="Status" value={<SharedStatusBadge status={project.status} variant="project-status" />} />
+                <DetailItem label="Prioritas" value={<SharedStatusBadge status={project.priority} variant="priority" />} />
+                <DetailItem label="Deadline" value={project.deadline ? formatCalendarDate(project.deadline) : "-"} />
+                <DetailItem label="Deskripsi" stacked value={project.description || "-"} />
+              </DetailList>
             </Card>
 
             <PermissionGate permission={permissions.operationalProjectEdit}>
-              <Card className="border-border/60 bg-background/50 p-6 backdrop-blur-sm">
-                <p className="text-sm font-semibold uppercase tracking-[0.24em] text-ops">
-                  Auto-assign
-                </p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Task baru tanpa assignee akan otomatis di-assign ke member project.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {(["off", "round_robin", "least_busy"] as const).map((mode) => (
-                    <Button
-                      key={mode}
-                      disabled={autoAssignMutation.isPending}
-                      onClick={() => autoAssignMutation.mutate(mode)}
-                      variant={project.auto_assign_mode === mode ? "ops" : "outline"}
-                      size="sm"
-                    >
-                      {autoAssignLabels[mode]}
-                    </Button>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs text-muted-foreground">
+              <Card className="p-5">
+                <SectionHeading
+                  description="Task baru tanpa assignee akan otomatis di-assign ke member project."
+                  title="Auto-assign"
+                />
+                <ViewTabs
+                  className={cn("mt-4", autoAssignMutation.isPending && "pointer-events-none opacity-60")}
+                  label="Mode auto-assign"
+                  onChange={(mode) => autoAssignMutation.mutate(mode)}
+                  options={(["off", "round_robin", "least_busy"] as const).map((mode) => ({
+                    value: mode,
+                    label: autoAssignLabels[mode],
+                  }))}
+                  value={project.auto_assign_mode}
+                />
+                <p className="mt-3 text-sm text-text-secondary">
                   {project.auto_assign_mode === "off"
                     ? "Auto-assign tidak aktif. Task harus di-assign manual."
                     : project.auto_assign_mode === "round_robin"
@@ -382,48 +277,31 @@ function ProjectWorkspacePage() {
           </div>
 
           <div className="space-y-6">
-            <PermissionGate permission={permissions.operationalProjectEdit}>
-              <Card className="border-border/60 bg-background/50 p-6 backdrop-blur-sm">
-                <p className="text-sm font-semibold uppercase tracking-[0.24em] text-ops">
-                  Anggota
-                </p>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                  <p className="text-sm text-muted-foreground">
-                    Tambahkan user dari daftar yang tersedia, lalu kelola member dari list di bawah.
-                  </p>
-                  <Button onClick={() => setIsMemberModalOpen(true)} variant="ops">
+            <Card className="p-5">
+              <SectionHeading description="Atur siapa saja yang bekerja di project ini dan perannya." title="Anggota project">
+                <PermissionGate permission={permissions.operationalProjectEdit}>
+                  <Button onClick={() => setIsMemberModalOpen(true)} size="sm" variant="ops">
                     <Plus className="h-4 w-4" />
                     Tambah anggota
                   </Button>
-                </div>
-              </Card>
-            </PermissionGate>
+                </PermissionGate>
+              </SectionHeading>
 
-            <Card className="border-border/60 bg-background/50 p-6 backdrop-blur-sm">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.24em] text-ops">
-                    Anggota saat ini
-                  </p>
-                  <h4 className="mt-2 text-xl font-bold tracking-tight text-foreground">Kolaborator project</h4>
-                </div>
-              </div>
-
-              <div className="mt-5 space-y-3">
+              <div className="mt-4 divide-y divide-border">
                 {members.map((member) => (
                   <div
-                    className="flex flex-col gap-3 rounded-[22px] border border-border/70 bg-background/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
                     key={member.user_id}
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <ProtectedAvatar
                         alt={member.full_name || member.user_email || member.user_id}
                         avatarUrl={member.avatar_url}
-                        className="h-11 w-11 border border-border/70"
+                        className="h-9 w-9"
                       />
                       <div className="min-w-0">
-                        <p className="truncate font-semibold">{member.full_name || member.user_id}</p>
-                        <p className="truncate text-sm text-muted-foreground">
+                        <p className="truncate text-sm font-medium text-text-primary">{member.full_name || member.user_id}</p>
+                        <p className="truncate text-xs text-text-secondary">
                           {member.user_email || member.user_id}
                         </p>
                       </div>
@@ -477,18 +355,15 @@ function ProjectWorkspacePage() {
             </Card>
 
             <PermissionGate permission={permissions.operationalProjectDelete}>
-              <Card className="border-border/60 bg-background/50 p-6 backdrop-blur-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-semibold uppercase tracking-[0.24em] text-ops">Zona berbahaya</p>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      Menghapus project akan menghapus board dan semua data task terkait.
-                    </p>
-                  </div>
-                  <Button onClick={() => setIsDeleteDialogOpen(true)} variant="ghost">
+              <Card className="p-5">
+                <SectionHeading
+                  description="Board dan semua data task di dalamnya ikut terhapus."
+                  title="Hapus project"
+                >
+                  <Button className="text-error hover:text-error" onClick={() => setIsDeleteDialogOpen(true)} size="sm" variant="outline">
                     Hapus project
                   </Button>
-                </div>
+                </SectionHeading>
               </Card>
             </PermissionGate>
           </div>
@@ -635,12 +510,12 @@ function AddMemberModal({
     >
       <div className="grid gap-4">
         <div className="space-y-2">
-          <label className="text-[13px] font-[600] text-text-primary">
+          <label className="text-sm font-semibold text-text-primary">
             Pilih user <span className="text-priority-high">*</span>
           </label>
 
           {selectedUser ? (
-            <div className="flex items-center justify-between rounded-[6px] border border-ops/30 bg-ops/5 px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-lg border border-ops/30 bg-ops/5 px-3 py-2.5">
               <div className="flex items-center gap-3">
                 <ProtectedAvatar
                   alt={selectedUser.full_name}
@@ -666,7 +541,7 @@ function AddMemberModal({
           ) : (
             <div className="relative" ref={dropdownRef}>
               <input
-                className="flex h-[44px] w-full rounded-[6px] border border-transparent bg-surface-muted px-3 py-2 text-[14px] text-text-primary shadow-sm outline-none transition-all placeholder:text-text-tertiary focus-visible:border-ops focus-visible:bg-surface focus-visible:ring-4 focus-visible:ring-ops/10"
+                className="flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary"
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setDropdownOpen(true);
@@ -711,9 +586,9 @@ function AddMemberModal({
           )}
         </div>
         <div className="space-y-2">
-          <label className="text-[13px] font-[600] text-text-primary">Peran di project</label>
+          <label className="text-sm font-semibold text-text-primary">Peran di project</label>
           <select
-            className="flex h-[44px] w-full rounded-[6px] border border-transparent bg-surface-muted px-3 py-2 text-[14px] text-text-primary shadow-sm outline-none transition-all focus-visible:border-ops focus-visible:bg-surface focus-visible:ring-4 focus-visible:ring-ops/10"
+            className="flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary"
             onChange={(e) => setRole(e.target.value)}
             value={role}
           >
@@ -729,20 +604,9 @@ function AddMemberModal({
   );
 }
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 rounded-[22px] border border-border/70 bg-background/80 px-4 py-3">
-      <span className="min-w-0 text-sm text-muted-foreground">{label}</span>
-      <span className="max-w-[52vw] text-right text-sm font-semibold sm:max-w-[220px]">
-        {value}
-      </span>
-    </div>
-  );
-}
-
 function Badge({ value }: { value: string }) {
   return (
-    <span className="inline-flex max-w-full items-center rounded-full border border-border bg-background/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+    <span className="inline-flex max-w-full items-center rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-text-primary">
       <span className="truncate">{value}</span>
     </span>
   );

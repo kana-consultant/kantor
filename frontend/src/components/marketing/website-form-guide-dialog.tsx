@@ -146,7 +146,7 @@ export function WebsiteFormGuideDialog({ open, onOpenChange, canSendTest }: Webs
             <section className="space-y-2">
               <p className="font-semibold text-text-primary">Alamat form</p>
               <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-md bg-surface-muted px-3 py-2 font-mono text-[13px] text-text-primary">
+                <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-md bg-surface-muted px-3 py-2 font-mono text-sm text-text-primary">
                   {endpoint}
                 </code>
                 <CopyButton label="Alamat form" value={endpoint} />
@@ -178,7 +178,7 @@ export function WebsiteFormGuideDialog({ open, onOpenChange, canSendTest }: Webs
                 <ul className="mt-2 space-y-1">
                   {requiredFields.map(([field, label]) => (
                     <li className="flex justify-between gap-3" key={field}>
-                      <code className="font-mono text-[12px] text-text-primary">{field}</code>
+                      <code className="font-mono text-xs text-text-primary">{field}</code>
                       <span className="text-right">{label}</span>
                     </li>
                   ))}
@@ -186,8 +186,8 @@ export function WebsiteFormGuideDialog({ open, onOpenChange, canSendTest }: Webs
               </div>
               <div className="rounded-md border border-border p-3">
                 <p className="font-semibold text-text-primary">Opsional</p>
-                <p className="mt-2 font-mono text-[12px] leading-relaxed text-text-primary">{optionalFields.join(", ")}</p>
-                <p className="mt-2 text-[12px]">Semua isian opsional ikut tercatat di notes lead.</p>
+                <p className="mt-2 font-mono text-xs leading-relaxed text-text-primary">{optionalFields.join(", ")}</p>
+                <p className="mt-2 text-xs">Semua isian opsional ikut tercatat di notes lead.</p>
               </div>
             </section>
 
@@ -196,10 +196,10 @@ export function WebsiteFormGuideDialog({ open, onOpenChange, canSendTest }: Webs
                 <p className="font-semibold text-text-primary">Contoh kode untuk developer</p>
                 <CopyButton label="Contoh kode" value={snippet} />
               </div>
-              <pre className="overflow-x-auto rounded-md bg-surface-muted px-3 py-3 font-mono text-[12px] leading-relaxed text-text-primary">
+              <pre className="overflow-x-auto rounded-md bg-surface-muted px-3 py-3 font-mono text-xs leading-relaxed text-text-primary">
                 {snippet}
               </pre>
-              <p className="text-[12px]">
+              <p className="text-xs">
                 Detail lengkap (batas panjang isian, semua kode respons):{" "}
                 <a className="font-semibold text-mkt underline-offset-2 hover:underline" href={CONTRACT_DOC_URL} rel="noreferrer" target="_blank">
                   dokumentasi API

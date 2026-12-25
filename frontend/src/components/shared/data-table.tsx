@@ -5,7 +5,7 @@ import { ChevronDown, ChevronUp, Inbox } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { DataTablePageSkeleton } from "@/components/shared/skeletons";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonInTableContext } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export interface DataTableColumn<TData> {
@@ -139,8 +139,9 @@ export function DataTable<TData>({
   };
 
   return (
+    <ButtonInTableContext.Provider value>
     <div className="table-shell">
-      <div className="space-y-3 p-3 md:hidden">
+      <div className="divide-y divide-border md:hidden">
         {sortedRows.map((row) => {
           const rowId = getRowId(row);
           const selected = rowId === selectedRowId;
@@ -149,8 +150,8 @@ export function DataTable<TData>({
             <Fragment key={rowId}>
               <div
                 className={cn(
-                  "block w-full space-y-4 rounded-[18px] border border-border/70 bg-surface px-4 py-4 text-left transition hover:border-border hover:bg-surface-muted/50",
-                  selected && "border-module/20 bg-module-light shadow-[0_12px_30px_-24px_var(--module-primary)]",
+                  "block w-full space-y-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-surface-muted/50",
+                  selected && "bg-module-light",
                   getRowClassName?.(row),
                   !onRowClick && "cursor-default hover:bg-transparent",
                   onRowClick && "cursor-pointer",
@@ -167,9 +168,7 @@ export function DataTable<TData>({
               >
                 {mobilePrimaryColumn ? (
                   <div className="space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-tertiary">
-                      {mobilePrimaryColumn.header}
-                    </p>
+                    <p className="sr-only">{mobilePrimaryColumn.header}</p>
                     <div className="text-sm text-text-primary">
                       {mobilePrimaryColumn.cell
                         ? mobilePrimaryColumn.cell(row)
@@ -178,21 +177,22 @@ export function DataTable<TData>({
                   </div>
                 ) : null}
 
-                <div className="grid gap-2.5">
+                <div className="grid gap-2">
                   {mobileColumns
                     .filter((column) => column.id !== mobilePrimaryColumn?.id)
                     .map((column) => (
                       <div
-                        className="grid grid-cols-[minmax(0,92px)_minmax(0,1fr)] items-start gap-3 border-t border-border/60 pt-2.5 first:border-t-0 first:pt-0"
+                        className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-start gap-3 has-[[data-cell]:empty]:hidden has-[[data-cell]>div:only-child:empty]:hidden"
                         key={column.id}
                       >
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-tertiary">
+                        <p className="text-sm text-text-secondary">
                           {column.header}
                         </p>
                         <div
+                          data-cell=""
                           className={cn(
                             "min-w-0 text-right text-sm text-text-primary",
-                            column.numeric && "font-mono tabular-nums",
+                            column.numeric && "tabular-nums",
                             column.align === "left" && "text-left",
                             column.align === "center" && "text-center",
                           )}
@@ -204,7 +204,7 @@ export function DataTable<TData>({
                 </div>
               </div>
               {selected && renderExpandedRow ? (
-                <div className="rounded-[18px] border border-border/70 bg-surface-muted/40 px-4 py-4">
+                <div className="bg-surface-muted/40 px-4 py-4">
                   {renderExpandedRow(row)}
                 </div>
               ) : null}
@@ -215,12 +215,12 @@ export function DataTable<TData>({
 
       <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full border-collapse">
-          <thead className="bg-surface-muted">
+          <thead className="border-b border-border bg-surface-muted/60">
             <tr>
               {columns.map((column) => (
                 <th
                   className={cn(
-                    "px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-text-secondary",
+                    "h-10 whitespace-nowrap px-4 text-left text-xs font-medium text-text-secondary",
                     column.widthClassName,
                     column.align === "right" && "text-right",
                     column.align === "center" && "text-center",
@@ -229,7 +229,7 @@ export function DataTable<TData>({
                 >
                   {column.sortable ? (
                     <button
-                      className="inline-flex items-center gap-2 transition hover:text-text-primary"
+                      className="group/sort -mx-1 inline-flex h-7 items-center gap-1 rounded-sm px-1 transition-colors hover:text-text-primary focus-visible:shadow-focus focus-visible:outline-none"
                       onClick={() => handleSort(column.id)}
                       type="button"
                     >
@@ -252,8 +252,8 @@ export function DataTable<TData>({
                 <Fragment key={rowId}>
                   <tr
                     className={cn(
-                      "border-b border-border transition last:border-b-0 hover:bg-surface-muted",
-                      selected && "bg-module-light shadow-[inset_3px_0_0_0_var(--module-primary)]",
+                      "border-b border-border transition-colors duration-100 last:border-b-0 hover:bg-surface-muted/60",
+                      selected && "bg-module-light/60 hover:bg-module-light/60",
                       getRowClassName?.(row),
                       onRowClick && "cursor-pointer",
                     )}
@@ -262,8 +262,8 @@ export function DataTable<TData>({
                     {columns.map((column) => (
                       <td
                         className={cn(
-                          "px-4 py-4 align-top text-sm text-text-primary",
-                          column.numeric && "font-mono tabular-nums",
+                          "px-4 py-3 align-middle text-sm text-text-primary",
+                          column.numeric && "tabular-nums",
                           column.align === "right" && "text-right",
                           column.align === "center" && "text-center",
                         )}
@@ -288,30 +288,31 @@ export function DataTable<TData>({
       </div>
 
       {pagination ? (
-        <div className="flex flex-col gap-3 border-t border-border px-4 py-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 border-t border-border px-4 py-3 md:flex-row md:items-center md:justify-between">
           <p className="text-sm text-text-secondary">
-            Page {pagination.page} of {totalPages} | Total {pagination.total}
+            {pagination.total.toLocaleString("id-ID")} data · halaman {pagination.page} dari {totalPages}
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
             <Button
               disabled={pagination.page <= 1}
               onClick={() => pagination.onPageChange(pagination.page - 1)}
               size="sm"
               variant="outline"
             >
-              Previous
+              Sebelumnya
             </Button>
             <Button
               disabled={pagination.page >= totalPages}
               onClick={() => pagination.onPageChange(pagination.page + 1)}
               size="sm"
             >
-              Next
+              Berikutnya
             </Button>
           </div>
         </div>
       ) : null}
     </div>
+    </ButtonInTableContext.Provider>
   );
 }
 
@@ -351,7 +352,7 @@ function SortIndicator({
   direction?: "asc" | "desc";
 }) {
   if (!active || !direction) {
-    return <ChevronDown className="h-3.5 w-3.5 text-text-tertiary" />;
+    return <ChevronDown className="h-3.5 w-3.5 text-text-tertiary opacity-0 transition-opacity group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100" />;
   }
 
   return direction === "asc" ? (

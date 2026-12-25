@@ -46,18 +46,18 @@ export function DeliveryHistory({
       {deliveries.map((delivery) => (
         <li className="rounded-xl border border-border/70 bg-surface-muted/40 px-3 py-2.5" key={delivery.id}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-text-primary">
+            <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary">
               <Mail className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
               <span className="truncate">{delivery.recipient}</span>
             </p>
             <DeliveryStatusPill delivery={delivery} />
           </div>
-          <p className="mt-1 text-[12px] text-text-secondary">
+          <p className="mt-1 text-xs text-text-secondary">
             {recipientSourceLabels[delivery.recipient_source] ?? delivery.recipient_source} ·{" "}
             {formatDateTime(delivery.sent_at ?? delivery.created_at)}
             {delivery.attempts > 1 ? ` · ${delivery.attempts} percobaan` : ""}
           </p>
-          <p className="mt-0.5 truncate text-[12px] text-text-tertiary" title={delivery.subject}>
+          <p className="mt-0.5 truncate text-xs text-text-tertiary" title={delivery.subject}>
             {delivery.subject}
           </p>
           {(delivery.attachment_names ?? []).length > 0 ? (
@@ -65,11 +65,11 @@ export function DeliveryHistory({
               {(delivery.attachment_names ?? []).map((name, index) => {
                 const digest = delivery.attachment_sha256?.[index];
                 return (
-                  <li className="flex min-w-0 items-center gap-1 text-[12px] text-text-tertiary" key={`${name}-${index}`}>
+                  <li className="flex min-w-0 items-center gap-1 text-xs text-text-tertiary" key={`${name}-${index}`}>
                     <Paperclip className="h-3 w-3 shrink-0" />
                     <span className="truncate">{name}</span>
                     {digest ? (
-                      <span className="shrink-0 font-mono text-[11px]" title={`SHA-256 ${digest}`}>
+                      <span className="shrink-0 font-mono text-xs" title={`SHA-256 ${digest}`}>
                         sha256 {digest.slice(0, 12)}…
                       </span>
                     ) : null}
@@ -79,9 +79,9 @@ export function DeliveryHistory({
             </ul>
           ) : null}
           {(delivery.cc ?? []).length > 0 ? (
-            <p className="mt-0.5 text-[12px] text-text-tertiary">CC: {(delivery.cc ?? []).join(", ")}</p>
+            <p className="mt-0.5 text-xs text-text-tertiary">CC: {(delivery.cc ?? []).join(", ")}</p>
           ) : null}
-          {delivery.error ? <p className="mt-1 text-[12px] text-error">{delivery.error}</p> : null}
+          {delivery.error ? <p className="mt-1 text-xs text-error">{delivery.error}</p> : null}
         </li>
       ))}
     </ul>

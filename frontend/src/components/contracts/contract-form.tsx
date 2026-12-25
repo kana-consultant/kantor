@@ -493,7 +493,7 @@ export function ContractForm({
               ))}
             </select>
             {employeesQuery.error instanceof Error ? (
-              <p className="text-[12px] text-error">{employeesQuery.error.message}</p>
+              <p className="text-xs text-error">{employeesQuery.error.message}</p>
             ) : null}
           </Field>
         ) : (
@@ -548,7 +548,7 @@ export function ContractForm({
                       <button
                         aria-checked={field.value === option}
                         className={cn(
-                          "rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition-colors",
+                          "rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors",
                           field.value === option
                             ? "border-hr bg-hr-light text-hr"
                             : "border-border/70 bg-surface text-text-secondary hover:bg-surface-muted",
@@ -646,7 +646,7 @@ export function ContractForm({
               />
               <span>
                 <span className="font-semibold text-text-primary">Catat saja (tanpa dokumen)</span>
-                <span className="block text-[12px] text-text-secondary">
+                <span className="block text-xs text-text-secondary">
                   {contractType !== "PKWT"
                     ? "Selalu aktif untuk PKWTT dan Magang: hanya dicatat untuk slip gaji dan riwayat."
                     : "Untuk kontrak kertas lama. Tidak membuat PKWT/NDA, tetap dihitung di batas 5 tahun PKWT."}
@@ -668,7 +668,7 @@ export function ContractForm({
         </div>
         {contractType === "PKWT" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] text-text-secondary">Isi cepat:</span>
+            <span className="text-xs text-text-secondary">Isi cepat:</span>
             {[3, 6, 12, 24].map((months) => (
               <Button
                 disabled={pending || !DATE_PATTERN.test(startDate)}
@@ -683,7 +683,7 @@ export function ContractForm({
             ))}
             {duration ? (
               <span
-                className={cn("ml-auto text-[13px] font-semibold", duration.days === 0 ? "text-text-primary" : "text-warning")}
+                className={cn("ml-auto text-sm font-semibold", duration.days === 0 ? "text-text-primary" : "text-warning")}
                 data-testid="contract-duration"
               >
                 {duration.days === 0
@@ -748,7 +748,7 @@ export function ContractForm({
                 </div>
               ) : null}
               {mode === "create" && compensationMode === "auto" ? (
-                <p className="rounded-xl bg-surface-muted px-3 py-2 text-[13px] text-text-secondary">
+                <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm text-text-secondary">
                   Gaji pokok dan tunjangan tetap diambil dari data gaji yang berlaku pada tanggal mulai. Angkanya bisa
                   diubah setelah draf tersimpan. Kontrak tidak mengubah data gaji.
                 </p>
@@ -789,7 +789,7 @@ export function ContractForm({
                 </div>
               )}
               {mode === "edit" && detail && !detail.has_compensation ? (
-                <p className="text-[12px] text-warning">Belum ada kompensasi tersimpan; isi gaji pokok sebelum generate.</p>
+                <p className="text-xs text-warning">Belum ada kompensasi tersimpan; isi gaji pokok sebelum generate.</p>
               ) : null}
             </Section>
           ) : null}
@@ -811,7 +811,7 @@ export function ContractForm({
             title="Benefit"
           >
             {benefits.fields.length === 0 ? (
-              <p className="rounded-xl bg-surface-muted px-3 py-2 text-[13px] text-text-secondary">
+              <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm text-text-secondary">
                 Belum ada benefit; dokumen mencetak &quot;Tidak ada&quot;. Label singkat dwibahasa, mis. &quot;Laptop kerja /
                 Work laptop&quot;.
               </p>
@@ -833,7 +833,7 @@ export function ContractForm({
                           placeholder="Laptop kerja / Work laptop"
                           {...register(`benefits.${index}.name`)}
                         />
-                        {rowErrors?.name?.message ? <p className="mt-1 text-[12px] text-error">{rowErrors.name.message}</p> : null}
+                        {rowErrors?.name?.message ? <p className="mt-1 text-xs text-error">{rowErrors.name.message}</p> : null}
                       </div>
                       <div>
                         <Input
@@ -843,7 +843,7 @@ export function ContractForm({
                           placeholder="Nilai, mis. Rp300.000/bulan"
                           {...register(`benefits.${index}.value`)}
                         />
-                        {rowErrors?.value?.message ? <p className="mt-1 text-[12px] text-error">{rowErrors.value.message}</p> : null}
+                        {rowErrors?.value?.message ? <p className="mt-1 text-xs text-error">{rowErrors.value.message}</p> : null}
                       </div>
                       <div>
                         <Input
@@ -853,7 +853,7 @@ export function ContractForm({
                           placeholder="Keterangan (opsional)"
                           {...register(`benefits.${index}.notes`)}
                         />
-                        {rowErrors?.notes?.message ? <p className="mt-1 text-[12px] text-error">{rowErrors.notes.message}</p> : null}
+                        {rowErrors?.notes?.message ? <p className="mt-1 text-xs text-error">{rowErrors.notes.message}</p> : null}
                       </div>
                       <Button
                         aria-label={`Hapus benefit ${index + 1}`}
@@ -873,12 +873,12 @@ export function ContractForm({
             )}
             {benefits.fields.length < BENEFITS_MAX ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12px] text-text-secondary">Contoh:</span>
+                <span className="text-xs text-text-secondary">Contoh:</span>
                 {BENEFIT_SUGGESTIONS.filter(
                   (suggestion) => !watch("benefits").some((item) => item.name === suggestion.name),
                 ).map((suggestion) => (
                   <button
-                    className="rounded-full border border-border/70 px-2.5 py-1 text-[12px] text-text-secondary transition-colors hover:bg-surface-muted"
+                    className="rounded-full border border-border/70 px-2.5 py-1 text-xs text-text-secondary transition-colors hover:bg-surface-muted"
                     disabled={pending}
                     key={suggestion.name}
                     onClick={() => benefits.append({ ...suggestion })}
@@ -943,7 +943,7 @@ export function ContractForm({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-sm font-medium text-text-primary">Karya terdahulu</p>
-                  <p className="text-[12px] text-text-secondary">Karya milik karyawan yang dikecualikan dari pengalihan HKI (Pasal 6).</p>
+                  <p className="text-xs text-text-secondary">Karya milik karyawan yang dikecualikan dari pengalihan HKI (Pasal 6).</p>
                 </div>
                 <Button
                   disabled={pending || priorWorks.fields.length >= PRIOR_WORKS_MAX}
@@ -957,7 +957,7 @@ export function ContractForm({
                 </Button>
               </div>
               {priorWorks.fields.length === 0 ? (
-                <p className="rounded-xl bg-surface-muted px-3 py-2 text-[13px] text-text-secondary">
+                <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm text-text-secondary">
                   Tidak ada karya terdahulu; dokumen mencetak &quot;Tidak ada&quot;.
                 </p>
               ) : (
@@ -977,7 +977,7 @@ export function ContractForm({
                           placeholder="Judul karya"
                           {...register(`prior_works.${index}.title`)}
                         />
-                        {rowErrors?.title?.message ? <p className="mt-1 text-[12px] text-error">{rowErrors.title.message}</p> : null}
+                        {rowErrors?.title?.message ? <p className="mt-1 text-xs text-error">{rowErrors.title.message}</p> : null}
                       </div>
                       <div>
                         <Input
@@ -988,7 +988,7 @@ export function ContractForm({
                           {...register(`prior_works.${index}.description`)}
                         />
                         {rowErrors?.description?.message ? (
-                          <p className="mt-1 text-[12px] text-error">{rowErrors.description.message}</p>
+                          <p className="mt-1 text-xs text-error">{rowErrors.description.message}</p>
                         ) : null}
                       </div>
                       <div>
@@ -1000,7 +1000,7 @@ export function ContractForm({
                           placeholder="Tahun"
                           {...register(`prior_works.${index}.year`)}
                         />
-                        {rowErrors?.year?.message ? <p className="mt-1 text-[12px] text-error">{rowErrors.year.message}</p> : null}
+                        {rowErrors?.year?.message ? <p className="mt-1 text-xs text-error">{rowErrors.year.message}</p> : null}
                       </div>
                       <Button
                         aria-label={`Hapus karya ${index + 1}`}
@@ -1044,7 +1044,7 @@ export function ContractForm({
               </Field>
             </div>
             {numbered && detail ? (
-              <p className="flex items-center gap-2 text-[13px] text-text-secondary">
+              <p className="flex items-center gap-2 text-sm text-text-secondary">
                 <Lock className="h-3.5 w-3.5" />
                 <span className="font-mono">{detail.doc_number}</span>
                 <span>·</span>
@@ -1060,9 +1060,9 @@ export function ContractForm({
         </Notice>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-border/70 bg-surface/95 px-4 py-3 shadow-[0_-12px_32px_-24px_rgba(15,23,42,0.4)] backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-border/70 bg-surface/95 px-4 py-3 backdrop-blur">
         {Object.keys(errors).length > 0 ? (
-          <p className="mr-auto flex items-center gap-1.5 text-[13px] text-error">
+          <p className="mr-auto flex items-center gap-1.5 text-sm text-error">
             <TriangleAlert className="h-4 w-4" />
             Periksa kembali isian yang ditandai.
           </p>
@@ -1093,8 +1093,8 @@ function Section({
   return (
     <Card className="space-y-4 p-6">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2.5 text-[16px] font-[700] text-text-primary">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-hr-light text-[12px] font-[700] text-hr">
+        <h3 className="flex items-center gap-2.5 text-lg font-semibold text-text-primary">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-hr-light text-xs font-semibold text-hr">
             {number}
           </span>
           {title}
@@ -1125,7 +1125,7 @@ function Field({
         {label}
       </label>
       {children}
-      {error ? <p className="text-[12px] text-error">{error}</p> : hint ? <p className="text-xs text-text-secondary">{hint}</p> : null}
+      {error ? <p className="text-xs text-error">{error}</p> : hint ? <p className="text-xs text-text-secondary">{hint}</p> : null}
     </div>
   );
 }

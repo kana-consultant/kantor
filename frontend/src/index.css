@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -17,106 +15,185 @@
   }
 }
 
+/*
+ * Colour roles.
+ * - The desk (--background) holds the sidebar; the sheet (--surface) holds work.
+ * - A module colour marks where you are and the main action, nothing else.
+ * - Marketing orange and error red are different hues on purpose: a primary
+ *   button must never look like a delete button.
+ * - Every colour used for text is at least 4.5:1 on the surface it sits on.
+ *   The *-vivid tones are for dots, bars and fills only, never for text.
+ */
 @layer base {
   :root {
-    --background: 210 33% 98%; /* #FAFBFC */
-    --foreground: 218 54% 19%; /* #172B4D */
-    --surface: 0 0% 100%; /* #FFFFFF */
-    --surface-muted: 220 14% 96%; /* #F4F5F7 */
-    --text-primary: 218 54% 19%; /* #172B4D */
-    --text-secondary: 218 17% 44%; /* #5E6C84 */
-    --text-tertiary: 218 13% 64%; /* #97A0AF */
-    --border: 218 18% 89%; /* #DFE1E6 */
-    --input: 220 14% 96%; /* #F4F5F7 (Surface Muted uses for input bg idle) */
-    --ring: 214 100% 65%; /* #4C9AFF */
-    /* Base UI Colors */
-    --primary: 214 100% 65%; /* Default primary (can be overridden by active module) */
-    --primary-foreground: 0 0% 100%;
-    
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 218 54% 19%;
-    
-    --muted: 220 14% 96%;
-    --muted-foreground: 218 17% 44%;
-    
-    --accent: 220 14% 96%;
-    --accent-foreground: 218 54% 19%;
-    
-    --popover: 0 0% 100%;
-    --popover-foreground: 218 54% 19%;
-    
-    --card: 0 0% 100%;
-    --card-foreground: 218 54% 19%;
+    --background: 225 20% 96%;
+    --foreground: 224 16% 11%;
+    --surface: 0 0% 100%;
+    --surface-muted: 225 20% 96.5%;
+    --text-primary: 224 16% 11%;
+    --text-secondary: 222 10% 35%;
+    --text-tertiary: 220 9% 43%;
+    --border: 222 16% 89.5%;
+    --border-strong: 221 12% 79%;
+    --input: 0 0% 100%;
+    --ring: 217 84% 49%;
 
-    /* Semantic Colors */
-    --error: 11 100% 59%; /* #FF5630 */
+    --primary: 217 84% 49%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 225 20% 96.5%;
+    --secondary-foreground: 224 16% 11%;
+    --muted: 225 20% 96.5%;
+    --muted-foreground: 222 10% 35%;
+    --accent: 225 20% 96.5%;
+    --accent-foreground: 224 16% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 16% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 16% 11%;
+
+    /* Modules */
+    --ops: 20 92 230;
+    --ops-light: 230 238 254;
+    --ops-dark: 12 62 158;
+    --hr: 107 79 208;
+    --hr-light: 239 235 254;
+    --hr-dark: 70 48 156;
+    --mkt: 190 78 8;
+    --mkt-light: 254 238 226;
+    --mkt-dark: 134 53 4;
+    --admin: 58 64 77;
+    --admin-light: 233 235 240;
+    --admin-dark: 30 34 43;
+    --on-module: 255 255 255;
+
+    /* Meaning */
+    --error: 350 70% 46%;
     --error-foreground: 0 0% 100%;
-    --ops: 0 101 255;
-    --ops-light: 222 235 255;
-    --ops-dark: 7 71 166;
-    --hr: 101 84 192;
-    --hr-light: 234 230 255;
-    --hr-dark: 64 50 148;
-    --mkt: 255 86 48;
-    --mkt-light: 255 235 230;
-    --mkt-dark: 191 38 0;
-    --error-light: 255 235 230;
-    /* Error text on surfaces: #FF5630 is 3.2:1 on white, too light for
-       12-14px messages; keep --error for borders and icons. */
-    --error-strong: 191 38 0; /* #BF2600, 6.0:1 on white */
-    --success: 54 179 126;
-    --success-light: 227 252 239;
-    --warning: 255 171 0;
-    --warning-light: 255 250 230;
-    --info: 0 184 217;
-    --info-light: 230 252 255;
-    --module-primary: #0065ff;
-    --module-light: #deebff;
-    --module-dark: #0747a6;
-    
-    /* Module Colors defined explicitly in Tailwind config, but we keep core UI vars here */
-    --radius: 0.5rem; /* 8px MD border radius */
+    --error-light: 253 234 237;
+    --error-strong: 168 24 48;
+    --success: 10 118 78;
+    --success-light: 225 245 235;
+    --success-vivid: 32 164 110;
+    --warning: 148 86 0;
+    --warning-light: 254 242 217;
+    --warning-vivid: 238 160 12;
+    --info: 8 112 140;
+    --info-light: 224 243 249;
+    --info-vivid: 20 160 194;
+    --high: 178 72 6;
+    --high-light: 254 236 222;
+    --low: 72 98 128;
+    --low-light: 232 238 245;
+
+    /* Brand: the lit windows of the KANTOR building */
+    --lamp: 232 140 0;
+
+    /* Charts, in fixed order */
+    --chart-1: #145ce6;
+    --chart-2: #d9730d;
+    --chart-3: #0f9d7a;
+    --chart-4: #7a5ae0;
+    --chart-5: #c2375d;
+    --chart-6: #b8860b;
+    --chart-other: #8a93a3;
+
+    --radius: 0.5rem;
   }
 
   .dark {
-    --background: 220 35% 12%;
-    --foreground: 214 33% 93%;
-    --surface: 220 30% 19%;
-    --surface-muted: 220 25% 23%;
-    --text-primary: 214 33% 93%;
-    --text-secondary: 218 15% 72%;
-    --border: 220 20% 29%;
-    --input: 220 25% 23%;
+    --background: 225 14% 7%;
+    --foreground: 220 16% 93%;
+    --surface: 225 12% 10.5%;
+    --surface-muted: 225 11% 15%;
+    --text-primary: 220 16% 93%;
+    --text-secondary: 220 10% 71%;
+    --text-tertiary: 220 8% 59%;
+    --border: 225 10% 19%;
+    --border-strong: 224 9% 30%;
+    --input: 225 12% 12.5%;
+    --ring: 217 100% 71%;
 
-    --primary: 214 100% 65%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 216 34% 26%;
-    --secondary-foreground: 214 32% 91%;
-    --muted: 216 34% 26%;
-    --muted-foreground: 218 13% 64%;
-    --accent: 216 34% 26%;
-    --accent-foreground: 214 32% 91%;
-    --popover: 218 41% 25%;
-    --popover-foreground: 214 32% 91%;
-    --card: 218 41% 25%;
-    --card-foreground: 214 32% 91%;
-    --ops: 76 154 255;
-    --ops-light: 31 55 101;
-    --ops-dark: 222 235 255;
-    --hr: 153 141 217;
-    --hr-light: 53 45 102;
-    --hr-dark: 234 230 255;
-    --mkt: 255 139 115;
-    --mkt-light: 90 47 39;
-    --mkt-dark: 255 235 230;
-    --error-light: 90 47 39;
-    --error-strong: 255 139 115; /* #FF8B73, 6.2:1 on the dark surface */
-    --success-light: 32 61 49;
-    --warning-light: 87 64 10;
-    --info-light: 16 73 84;
-    --module-primary: #4c9aff;
-    --module-light: #1f3765;
-    --module-dark: #deebff;
+    --primary: 217 100% 71%;
+    --primary-foreground: 224 30% 10%;
+    --secondary: 225 11% 15%;
+    --secondary-foreground: 220 16% 93%;
+    --muted: 225 11% 15%;
+    --muted-foreground: 220 10% 71%;
+    --accent: 225 11% 15%;
+    --accent-foreground: 220 16% 93%;
+    --popover: 225 12% 13%;
+    --popover-foreground: 220 16% 93%;
+    --card: 225 12% 10.5%;
+    --card-foreground: 220 16% 93%;
+
+    --ops: 112 162 255;
+    --ops-light: 27 40 70;
+    --ops-dark: 206 223 255;
+    --hr: 172 154 248;
+    --hr-light: 44 38 74;
+    --hr-dark: 229 222 255;
+    --mkt: 246 152 96;
+    --mkt-light: 66 40 23;
+    --mkt-dark: 255 226 206;
+    --admin: 196 202 214;
+    --admin-light: 42 46 56;
+    --admin-dark: 236 239 245;
+    --on-module: 16 19 28;
+
+    --error: 352 84% 71%;
+    --error-foreground: 350 40% 10%;
+    --error-light: 68 28 36;
+    --error-strong: 250 140 154;
+    --success: 92 204 154;
+    --success-light: 20 50 38;
+    --success-vivid: 52 184 126;
+    --warning: 236 182 84;
+    --warning-light: 58 44 16;
+    --warning-vivid: 236 166 40;
+    --info: 98 204 226;
+    --info-light: 16 48 58;
+    --info-vivid: 48 176 206;
+    --high: 246 152 96;
+    --high-light: 66 40 23;
+    --low: 158 180 206;
+    --low-light: 32 42 54;
+
+    --lamp: 246 170 44;
+
+    --chart-1: #5b93ff;
+    --chart-2: #d97b30;
+    --chart-3: #2fae8a;
+    --chart-4: #9a80f0;
+    --chart-5: #e0607f;
+    --chart-6: #b8932e;
+    --chart-other: #7d8696;
+  }
+
+  /* The active module. Set on <html> by PageShell, so dialogs and drawers
+     rendered in a portal get it too. */
+  :root,
+  [data-module="ops"] {
+    --module-primary: rgb(var(--ops));
+    --module-light: rgb(var(--ops-light));
+    --module-dark: rgb(var(--ops-dark));
+  }
+
+  [data-module="hr"] {
+    --module-primary: rgb(var(--hr));
+    --module-light: rgb(var(--hr-light));
+    --module-dark: rgb(var(--hr-dark));
+  }
+
+  [data-module="mkt"] {
+    --module-primary: rgb(var(--mkt));
+    --module-light: rgb(var(--mkt-light));
+    --module-dark: rgb(var(--mkt-dark));
+  }
+
+  [data-module="base"] {
+    --module-primary: rgb(var(--admin));
+    --module-light: rgb(var(--admin-light));
+    --module-dark: rgb(var(--admin-dark));
   }
 
   * {
@@ -125,65 +202,115 @@
 
   body {
     @apply min-h-screen bg-background text-foreground antialiased font-sans;
+    font-size: 15px;
+    line-height: 22px;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
-    font-family: theme('fontFamily.display');
-    @apply tracking-tight;
+    @apply font-display;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
   }
 
-  [data-module="ops"] {
-    --module-primary: #0065ff;
-    --module-light: #deebff;
-    --module-dark: #0747a6;
+  ::selection {
+    background: color-mix(in oklab, var(--module-primary) 22%, transparent);
   }
 
-  [data-module="hr"] {
-    --module-primary: #6554c0;
-    --module-light: #eae6ff;
-    --module-dark: #403294;
+  /* Native selects: one chevron, with room for it. */
+  select:not([multiple]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808694' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 10px center;
+    background-repeat: no-repeat;
+    padding-right: 32px !important;
+    text-overflow: ellipsis;
   }
 
-  [data-module="mkt"] {
-    --module-primary: #ff5630;
-    --module-light: #ffebe6;
-    --module-dark: #bf2600;
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--module-primary);
   }
 
-  .dark [data-module="ops"] {
-    --module-primary: #4c9aff;
-    --module-light: #1f3765;
-    --module-dark: #deebff;
+  /* Touch: a 44px target, and 16px text so iOS does not zoom into the field. */
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+      min-height: 44px;
+    }
   }
 
-  .dark [data-module="hr"] {
-    --module-primary: #998dd9;
-    --module-light: #352d66;
-    --module-dark: #eae6ff;
-  }
-
-  .dark [data-module="mkt"] {
-    --module-primary: #ff8b73;
-    --module-light: #5a2f27;
-    --module-dark: #ffebe6;
+  * {
+    scrollbar-color: hsl(var(--border-strong)) transparent;
+    scrollbar-width: thin;
   }
 }
 
 @layer components {
   .field-select {
-    @apply h-11 rounded-xl border border-border/70 bg-surface-muted/90 px-3.5 text-[14px] text-text-primary outline-none transition-all duration-150 focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus;
+    @apply h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 focus:border-module focus:shadow-field;
   }
 
   .surface-panel {
-    @apply rounded-[20px] border border-border/80 bg-surface/95 shadow-[0_18px_42px_-28px_rgba(15,23,42,0.32)] transition-shadow hover:shadow-[0_24px_56px_-30px_rgba(15,23,42,0.38)];
+    @apply rounded-2xl border border-border bg-surface;
+  }
+
+  /* Key figures of a page: one strip with hairlines, not a row of cards. */
+  .stat-strip {
+    @apply grid overflow-hidden rounded-xl border border-border bg-surface;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  }
+  .stat-strip > * {
+    @apply !rounded-none !border-0 !bg-transparent;
+    box-shadow: 1px 0 0 0 hsl(var(--border)), 0 1px 0 0 hsl(var(--border)) !important;
+  }
+
+  /* Filters above a list: they size to their content and wrap. */
+  .filter-bar {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .filter-bar > * {
+    flex: 0 1 11.5rem;
+    min-width: 8.5rem;
+  }
+  .filter-bar > input:first-child:not([type]),
+  .filter-bar > input:first-child[type="text"],
+  .filter-bar > input:first-child[type="search"],
+  .filter-bar > .filter-search {
+    flex: 1 1 16rem;
+    max-width: 22rem;
+  }
+  .filter-bar > button {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  @media (max-width: 639px) {
+    .stat-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .stat-strip > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    .filter-bar > * {
+      flex: 1 1 calc(50% - 0.25rem);
+      min-width: 0;
+    }
+    .filter-bar > input:first-child:not([type="date"], [type="number"]),
+    .filter-bar > .filter-search {
+      flex-basis: 100%;
+      max-width: none;
+    }
   }
 
   .table-shell {
-    @apply overflow-hidden rounded-[22px] border border-border/80 bg-surface/95 shadow-[0_18px_42px_-28px_rgba(15,23,42,0.28)];
+    @apply overflow-hidden rounded-2xl border border-border bg-surface;
   }
 
+  /* A short fade tells the eye the page changed. No movement: people come
+     here to work, not to watch it load. */
   .page-transition {
-    @apply motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200;
+    @apply motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150;
   }
 }
 

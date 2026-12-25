@@ -12,11 +12,11 @@ import {
   contractTypeLabels,
   formatContractPeriod,
 } from "@/components/contracts/contract-display";
+import { PageHeader } from "@/components/shared/page-header";
 import { DeliveryStatusPill, formatDateTime, RenderStatusPill } from "@/components/payslips/payslip-display";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { StatCard } from "@/components/shared/stat-card";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useRBAC } from "@/hooks/use-rbac";
@@ -109,7 +109,7 @@ function ContractsPage() {
       cell: (item) => (
         <div className="min-w-[150px] space-y-0.5">
           <p className="font-semibold text-text-primary">{item.employee_name}</p>
-          <p className="text-[12px] text-text-secondary">
+          <p className="text-xs text-text-secondary">
             {item.job_title}
             {item.employee_department ? ` · ${item.employee_department}` : ""}
           </p>
@@ -128,13 +128,13 @@ function ContractsPage() {
       header: "No. Dokumen",
       cell: (item) =>
         item.doc_number ? (
-          <div className="space-y-0.5 font-mono text-[11px] text-text-secondary">
+          <div className="space-y-0.5 font-mono text-xs text-text-secondary">
             <p className="whitespace-nowrap text-text-primary">{item.doc_number}</p>
             <p className="whitespace-nowrap">{item.nda_doc_number}</p>
-            {item.revision > 0 ? <p className="font-sans text-[11px] text-hr">Revisi {item.revision}</p> : null}
+            {item.revision > 0 ? <p className="font-sans text-xs text-hr">Revisi {item.revision}</p> : null}
           </div>
         ) : (
-          <span className="text-[12px] text-text-tertiary">{item.is_record_only ? "Tanpa dokumen" : "Belum terbit"}</span>
+          <span className="text-xs text-text-tertiary">{item.is_record_only ? "Tanpa dokumen" : "Belum terbit"}</span>
         ),
     },
     {
@@ -144,7 +144,7 @@ function ContractsPage() {
       sortable: true,
       cell: (item) => (
         <div className="min-w-[150px] space-y-1">
-          <p className="whitespace-nowrap text-[13px] text-text-primary">{formatContractPeriod(item.start_date, item.end_date)}</p>
+          <p className="whitespace-nowrap text-sm text-text-primary">{formatContractPeriod(item.start_date, item.end_date)}</p>
           <ContractDeadlineBadges item={item} />
         </div>
       ),
@@ -172,44 +172,37 @@ function ContractsPage() {
       cell: (item) =>
         item.last_sent_at ? (
           <div className="max-w-[180px] space-y-0.5">
-            <p className="whitespace-nowrap text-[12px] text-text-primary">{formatDateTime(item.last_sent_at)}</p>
+            <p className="whitespace-nowrap text-xs text-text-primary">{formatDateTime(item.last_sent_at)}</p>
             {item.last_sent_delivery?.recipient ? (
-              <p className="truncate text-[11px] text-text-tertiary" title={item.last_sent_delivery.recipient}>
+              <p className="truncate text-xs text-text-tertiary" title={item.last_sent_delivery.recipient}>
                 {item.last_sent_delivery.recipient}
               </p>
             ) : null}
           </div>
         ) : (
-          <span className="text-[12px] text-text-tertiary">-</span>
+          <span className="text-xs text-text-tertiary">-</span>
         ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">HRIS kontrak kerja</p>
-            <h3 className="text-[28px] font-[700] text-text-primary">Kontrak Kerja</h3>
-            <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-text-secondary">
-              Buat PKWT beserta NDA &amp; HKI dari data karyawan, kirim ke email login karyawan, lalu pantau tanda tangan,
-              batas pemberitahuan, dan perpanjangan. PKWTT dan magang dicatat tanpa dokumen.
-            </p>
-          </div>
-          {canManage ? (
-            <Link
-              className={buttonVariants({ variant: "hr" })}
-              data-testid="contract-create-link"
-              search={search.employee ? { employee: search.employee } : {}}
-              to="/hris/contracts/new"
-            >
-              <Plus className="h-4 w-4" />
-              Buat Kontrak
-            </Link>
-          ) : null}
-        </div>
-      </Card>
+      <PageHeader
+        description={<>Buat PKWT beserta NDA &amp; HKI dari data karyawan, kirim ke email login karyawan, lalu pantau tanda tangan, batas pemberitahuan, dan perpanjangan. PKWTT dan magang dicatat tanpa dokumen.</>}
+        title="Kontrak Kerja"
+      >
+        {canManage ? (
+          <Link
+            className={buttonVariants({ variant: "hr" })}
+            data-testid="contract-create-link"
+            search={search.employee ? { employee: search.employee } : {}}
+            to="/hris/contracts/new"
+          >
+            <Plus className="h-4 w-4" />
+            Buat Kontrak
+          </Link>
+        ) : null}
+      </PageHeader>
 
       {data ? (
         <div className="space-y-3">
@@ -233,20 +226,20 @@ function ContractsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-strip">
         <StatCard helper="Sudah ditandatangani dan berjalan" icon={FileSignature} label="Aktif" tone="success" value={String(counts.active)} />
         <StatCard helper="Draf, dokumen dibuat, atau terkirim" icon={FilePen} label="Dalam proses" tone="info" value={String(counts.inProgress)} />
         <StatCard helper="Masuk masa pemberitahuan" icon={CalendarClock} label="Batas pemberitahuan" tone="warning" value={String(counts.notice)} />
         <StatCard helper="Tanggal berakhir sudah lewat" icon={CalendarX} label="Kedaluwarsa" tone="error" value={String(counts.expired)} />
       </div>
 
-      <Card className="space-y-4 p-6">
+      <section className="space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
           <div className="relative w-full lg:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
             <Input
               aria-label="Cari kontrak"
-              className="h-10 pl-9"
+              className="h-9 pl-9"
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Cari nama, jabatan, nomor dokumen"
               value={query}
@@ -288,7 +281,7 @@ function ContractsPage() {
             Perlu tindakan (pemberitahuan / kedaluwarsa)
           </label>
           {search.employee ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-hr-light px-3 py-1 text-[12px] font-semibold text-hr">
+            <span className="inline-flex items-center gap-2 rounded-full bg-hr-light px-3 py-1 text-xs font-semibold text-hr">
               {employeeName ?? "Karyawan terpilih"}
               <button
                 aria-label="Tampilkan semua karyawan"
@@ -324,7 +317,7 @@ function ContractsPage() {
             onRowClick={(item) => void navigate({ to: "/hris/contracts/$contractId", params: { contractId: item.id } })}
           />
         )}
-      </Card>
+      </section>
     </div>
   );
 }

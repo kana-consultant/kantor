@@ -72,11 +72,11 @@ export function ConfirmDialog({
         {noteLabel ? (
           <DialogBody>
             <div className="space-y-2">
-              <label className="text-[13px] font-[600] text-text-primary" htmlFor="confirm-dialog-note">
+              <label className="text-sm font-semibold text-text-primary" htmlFor="confirm-dialog-note">
                 {noteLabel}
               </label>
               <textarea
-                className="min-h-28 w-full rounded-[6px] border-[1.5px] border-transparent bg-surface-muted px-3 py-2 text-[14px] text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+                className="min-h-28 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field"
                 id="confirm-dialog-note"
                 onChange={(event) => setNote(event.target.value)}
                 placeholder={notePlaceholder}

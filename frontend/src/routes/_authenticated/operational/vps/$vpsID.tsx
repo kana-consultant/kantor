@@ -14,6 +14,8 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { backLinkClass } from "@/components/shared/detail-list";
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -91,37 +93,34 @@ function VPSDetailPage() {
   const { server, checks, apps, events, daily } = detail;
 
   return (
-    <div className="space-y-5 p-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <Link to="/operational/vps" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-info">
+        <Link to="/operational/vps" className={backLinkClass}>
           <ArrowLeft className="h-4 w-4" /> Semua VPS
         </Link>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => detailQuery.refetch()}>
-            <RefreshCw className={cn("mr-1 h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Refresh
+            <RefreshCw className={cn("h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Refresh
           </Button>
           {canEdit && (
             <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              <Pencil className="mr-1 h-4 w-4" /> Edit info
+              <Pencil className="h-4 w-4" /> Edit info
             </Button>
           )}
           {canDelete && (
             <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="mr-1 h-4 w-4" /> Hapus
+              <Trash2 className="h-4 w-4" /> Hapus
             </Button>
           )}
         </div>
       </div>
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{server.label}</h1>
-          <p className="text-sm text-text-secondary">
-            {[server.provider, server.region].filter(Boolean).join(" · ") || "Tanpa provider info"}
-          </p>
-        </div>
+      <PageHeader
+        description={[server.provider, server.region].filter(Boolean).join(" · ") || "Tanpa provider info"}
+        title={server.label}
+      >
         <HealthPill status={server.last_status} />
-      </header>
+      </PageHeader>
 
       <Card className="grid gap-3 p-4 md:grid-cols-3">
         <Field label="Hostname" value={server.hostname || "—"} />
@@ -135,7 +134,7 @@ function VPSDetailPage() {
         <Field label="Tags" value={server.tags.length ? server.tags.join(", ") : "—"} />
         {server.notes && (
           <div className="col-span-full">
-            <div className="text-xs uppercase text-text-tertiary">Notes</div>
+            <div className="text-xs text-text-tertiary">Notes</div>
             <p className="mt-1 whitespace-pre-wrap rounded bg-surface-muted p-2 text-sm">{server.notes}</p>
           </div>
         )}
@@ -178,7 +177,7 @@ function VPSDetailPage() {
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs uppercase text-text-tertiary">{label}</div>
+      <div className="text-xs text-text-tertiary">{label}</div>
       <div className="mt-0.5 text-sm font-medium">{value}</div>
     </div>
   );
@@ -216,7 +215,7 @@ function ChecksSection({ vpsID, checks, canEdit }: { vpsID: string; checks: VPSH
         action={
           canEdit ? (
             <Button size="sm" onClick={() => { setEditing(null); setShowForm(true); }}>
-              <Plus className="mr-1 h-4 w-4" /> Tambah Check
+              <Plus className="h-4 w-4" /> Tambah Check
             </Button>
           ) : null
         }
@@ -238,9 +237,9 @@ function ChecksSection({ vpsID, checks, canEdit }: { vpsID: string; checks: VPSH
                   <div className="flex items-center gap-2">
                     <CheckStatusIcon status={c.last_status} />
                     <span className="font-medium">{c.label}</span>
-                    <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] uppercase">{c.type}</span>
+                    <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs uppercase">{c.type}</span>
                     {!c.enabled && <span className="text-xs text-text-tertiary">(disabled)</span>}
-                    {c.alert_active && <span className="rounded bg-error-light px-1.5 py-0.5 text-[10px] text-error">ALERT ACTIVE</span>}
+                    {c.alert_active && <span className="rounded bg-error-light px-1.5 py-0.5 text-xs text-error">ALERT ACTIVE</span>}
                   </div>
                   <div className="mt-0.5 truncate font-mono text-xs text-text-secondary">{c.target}</div>
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
@@ -342,7 +341,7 @@ function AppsSection({ vpsID, apps, checks, canEdit }: { vpsID: string; apps: VP
         action={
           canEdit ? (
             <Button size="sm" onClick={() => { setEditing(null); setShowForm(true); }}>
-              <Plus className="mr-1 h-4 w-4" /> Tambah App
+              <Plus className="h-4 w-4" /> Tambah App
             </Button>
           ) : null
         }
@@ -365,7 +364,7 @@ function AppsSection({ vpsID, apps, checks, canEdit }: { vpsID: string; apps: VP
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{a.name}</span>
-                      {a.app_type && <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] uppercase">{a.app_type}</span>}
+                      {a.app_type && <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs uppercase">{a.app_type}</span>}
                     </div>
                     <div className="mt-0.5 text-xs text-text-secondary">
                       {a.port ? `Port: ${a.port}` : null}

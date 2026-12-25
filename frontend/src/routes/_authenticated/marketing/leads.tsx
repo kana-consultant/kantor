@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +8,11 @@ import { Controller, useForm } from "react-hook-form";
 import { Download, FolderKanban, Globe, LayoutList, MessageSquarePlus, Plus } from "lucide-react";
 import { z } from "zod";
 
+import { ViewTabs } from "@/components/shared/view-tabs";
+import { PageHeader } from "@/components/shared/page-header";
+import { LeadSourceBadge } from "@/components/shared/channel-badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { DetailItem, DetailList, SectionHeading } from "@/components/shared/detail-list";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import {
   Drawer,
@@ -33,7 +36,7 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { useRBAC } from "@/hooks/use-rbac";
 import { formatIDR } from "@/lib/currency";
-import { leadSourceMeta, leadSourceOptions, leadStatusOptions } from "@/lib/marketing";
+import { leadSourceOptions, leadStatusOptions } from "@/lib/marketing";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { campaignsKeys, listCampaigns } from "@/services/marketing-campaigns";
@@ -332,7 +335,7 @@ function MarketingLeadsPage() {
       cell: (lead) => (
         <button className="space-y-1 text-left" onClick={() => setSelectedLeadId(lead.id)} type="button">
           <p className="font-semibold text-text-primary">{lead.name}</p>
-          <p className="text-[13px] text-text-secondary">{lead.phone || lead.email || "No contact"}</p>
+          <p className="text-sm text-text-secondary">{lead.phone || lead.email || "No contact"}</p>
         </button>
       ),
     },
@@ -342,14 +345,7 @@ function MarketingLeadsPage() {
       accessor: "source_channel",
       sortable: true,
       cell: (lead) => {
-        const source = leadSourceMeta(lead.source_channel);
-        const SourceIcon = source.icon;
-        return (
-          <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${source.badgeClassName}`}>
-            <SourceIcon className="h-3.5 w-3.5" />
-            {source.label}
-          </span>
-        );
+        return <LeadSourceBadge source={lead.source_channel} />;
       },
     },
     {
@@ -373,7 +369,7 @@ function MarketingLeadsPage() {
       numeric: true,
       align: "right",
       sortable: true,
-      cell: (lead) => <span className="font-mono tabular-nums">{formatIDR(lead.estimated_value)}</span>,
+      cell: (lead) => <span className="tabular-nums">{formatIDR(lead.estimated_value)}</span>,
     },
     {
       id: "status",
@@ -429,7 +425,7 @@ function MarketingLeadsPage() {
       accessor: "rowNumber",
       sortable: true,
       widthClassName: "w-20",
-      cell: (row) => <span className="font-mono tabular-nums">{row.rowNumber}</span>,
+      cell: (row) => <span className="tabular-nums">{row.rowNumber}</span>,
     },
     { id: "name", header: "Name", accessor: "name", sortable: true },
     { id: "phone", header: "Phone", accessor: "phone", sortable: true },
@@ -513,72 +509,52 @@ function MarketingLeadsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-mkt/20 bg-gradient-to-br from-mkt/10 via-background to-background p-5 sm:p-6 lg:p-7">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-mkt">Marketing CRM</p>
-            <h3 className="mt-2 text-[24px] font-bold tracking-tight text-foreground sm:text-3xl">Leads pipeline</h3>
-            <p className="mt-2 max-w-3xl text-muted-foreground">
-              Lacak lead dari kontak pertama sampai won atau lost, lengkap dengan assigned sales, nilai estimasi, dan history follow-up.
-            </p>
-          </div>
-          <div className="flex w-full flex-col gap-3 xl:w-auto">
-            <div className="grid grid-cols-2 gap-2 sm:inline-flex sm:w-auto">
-              <Button className="w-full sm:w-auto" onClick={() => setActiveView("pipeline")} variant={activeView === "pipeline" ? "mkt" : "outline"}>
-              <FolderKanban className="mr-2 h-4 w-4" />
-              Pipeline
-              </Button>
-              <Button className="w-full sm:w-auto" onClick={() => setActiveView("table")} variant={activeView === "table" ? "mkt" : "outline"}>
-              <LayoutList className="mr-2 h-4 w-4" />
-              Table view
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_auto_auto_auto]">
-              <PermissionGate permission={permissions.marketingLeadsView}>
-                <Button className="w-full sm:w-auto" onClick={() => setShowWebsiteForm(true)} variant="outline">
-                <Globe className="mr-2 h-4 w-4" />
-                Form website
-                </Button>
-                <ExportButton
-                  className="w-full sm:w-auto"
-                  endpoint="/marketing/leads/export"
-                  filename="leads-report"
-                  filters={{
-                    assigned_to: filters.assignedTo,
-                    campaign_id: filters.campaignId,
-                    date_from: filters.dateFrom,
-                    date_to: filters.dateTo,
-                    pipeline_status: filters.pipelineStatus,
-                    search: filters.search,
-                    source_channel: filters.sourceChannel,
-                  }}
-                  formats={["pdf", "xlsx"]}
-                />
-              </PermissionGate>
-              <PermissionGate permission={permissions.marketingLeadsCreate}>
-                <Button
-                  className="w-full sm:w-auto"
-                  onClick={() => {
-                    resetLeadForm(form);
-                    setEditingLead(null);
-                    setShowForm(true);
-                  }}
-                  variant="mkt"
-                >
-                <Plus className="mr-2 h-4 w-4" />
-                New lead
-                </Button>
-                <Button className="w-full sm:w-auto" onClick={() => setShowImport(true)} variant="outline">
-                <Download className="mr-2 h-4 w-4" />
-                Import CSV
-                </Button>
-              </PermissionGate>
-            </div>
-          </div>
-        </div>
-      </Card>
+      <PageHeader
+        description="Lacak lead dari kontak pertama sampai won atau lost, lengkap dengan assigned sales, nilai estimasi, dan history follow-up."
+        title="Leads"
+      >
+        <PermissionGate permission={permissions.marketingLeadsView}>
+          <Button onClick={() => setShowWebsiteForm(true)} variant="outline">
+            <Globe className="h-4 w-4" />
+            Form website
+          </Button>
+          <ExportButton
+           
+            endpoint="/marketing/leads/export"
+            filename="leads-report"
+            filters={{
+              assigned_to: filters.assignedTo,
+              campaign_id: filters.campaignId,
+              date_from: filters.dateFrom,
+              date_to: filters.dateTo,
+              pipeline_status: filters.pipelineStatus,
+              search: filters.search,
+              source_channel: filters.sourceChannel,
+            }}
+            formats={["pdf", "xlsx"]}
+          />
+        </PermissionGate>
+        <PermissionGate permission={permissions.marketingLeadsCreate}>
+          <Button onClick={() => setShowImport(true)} variant="outline">
+            <Download className="h-4 w-4" />
+            Import CSV
+          </Button>
+          <Button
+           
+            onClick={() => {
+              resetLeadForm(form);
+              setEditingLead(null);
+              setShowForm(true);
+            }}
+            variant="mkt"
+          >
+            <Plus className="h-4 w-4" />
+            New lead
+          </Button>
+        </PermissionGate>
+      </PageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-strip">
         <SummaryCard label="Total leads" value={String(summaryQuery.data?.total_leads ?? 0)} />
         <SummaryCard label="Won leads" value={String(summaryQuery.data?.won_leads ?? 0)} />
         <SummaryCard label="Conversion rate" value={`${(summaryQuery.data?.conversion_rate ?? 0).toFixed(2)}%`} />
@@ -588,75 +564,81 @@ function MarketingLeadsPage() {
         />
       </div>
 
-      <Card className="p-4 sm:p-5">
-        <div className="grid gap-3 lg:grid-cols-6">
-          <Input
-            onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value, page: 1 }))}
-            placeholder="Search name, phone, or email"
-            value={filters.search}
-          />
-          <select
-            className="field-select"
-            onChange={(event) => setFilters((current) => ({ ...current, pipelineStatus: event.target.value, page: 1 }))}
-            value={filters.pipelineStatus}
-          >
-            <option value="">All statuses</option>
-            {leadStatusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field-select"
-            onChange={(event) => setFilters((current) => ({ ...current, sourceChannel: event.target.value, page: 1 }))}
-            value={filters.sourceChannel}
-          >
-            <option value="">All sources</option>
-            {leadSourceOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field-select"
-            onChange={(event) => setFilters((current) => ({ ...current, campaignId: event.target.value, page: 1 }))}
-            value={filters.campaignId}
-          >
-            <option value="">All campaigns</option>
-            {campaigns.map((campaign) => (
-              <option key={campaign.id} value={campaign.id}>
-                {campaign.name}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field-select"
-            onChange={(event) => setFilters((current) => ({ ...current, assignedTo: event.target.value, page: 1 }))}
-            value={filters.assignedTo}
-          >
-            <option value="">All assigned sales</option>
-            {employees.map((employee) => (
-              <option key={employee.id} value={employee.id}>
-                {employee.full_name}
-              </option>
-            ))}
-          </select>
-          <div className="grid gap-3 lg:col-span-2 lg:grid-cols-2">
-            <Input
-              onChange={(event) => setFilters((current) => ({ ...current, dateFrom: event.target.value, page: 1 }))}
-              type="date"
-              value={filters.dateFrom}
-            />
-            <Input
-              onChange={(event) => setFilters((current) => ({ ...current, dateTo: event.target.value, page: 1 }))}
-              type="date"
-              value={filters.dateTo}
-            />
-          </div>
-        </div>
-      </Card>
+      <ViewTabs
+        label="Tampilan leads"
+        onChange={setActiveView}
+        options={[
+          { value: "pipeline", label: "Pipeline", icon: FolderKanban },
+          { value: "table", label: "Tabel", icon: LayoutList },
+        ]}
+        value={activeView}
+      />
+
+      <div className="filter-bar">
+        <Input
+          onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value, page: 1 }))}
+          placeholder="Search name, phone, or email"
+          value={filters.search}
+        />
+        <select
+          className="field-select"
+          onChange={(event) => setFilters((current) => ({ ...current, pipelineStatus: event.target.value, page: 1 }))}
+          value={filters.pipelineStatus}
+        >
+          <option value="">All statuses</option>
+          {leadStatusOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <select
+          className="field-select"
+          onChange={(event) => setFilters((current) => ({ ...current, sourceChannel: event.target.value, page: 1 }))}
+          value={filters.sourceChannel}
+        >
+          <option value="">All sources</option>
+          {leadSourceOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <select
+          className="field-select"
+          onChange={(event) => setFilters((current) => ({ ...current, campaignId: event.target.value, page: 1 }))}
+          value={filters.campaignId}
+        >
+          <option value="">All campaigns</option>
+          {campaigns.map((campaign) => (
+            <option key={campaign.id} value={campaign.id}>
+              {campaign.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="field-select"
+          onChange={(event) => setFilters((current) => ({ ...current, assignedTo: event.target.value, page: 1 }))}
+          value={filters.assignedTo}
+        >
+          <option value="">All assigned sales</option>
+          {employees.map((employee) => (
+            <option key={employee.id} value={employee.id}>
+              {employee.full_name}
+            </option>
+          ))}
+        </select>
+        <Input
+          onChange={(event) => setFilters((current) => ({ ...current, dateFrom: event.target.value, page: 1 }))}
+          type="date"
+          value={filters.dateFrom}
+        />
+        <Input
+          onChange={(event) => setFilters((current) => ({ ...current, dateTo: event.target.value, page: 1 }))}
+          type="date"
+          value={filters.dateTo}
+        />
+      </div>
 
       {activeView === "pipeline" ? (
         <MarketingLeadsPipeline
@@ -715,7 +697,7 @@ function MarketingLeadsPage() {
               Nama lead<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...form.register("name")} placeholder="Nama lead" />
-            {form.formState.errors.name ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.name.message}</p> : null}
+            {form.formState.errors.name ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.name.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">Estimasi nilai</label>
@@ -724,21 +706,21 @@ function MarketingLeadsPage() {
               name="estimated_value"
               render={({ field }) => <CurrencyInput onValueChange={field.onChange} value={field.value} />}
             />
-            {form.formState.errors.estimated_value ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.estimated_value.message}</p> : null}
+            {form.formState.errors.estimated_value ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.estimated_value.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Telepon<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...form.register("phone")} placeholder="+628123456789" />
-            {form.formState.errors.phone ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.phone.message}</p> : null}
+            {form.formState.errors.phone ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.phone.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Email<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...form.register("email")} placeholder="lead@example.com" />
-            {form.formState.errors.email ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.email.message}</p> : null}
+            {form.formState.errors.email ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.email.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
@@ -751,7 +733,7 @@ function MarketingLeadsPage() {
                 </option>
               ))}
             </select>
-            {form.formState.errors.source_channel ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.source_channel.message}</p> : null}
+            {form.formState.errors.source_channel ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.source_channel.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
@@ -764,7 +746,7 @@ function MarketingLeadsPage() {
                 </option>
               ))}
             </select>
-            {form.formState.errors.pipeline_status ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.pipeline_status.message}</p> : null}
+            {form.formState.errors.pipeline_status ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.pipeline_status.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">Kampanye</label>
@@ -795,7 +777,7 @@ function MarketingLeadsPage() {
           <div className="lg:col-span-2">
             <label className="mb-1 block text-sm font-medium text-text-primary">Catatan</label>
             <textarea
-              className="min-h-28 w-full rounded-[6px] border-[1.5px] border-transparent bg-surface-muted px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+              className="min-h-28 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field"
               {...form.register("notes")}
               placeholder="Catatan lead atau ringkasan kualifikasi"
             />
@@ -946,7 +928,7 @@ function MarketingLeadsPage() {
         subtitle="Capture the next step or latest conversation for this lead."
       >
         <textarea
-          className="min-h-28 w-full rounded-[6px] border-[1.5px] border-transparent bg-surface-muted px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+          className="min-h-28 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field"
           onChange={(event) => setActivityNote(event.target.value)}
           placeholder="Write the follow-up note"
           value={activityNote}
@@ -1039,26 +1021,28 @@ function LeadDetailDrawer({
 
           {lead ? (
             <>
-              <DetailRow label="Source" value={leadSourceMeta(lead.source_channel).label} />
-              <DetailRow label="Status" value={<StatusBadge status={lead.pipeline_status} variant="lead-status" />} />
-              <DetailRow label="Campaign" value={lead.campaign_name ?? "Not linked"} />
-              <DetailRow label="Assigned" value={lead.assigned_to_name ?? "Unassigned"} />
-              <DetailRow label="Estimated value" value={formatIDR(lead.estimated_value)} />
-              <DetailRow label="Contact" value={[lead.phone, lead.email].filter(Boolean).join(" · ") || "No contact"} />
+              <DetailList>
+                <DetailItem label="Status" value={<StatusBadge status={lead.pipeline_status} variant="lead-status" />} />
+                <DetailItem label="Source" value={<LeadSourceBadge source={lead.source_channel} />} />
+                <DetailItem label="Contact" value={[lead.phone, lead.email].filter(Boolean).join(" · ") || "No contact"} />
+                <DetailItem label="Campaign" value={lead.campaign_name ?? "Not linked"} />
+                <DetailItem label="Assigned" value={lead.assigned_to_name ?? "Unassigned"} />
+                <DetailItem label="Estimated value" value={formatIDR(lead.estimated_value)} />
+              </DetailList>
 
-              <Card className="p-6">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-mkt">Notes</p>
-                <p className="mt-3 whitespace-pre-line break-words text-sm text-text-secondary">{lead.notes || "No notes yet."}</p>
-              </Card>
+              <section>
+                <SectionHeading title="Notes" />
+                <p className="mt-2 whitespace-pre-line break-words text-sm text-text-secondary">{lead.notes || "No notes yet."}</p>
+              </section>
 
-              <Card className="p-6">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-mkt">Activity timeline</p>
-                <div className="mt-5 space-y-3">
+              <section>
+                <SectionHeading title="Activity timeline" />
+                <div className="mt-3 divide-y divide-border">
                   {activities.map((activity) => (
-                    <div className="rounded-[18px] border border-border/70 bg-background/70 p-3" key={activity.id}>
-                      <p className="text-sm font-semibold">{activity.description}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {activity.created_by_name ?? "System"} | {new Date(activity.created_at).toLocaleString("id-ID")} |{" "}
+                    <div className="py-3 first:pt-0 last:pb-0" key={activity.id}>
+                      <p className="text-sm font-medium text-text-primary">{activity.description}</p>
+                      <p className="mt-0.5 text-xs text-text-secondary">
+                        {activity.created_by_name ?? "System"} · {new Date(activity.created_at).toLocaleString("id-ID")} ·{" "}
                         {formatLeadActivity(activity.activity_type)}
                       </p>
                     </div>
@@ -1072,7 +1056,7 @@ function LeadDetailDrawer({
                     />
                   ) : null}
                 </div>
-              </Card>
+              </section>
             </>
           ) : null}
         </DrawerBody>
@@ -1083,19 +1067,10 @@ function LeadDetailDrawer({
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="border-border/60 bg-background/50 p-6 backdrop-blur-sm transition-all hover:border-mkt/30 hover:shadow-sm">
-      <p className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
-      <p className="mt-4 text-3xl font-bold tracking-tight text-foreground">{value}</p>
+    <Card className="p-4">
+      <p className="truncate text-sm text-text-secondary">{label}</p>
+      <p className="mt-2 text-xl font-semibold tracking-[-0.015em] text-text-primary sm:text-2xl">{value}</p>
     </Card>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-[18px] border border-border/70 bg-background/70 px-4 py-3">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <div className="text-sm font-semibold">{value}</div>
-    </div>
   );
 }
 

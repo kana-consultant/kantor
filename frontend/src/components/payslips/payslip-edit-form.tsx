@@ -116,7 +116,7 @@ export function PayslipEditForm({ detail }: { detail: PayslipDetail }) {
           {...register("note")}
         />
         {errors.note?.message ? (
-          <p className="text-[12px] font-[500] text-priority-high">{errors.note.message}</p>
+          <p className="text-xs font-medium text-priority-high">{errors.note.message}</p>
         ) : (
           <p className="text-xs text-text-secondary">Satu baris, maksimal {PAYSLIP_NOTE_MAX} karakter (slip harus muat satu halaman).</p>
         )}
@@ -137,7 +137,7 @@ export function PayslipEditForm({ detail }: { detail: PayslipDetail }) {
           </Button>
         </div>
         {fields.length === 0 ? (
-          <p className="rounded-xl bg-surface-muted px-3 py-2 text-[13px] text-text-secondary">
+          <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm text-text-secondary">
             Belum ada penyesuaian. Gunakan untuk pro-rata, koreksi, atau potongan lain.
           </p>
         ) : (
@@ -155,7 +155,7 @@ export function PayslipEditForm({ detail }: { detail: PayslipDetail }) {
                         {...register(`manual_lines.${index}.label`)}
                       />
                       {lineErrors?.label?.message ? (
-                        <p className="mt-1 text-[12px] text-priority-high">{lineErrors.label.message}</p>
+                        <p className="mt-1 text-xs text-priority-high">{lineErrors.label.message}</p>
                       ) : null}
                     </div>
                     <select
@@ -183,19 +183,19 @@ export function PayslipEditForm({ detail }: { detail: PayslipDetail }) {
                         )}
                       />
                       {lineErrors?.amount?.message ? (
-                        <p className="mt-1 text-[12px] text-priority-high">{lineErrors.amount.message}</p>
+                        <p className="mt-1 text-xs text-priority-high">{lineErrors.amount.message}</p>
                       ) : null}
                     </div>
                     <div>
                       <Input
                         aria-label={`Keterangan baris ${index + 1}`}
-                        className="h-10"
+                        className="h-9"
                         maxLength={KETERANGAN_MAX}
                         placeholder="Keterangan (opsional)"
                         {...register(`manual_lines.${index}.keterangan`)}
                       />
                       {lineErrors?.keterangan?.message ? (
-                        <p className="mt-1 text-[12px] text-priority-high">{lineErrors.keterangan.message}</p>
+                        <p className="mt-1 text-xs text-priority-high">{lineErrors.keterangan.message}</p>
                       ) : null}
                     </div>
                     <Button
@@ -215,7 +215,7 @@ export function PayslipEditForm({ detail }: { detail: PayslipDetail }) {
           </div>
         )}
         {errors.manual_lines?.root?.message || errors.manual_lines?.message ? (
-          <p className="text-[12px] text-priority-high">{errors.manual_lines?.root?.message ?? errors.manual_lines?.message}</p>
+          <p className="text-xs text-priority-high">{errors.manual_lines?.root?.message ?? errors.manual_lines?.message}</p>
         ) : null}
       </div>
 

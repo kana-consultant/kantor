@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { JsonDiffViewer } from "@/components/shared/json-diff-viewer";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
@@ -19,7 +20,6 @@ import { OverviewSkeleton } from "@/components/shared/skeletons";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useRBAC } from "@/hooks/use-rbac";
@@ -184,12 +184,12 @@ function AuditLogsPage() {
       cell: (row) => {
         const resourceLink = resolveResourceLink(row);
         if (!resourceLink) {
-          return <code className="font-mono text-[12px] text-text-secondary">{row.resource_id}</code>;
+          return <code className="font-mono text-xs text-text-secondary">{row.resource_id}</code>;
         }
 
         return (
           <a
-            className="font-mono text-[12px] text-module underline-offset-4 hover:underline"
+            className="font-mono text-xs text-module underline-offset-4 hover:underline"
             href={resourceLink}
           >
             {row.resource_id}
@@ -204,7 +204,7 @@ function AuditLogsPage() {
       sortable: true,
       hideOnMobile: true,
       widthClassName: "min-w-[140px]",
-      cell: (row) => <span className="font-mono text-[12px] text-text-secondary">{row.ip_address || "-"}</span>,
+      cell: (row) => <span className="font-mono text-xs text-text-secondary">{row.ip_address || "-"}</span>,
     },
   ];
 
@@ -229,34 +229,25 @@ function AuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-5 sm:p-6">
-        <div className="flex flex-col gap-4 border-b border-border/80 pb-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-error">Admin</p>
-          <h1 className="mt-2 font-display text-[24px] font-[700] tracking-[-0.02em] text-text-primary sm:text-[28px]">
-            Audit Logs
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-            Telusuri perubahan penting lintas modul, lihat diff JSON, dan export jejak audit untuk investigasi atau compliance review.
-          </p>
-          </div>
-          {canExport ? (
-            <Button className="w-full sm:w-auto" onClick={() => void downloadExport()} type="button" variant="outline">
-              <Download className="h-4 w-4" />
-              Export CSV
-            </Button>
-          ) : null}
-        </div>
-      </Card>
+      <PageHeader
+        description="Telusuri perubahan penting lintas modul, lihat diff JSON, dan export jejak audit untuk investigasi atau compliance review."
+        title="Audit Logs"
+      >
+        {canExport ? (
+          <Button onClick={() => void downloadExport()} type="button" variant="outline">
+            <Download className="h-4 w-4" />
+            Export CSV
+          </Button>
+        ) : null}
+      </PageHeader>
 
       {summaryQuery.isLoading ? (
         <OverviewSkeleton />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="stat-strip">
           <StatCard
             icon={ScrollText}
             label="Total Logs Today"
-            tone="error"
             value={String(summary?.total_today ?? 0)}
           />
           <StatCard
@@ -268,14 +259,12 @@ function AuditLogsPage() {
           <StatCard
             icon={Shield}
             label="Most Active Module"
-            tone={moduleTone(mostActiveModule?.key)}
             value={moduleLabel(mostActiveModule)}
             helper={mostActiveModule ? `${mostActiveModule.count} log tercatat` : "Belum ada data"}
           />
           <StatCard
             icon={UserRound}
             label="Most Active User"
-            tone="warning"
             value={mostActiveUser?.user_name ?? "-"}
             helper={mostActiveUser ? `${mostActiveUser.count} aksi | ${mostActiveUser.user_email || "tanpa email"}` : "Belum ada data"}
           />
@@ -294,8 +283,8 @@ function AuditLogsPage() {
         </Button>
       </div>
 
-      <Card className={showFilters ? "p-4 sm:p-5" : "hidden p-4 sm:p-5 lg:block"}>
-        <div className="grid gap-3 xl:grid-cols-[160px_160px_170px_170px_220px_minmax(260px,1fr)]">
+      <div className={showFilters ? undefined : "hidden lg:block"}>
+        <div className="filter-bar">
           <select
             className="field-select"
             onChange={(event) =>
@@ -351,12 +340,13 @@ function AuditLogsPage() {
             ))}
           </select>
           <Input
+            className="filter-search"
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Cari action, resource, nilai JSON, atau user"
             value={searchInput}
           />
         </div>
-      </Card>
+      </div>
 
       {logsQuery.isLoading && !logsQuery.data ? (
         <OverviewSkeleton />
@@ -474,20 +464,6 @@ function formatRelativeTime(value: string) {
   return formatFullDate(value);
 }
 
-function moduleTone(moduleID?: string) {
-  switch (moduleID) {
-    case "operational":
-      return "ops" as const;
-    case "hris":
-      return "hr" as const;
-    case "marketing":
-      return "mkt" as const;
-    case "admin":
-      return "error" as const;
-    default:
-      return "info" as const;
-  }
-}
 
 function moduleLabel(bucket: AuditLogSummaryBucket | null) {
   if (!bucket) {

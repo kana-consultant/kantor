@@ -31,6 +31,7 @@ import {
 import { KanbanColumnContainer } from "@/components/shared/kanban-column-container";
 import { TaskModal } from "@/components/shared/task-modal";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { extractDateInputValue } from "@/lib/date";
 import {
 	getKanbanTask,
@@ -305,7 +306,19 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 
 
 	if (columnsQuery.isLoading) {
-		return <Card className="p-8">Memuat board proyek...</Card>;
+		return (
+			<div
+				aria-busy="true"
+				aria-label="Memuat board proyek"
+				className="flex gap-3 overflow-hidden">
+				{[0, 1, 2, 3].map((index) => (
+					<Skeleton
+						className="h-[420px] w-[min(82vw,288px)] shrink-0 rounded-xl"
+						key={index}
+					/>
+				))}
+			</div>
+		);
 	}
 
 	if (columnsQuery.error instanceof Error) {
@@ -317,7 +330,7 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 	}
 
 	return (
-		<div className="space-y-6">
+		<div className="space-y-4">
 			<KanbanToolbar
 				columns={columns}
 				filters={filters}
@@ -330,9 +343,9 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 			/>
 
 			{boardError ? (
-				<Card className="p-4 text-[13px] font-[500] text-priority-high border-priority-high/20 bg-priority-high/5">
+				<p className="rounded-lg bg-error-light px-4 py-3 text-sm text-error" role="alert">
 					{boardError}
-				</Card>
+				</p>
 			) : null}
 
 			<DndContext
@@ -346,8 +359,8 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 					{/* No negative margin: the page <section> clips anything wider than
 					    itself, which hid the last column's edge and the end of the scrollbar.
 					    pr-3 keeps the last column clear of the page's overlay scrollbar. */}
-					<div className="overflow-x-auto pb-3">
-						<div className="flex min-w-max gap-3 pr-3 md:gap-5">
+					<div className="relative overflow-x-auto pb-3">
+						<div className="flex min-w-max gap-3 pr-3">
 							{columns
 								.filter(
 									(column) =>

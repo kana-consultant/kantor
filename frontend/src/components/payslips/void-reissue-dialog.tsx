@@ -85,14 +85,14 @@ export function VoidReissueDialog({
           Alasan pembatalan<span className="ml-0.5 text-priority-high">*</span>
         </label>
         <textarea
-          className="min-h-24 w-full rounded-xl border border-border/70 bg-surface-muted/90 px-3.5 py-2 text-[14px] text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+          className="min-h-24 w-full rounded-lg border border-border-strong bg-input px-3.5 py-2 text-sm text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field"
           id="payslip-void-reason"
           maxLength={200}
           placeholder="mis. Tunjangan transport salah input"
           {...form.register("reason")}
         />
         {form.formState.errors.reason?.message ? (
-          <p className="text-[12px] font-[500] text-priority-high">{form.formState.errors.reason.message}</p>
+          <p className="text-xs font-medium text-priority-high">{form.formState.errors.reason.message}</p>
         ) : (
           <p className="text-xs text-text-secondary">Dicatat di audit log; tidak dicetak di slip.</p>
         )}

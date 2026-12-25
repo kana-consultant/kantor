@@ -109,11 +109,11 @@ export function TokenManagerCard() {
     <Card className="space-y-5 p-6 xl:col-span-2">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="rounded-md bg-error-light p-3 text-error">
+          <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
             <KeyRound className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="font-display text-[18px] font-[700] text-text-primary">
+            <h2 className="text-base font-semibold text-text-primary">
               Access Token (MCP)
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
@@ -128,7 +128,7 @@ export function TokenManagerCard() {
           onClick={() => setIsInfoOpen(true)}
           type="button"
         >
-          <Info className="h-4.5 w-4.5" />
+          <Info className="h-4 w-4" />
         </button>
       </div>
 
@@ -144,7 +144,7 @@ export function TokenManagerCard() {
             <div className="space-y-4 text-sm text-text-secondary">
               <div>
                 <p className="font-semibold text-text-primary">Endpoint MCP</p>
-                <code className="mt-1 block overflow-x-auto rounded-md bg-surface-muted px-3 py-2 font-mono text-[13px] text-text-primary">
+                <code className="mt-1 block overflow-x-auto rounded-md bg-surface-muted px-3 py-2 font-mono text-sm text-text-primary">
                   {mcp.mcpUrl}
                 </code>
               </div>
@@ -191,7 +191,7 @@ export function TokenManagerCard() {
                     :
                   </li>
                 </ol>
-                <pre className="overflow-x-auto rounded-md bg-surface-muted px-3 py-3 font-mono text-[12px] leading-relaxed text-text-primary">
+                <pre className="overflow-x-auto rounded-md bg-surface-muted px-3 py-3 font-mono text-xs leading-relaxed text-text-primary">
                   {`{
   "mcpServers": {
     "kantor": {
@@ -226,7 +226,7 @@ export function TokenManagerCard() {
             Salin token sekarang. Token hanya ditampilkan satu kali.
           </p>
           <div className="flex items-center gap-2">
-            <code className="flex-1 overflow-x-auto rounded-md bg-surface px-3 py-2 font-mono text-[13px] text-text-primary">
+            <code className="flex-1 overflow-x-auto rounded-md bg-surface px-3 py-2 font-mono text-sm text-text-primary">
               {createdToken}
             </code>
             <Button onClick={onCopy} type="button" variant="secondary">
@@ -240,13 +240,12 @@ export function TokenManagerCard() {
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_180px_auto] md:items-end">
         <div className="space-y-1.5">
           <label
-            className="text-[13px] font-[600] text-text-primary"
+            className="text-sm font-semibold text-text-primary"
             htmlFor="pat-name"
           >
             Nama Token
           </label>
           <Input
-            className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
             id="pat-name"
             onChange={(event) => setName(event.target.value)}
             placeholder="claude-desktop"
@@ -255,13 +254,12 @@ export function TokenManagerCard() {
         </div>
         <div className="space-y-1.5">
           <label
-            className="text-[13px] font-[600] text-text-primary"
+            className="text-sm font-semibold text-text-primary"
             htmlFor="pat-expiry"
           >
             Kadaluarsa (hari)
           </label>
           <Input
-            className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
             id="pat-expiry"
             min={1}
             onChange={(event) => setExpiresInDays(event.target.value)}
@@ -283,7 +281,7 @@ export function TokenManagerCard() {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-border text-xs uppercase tracking-[0.06em] text-text-secondary">
+            <tr className="border-b border-border text-xs text-text-secondary">
               <th className="py-2 pr-4 font-semibold">Nama</th>
               <th className="py-2 pr-4 font-semibold">Prefix</th>
               <th className="py-2 pr-4 font-semibold">Terakhir Dipakai</th>
@@ -311,7 +309,7 @@ export function TokenManagerCard() {
                   key={token.id}
                 >
                   <td className="py-2 pr-4">{token.name}</td>
-                  <td className="py-2 pr-4 font-mono text-[13px]">
+                  <td className="py-2 pr-4 font-mono text-sm">
                     {token.token_prefix}…
                   </td>
                   <td className="py-2 pr-4">

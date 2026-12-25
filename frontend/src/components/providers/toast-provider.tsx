@@ -72,12 +72,12 @@ export function ToastProvider() {
           >
             <div className="flex items-start gap-3">
               <div className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center", tone.textClassName)}>
-                <Icon className="h-4.5 w-4.5" />
+                <Icon className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className={cn("text-sm font-semibold leading-5", tone.textClassName)}>{item.title}</p>
                 {item.description ? (
-                  <p className="mt-1 text-[13px] leading-5 text-text-secondary">{item.description}</p>
+                  <p className="mt-1 text-sm leading-5 text-text-secondary">{item.description}</p>
                 ) : null}
               </div>
               <button

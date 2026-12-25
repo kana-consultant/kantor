@@ -77,7 +77,7 @@ export function SubscriptionForm({
     defaultValues: defaultValues ?? baseValues,
   });
 
-  const formControlClass = "flex h-[44px] w-full rounded-[6px] border border-transparent bg-surface-muted px-3 py-2 text-[14px] text-text-primary shadow-sm outline-none transition-all placeholder:text-text-tertiary focus-visible:border-hr focus-visible:bg-surface focus-visible:ring-4 focus-visible:ring-hr/10 disabled:cursor-not-allowed disabled:opacity-50";
+  const formControlClass = "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
   const textareaClass = cn(formControlClass, "h-auto min-h-[96px] py-3");
   const billingCycleOptions = [
     { value: "monthly", label: "Monthly" },
@@ -216,7 +216,7 @@ export function SubscriptionForm({
         <div className="grid gap-5 md:grid-cols-2">
           <Field error={errors.login_credentials?.message} label="Kredensial login (terenkripsi)">
             <textarea
-               className={cn(textareaClass, "font-mono text-[13px]")}
+               className={cn(textareaClass, "font-mono text-sm")}
               {...register("login_credentials")}
               placeholder="email: ops@company.com | password: ********"
             />
@@ -245,12 +245,12 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5 flex flex-col">
-      <label className="text-[13px] font-[500] text-text-secondary">
+      <label className="text-sm font-medium text-text-secondary">
         {label}
         {required ? <span className="ml-0.5 text-priority-high">*</span> : null}
       </label>
       {children}
-      {error ? <p className="text-[12px] text-priority-high mt-1 font-[500]">{error}</p> : null}
+      {error ? <p className="text-xs text-priority-high mt-1 font-medium">{error}</p> : null}
     </div>
   );
 }

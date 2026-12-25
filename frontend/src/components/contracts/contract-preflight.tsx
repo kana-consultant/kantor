@@ -87,25 +87,25 @@ export function PreflightSummary({ preflight, employeeId }: { preflight: Contrac
   return (
     <div className="space-y-3" data-testid="contract-preflight">
       {preflight.missing.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-xl bg-success-light px-3 py-2 text-[13px] font-semibold text-success">
+        <p className="flex items-center gap-2 rounded-xl bg-success-light px-3 py-2 text-sm font-semibold text-success">
           <CircleCheck className="h-4 w-4" />
           Semua data yang dicetak di PKWT dan NDA sudah lengkap.
         </p>
       ) : (
         <div className="space-y-2">
-          <p className="flex items-center gap-2 text-[13px] font-semibold text-error">
+          <p className="flex items-center gap-2 text-sm font-semibold text-error">
             <CircleAlert className="h-4 w-4" />
             {preflight.missing.length} data belum lengkap. Generate baru bisa dilakukan setelah semuanya terisi.
           </p>
           {groupMissing(preflight.missing).map(([scope, items]) => (
             <div className="rounded-xl border border-border/70 px-3 py-2.5" data-scope={scope} key={scope}>
-              <p className="text-[12px] font-[700] uppercase tracking-[0.08em] text-text-secondary">
+              <p className="text-xs font-medium text-text-secondary">
                 {scopeLabels[scope]?.title ?? scope}
               </p>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {items.map((item) => (
                   <li
-                    className="rounded-full bg-error-light px-2 py-0.5 text-[12px] font-semibold text-error"
+                    className="rounded-full bg-error-light px-2 py-0.5 text-xs font-semibold text-error"
                     data-field={`${item.scope}.${item.field}`}
                     key={item.field}
                   >
@@ -113,7 +113,7 @@ export function PreflightSummary({ preflight, employeeId }: { preflight: Contrac
                   </li>
                 ))}
               </ul>
-              <p className="mt-1.5 text-[12px] text-text-tertiary">
+              <p className="mt-1.5 text-xs text-text-tertiary">
                 {scope === "company" && canOpenSettings ? (
                   <Link className="font-semibold underline" to="/admin/settings">
                     Buka Profil Perusahaan
@@ -131,7 +131,7 @@ export function PreflightSummary({ preflight, employeeId }: { preflight: Contrac
         <ul className="space-y-2">
           {preflight.warnings.map((warning) => (
             <li
-              className="flex flex-col gap-2 rounded-xl bg-warning-light px-3 py-2 text-[13px] text-warning sm:flex-row sm:items-start sm:justify-between"
+              className="flex flex-col gap-2 rounded-xl bg-warning-light px-3 py-2 text-sm text-warning sm:flex-row sm:items-start sm:justify-between"
               data-code={warning.code}
               key={warning.code}
             >
@@ -158,7 +158,7 @@ export function PreflightSummary({ preflight, employeeId }: { preflight: Contrac
       ) : null}
 
       {preflight.chain_pkwt_months > 0 ? (
-        <p className="text-[12px] text-text-secondary">
+        <p className="text-xs text-text-secondary">
           Total PKWT berturut-turut (termasuk perpanjangan): {preflight.chain_pkwt_months} bulan dari batas 60 bulan.
         </p>
       ) : null}
@@ -232,7 +232,7 @@ export function GenerateContractDialog({
             <PreflightSummary employeeId={contract.employee_id} preflight={preflight} />
           ) : null}
           {!contract.pdf_available ? (
-            <p className="mt-3 rounded-xl bg-warning-light px-3 py-2 text-[13px] text-warning">
+            <p className="mt-3 rounded-xl bg-warning-light px-3 py-2 text-sm text-warning">
               Konverter PDF belum tersedia di server: dokumen hanya dapat diunduh sebagai DOCX.
             </p>
           ) : null}

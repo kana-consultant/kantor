@@ -21,16 +21,16 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Legend,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 
+import { BreakdownBars } from "@/components/shared/chart-parts";
+import { ViewTabs } from "@/components/shared/view-tabs";
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/shared/drawer";
@@ -47,6 +47,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { useRBAC } from "@/hooks/use-rbac";
+import { chartAxis, chartBarSize, chartGrid, chartSeries, chartTooltip } from "@/lib/chart-theme";
 import { env } from "@/lib/env";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
@@ -84,7 +85,6 @@ import type {
   TrackerTeamOverview,
   TrackerUserSummary,
 } from "@/types/tracker";
-const CATEGORY_COLORS = ["#0065FF", "#4C9AFF", "#6554C0", "#FF5630", "#FF8B00", "#36B37E", "#00B8D9", "#97A0AF"];
 const TRACKER_WEB_SOURCE = "KANTOR_WEB_APP";
 
 const EXTENSION_PAT_NAME = "Activity Tracker Extension";
@@ -492,7 +492,7 @@ function OperationalTrackerPage() {
       header: "Domain",
       accessor: "domain",
       sortable: true,
-      cell: (row) => <span className="font-mono text-[13px]">{row.domain}</span>,
+      cell: (row) => <span className="font-mono text-sm">{row.domain}</span>,
     },
     {
       id: "category",
@@ -510,14 +510,14 @@ function OperationalTrackerPage() {
       header: "Durasi",
       sortable: true,
       numeric: true,
-      cell: (row) => <span className="font-mono tabular-nums">{formatDuration(row.duration_seconds)}</span>,
+      cell: (row) => <span className="tabular-nums">{formatDuration(row.duration_seconds)}</span>,
     },
     {
       id: "percentage",
       header: "Persentase",
       sortable: true,
       numeric: true,
-      cell: (row) => <span className="font-mono tabular-nums">{formatPercent(row.percentage)}</span>,
+      cell: (row) => <span className="tabular-nums">{formatPercent(row.percentage)}</span>,
     },
   ];
 
@@ -539,28 +539,28 @@ function OperationalTrackerPage() {
       header: "Active",
       sortable: true,
       numeric: true,
-      cell: (row) => <span className="font-mono tabular-nums">{formatDuration(row.active_seconds)}</span>,
+      cell: (row) => <span className="tabular-nums">{formatDuration(row.active_seconds)}</span>,
     },
     {
       id: "idle_seconds",
       header: "Idle",
       sortable: true,
       numeric: true,
-      cell: (row) => <span className="font-mono tabular-nums">{formatDuration(row.idle_seconds)}</span>,
+      cell: (row) => <span className="tabular-nums">{formatDuration(row.idle_seconds)}</span>,
     },
     {
       id: "productivity_score",
       header: "Productivity",
       sortable: true,
       numeric: true,
-      cell: (row) => <span className="font-mono tabular-nums">{formatPercent(row.productivity_score)}</span>,
+      cell: (row) => <span className="tabular-nums">{formatPercent(row.productivity_score)}</span>,
     },
     {
       id: "top_domain",
       header: "Top Domain",
       accessor: "top_domain",
       sortable: true,
-      cell: (row) => <span className="font-mono text-[13px]">{row.top_domain || "-"}</span>,
+      cell: (row) => <span className="font-mono text-sm">{row.top_domain || "-"}</span>,
     },
   ];
 
@@ -570,7 +570,7 @@ function OperationalTrackerPage() {
       header: "Domain",
       accessor: "domain_pattern",
       sortable: true,
-      cell: (row) => <span className="font-mono text-[13px]">{row.domain_pattern}</span>,
+      cell: (row) => <span className="font-mono text-sm">{row.domain_pattern}</span>,
     },
     {
       id: "category",
@@ -648,18 +648,18 @@ function OperationalTrackerPage() {
       id: "consented_at",
       header: "Aktif Sejak",
       sortable: true,
-      cell: (row) => <span className="font-mono text-[13px]">{formatDateTime(row.consented_at)}</span>,
+      cell: (row) => <span className="font-mono text-sm">{formatDateTime(row.consented_at)}</span>,
     },
     {
       id: "client_context",
       header: "Versi & Timezone",
       cell: (row) => (
         <div className="space-y-1">
-          <p className="font-mono text-[12px] text-text-primary">
+          <p className="font-mono text-xs text-text-primary">
             {row.tracker_extension_version ? `v${row.tracker_extension_version}` : "Belum lapor versi"}
           </p>
           <p className="text-xs text-text-secondary">{row.browser_timezone || "Belum ada fallback timezone"}</p>
-          <p className="text-[11px] text-text-secondary">
+          <p className="text-xs text-text-secondary">
             {row.tracker_extension_reported_at
               ? `Lapor ${formatDateTime(row.tracker_extension_reported_at)}`
               : "Menunggu metadata extension"}
@@ -671,19 +671,19 @@ function OperationalTrackerPage() {
       id: "revoked_at",
       header: "Dicabut",
       sortable: true,
-      cell: (row) => <span className="font-mono text-[13px]">{formatDateTime(row.revoked_at)}</span>,
+      cell: (row) => <span className="font-mono text-sm">{formatDateTime(row.revoked_at)}</span>,
     },
     {
       id: "last_activity_at",
       header: "Aktivitas Terakhir",
       sortable: true,
-      cell: (row) => <span className="font-mono text-[13px]">{formatDateTime(row.last_activity_at)}</span>,
+      cell: (row) => <span className="font-mono text-sm">{formatDateTime(row.last_activity_at)}</span>,
     },
     {
       id: "ip_address",
       header: "IP",
       sortable: true,
-      cell: (row) => <span className="font-mono text-[13px]">{row.ip_address || "-"}</span>,
+      cell: (row) => <span className="font-mono text-sm">{row.ip_address || "-"}</span>,
     },
   ];
 
@@ -715,72 +715,58 @@ function OperationalTrackerPage() {
           </Button>
         </div>
       ) : null}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Operasional</p>
-          <h1 className="mt-2 text-[28px] font-bold tracking-tight text-text-primary">Activity Tracker</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-            Pantau waktu aktif, idle, kategori aktivitas, dan domain dominan yang dikirim dari Chrome extension KANTOR.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => void handleExtensionDownload("chrome")} disabled={isDownloadingExtension}>
-            <Download className="h-4 w-4" />
-            {isDownloadingExtension ? "Mengunduh..." : "Download (Chrome)"}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void handleExtensionDownload("firefox")} disabled={isDownloadingExtension}>
-            <Download className="h-4 w-4" />
-            Download (Firefox)
-          </Button>
+      <PageHeader
+        description="Pantau waktu aktif, idle, kategori aktivitas, dan domain dominan yang dikirim dari Chrome extension KANTOR."
+        title="Activity Tracker"
+      >
+        <Button type="button" variant="outline" onClick={() => void handleExtensionDownload("chrome")} disabled={isDownloadingExtension}>
+          <Download className="h-4 w-4" />
+          {isDownloadingExtension ? "Mengunduh..." : "Download (Chrome)"}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => void handleExtensionDownload("firefox")} disabled={isDownloadingExtension}>
+          <Download className="h-4 w-4" />
+          Download (Firefox)
+        </Button>
+        <Button
+          type="button"
+          variant={isExtensionReady ? "outline" : "secondary"}
+          onClick={() => void handleExtensionConnect(false)}
+          disabled={isConnectingExtension}
+        >
+          {isExtensionReady ? <CheckCircle2 className="h-4 w-4" /> : <PlugZap className="h-4 w-4" />}
+          {isConnectingExtension ? "Mengecek..." : isExtensionReady ? "Sinkronkan Browser" : "Cek Extension"}
+        </Button>
+        {isExtensionReady || consented ? (
           <Button
             type="button"
-            variant={activeTab === "setup" ? "default" : "outline"}
-            onClick={() => setActiveTab("setup")}
-          >
-            <PlugZap className="h-4 w-4" />
-            Setup Tracker
-          </Button>
-          <Button
-            type="button"
-            variant={isExtensionReady ? "outline" : "secondary"}
-            onClick={() => void handleExtensionConnect(false)}
+            variant={consented ? "outline" : "default"}
+            onClick={() => (consented ? setConsentDialogOpen(true) : void handleExtensionConnect(true))}
             disabled={isConnectingExtension}
           >
-            {isExtensionReady ? <CheckCircle2 className="h-4 w-4" /> : <PlugZap className="h-4 w-4" />}
-            {isConnectingExtension ? "Mengecek..." : isExtensionReady ? "Sinkronkan Browser" : "Cek Extension"}
+            <ShieldCheck className="h-4 w-4" />
+            {consented ? "Izin Tracking" : "Aktifkan Tracking"}
           </Button>
-          {isExtensionReady || consented ? (
-            <Button
-              type="button"
-              variant={consented ? "outline" : "default"}
-              onClick={() => (consented ? setConsentDialogOpen(true) : void handleExtensionConnect(true))}
-              disabled={isConnectingExtension}
-            >
-              <ShieldCheck className="h-4 w-4" />
-              {consented ? "Izin Tracking" : "Aktifkan Tracking"}
-            </Button>
-          ) : null}
-          {canManageDomains ? (
-            <Button
-              type="button"
-              onClick={() => {
-                resetDomainManagementState();
-                setDomainModalOpen(true);
-              }}
-            >
-              <Globe2 className="h-4 w-4" />
-              Kelola Domain
-            </Button>
-          ) : null}
-        </div>
-      </div>
+        ) : null}
+        {canManageDomains ? (
+          <Button
+            type="button"
+            onClick={() => {
+              resetDomainManagementState();
+              setDomainModalOpen(true);
+            }}
+          >
+            <Globe2 className="h-4 w-4" />
+            Kelola Domain
+          </Button>
+        ) : null}
+      </PageHeader>
 
       {!trackerReady ? (
-        <Card className="border-ops/20 bg-ops-light/40 p-5">
+        <div className="rounded-xl bg-ops-light p-4 sm:px-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm font-semibold text-ops">Tracker browser belum siap dipakai</p>
-              <p className="mt-2 text-sm text-text-secondary">
+              <p className="text-sm font-semibold text-text-primary">Tracker browser belum siap dipakai</p>
+              <p className="mt-1 text-sm text-text-secondary">
                 Gunakan tab <strong>Setup Tracker</strong> untuk melihat langkah pemasangan extension, mengecek browser,
                 lalu menyalakan izin tracking dengan urutan yang benar.
               </p>
@@ -790,46 +776,22 @@ function OperationalTrackerPage() {
               Buka Setup Tracker
             </Button>
           </div>
-        </Card>
+        </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface p-2">
-        <button
-          type="button"
-          className={cn(
-            "rounded-md px-4 py-2 text-sm font-semibold transition",
-            activeTab === "setup" ? "bg-ops-light text-ops" : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
-          )}
-          onClick={() => setActiveTab("setup")}
-        >
-          Setup Tracker
-        </button>
-        <button
-          type="button"
-          className={cn(
-            "rounded-md px-4 py-2 text-sm font-semibold transition",
-            activeTab === "my" ? "bg-ops-light text-ops" : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
-          )}
-          onClick={() => setActiveTab("my")}
-        >
-          My Activity
-        </button>
-        <PermissionGate permission={permissions.operationalTrackerViewTeam}>
-          <button
-            type="button"
-            className={cn(
-              "rounded-md px-4 py-2 text-sm font-semibold transition",
-              activeTab === "team" ? "bg-ops-light text-ops" : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
-            )}
-            onClick={() => setActiveTab("team")}
-          >
-            Team Activity
-          </button>
-        </PermissionGate>
-      </div>
+      <ViewTabs
+        label="Bagian Activity Tracker"
+        onChange={setActiveTab}
+        options={[
+          { value: "setup", label: "Setup Tracker" },
+          { value: "my", label: "My Activity" },
+          ...(hasPermission(permissions.operationalTrackerViewTeam) ? [{ value: "team" as const, label: "Team Activity" }] : []),
+        ]}
+        value={activeTab}
+      />
 
       {activeTab !== "setup" ? (
-        <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 lg:flex-row lg:items-end">
+        <div className="grid gap-3 sm:max-w-2xl sm:grid-cols-3">
           <label className="flex-1 text-sm font-medium text-text-primary">
             Dari tanggal
             <Input className="mt-1.5" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
@@ -842,7 +804,7 @@ function OperationalTrackerPage() {
             <label className="flex-1 text-sm font-medium text-text-primary">
               Filter employee
               <select
-                className="mt-1.5 h-10 w-full rounded-[6px] border-[1.5px] border-transparent bg-surface-muted px-3 text-sm text-text-primary outline-none focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+                className="mt-1.5 h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none focus:border-module focus:shadow-field"
                 value={teamUserFilter}
                 onChange={(event) => setTeamUserFilter(event.target.value)}
               >
@@ -982,7 +944,7 @@ function OperationalTrackerPage() {
                   onClick={() => setDomainManagementTab("observed")}
                 >
                   Domain Ter-track
-                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
+                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary">
                     {observedDomainsQuery.data?.length ?? 0}
                   </span>
                 </button>
@@ -997,7 +959,7 @@ function OperationalTrackerPage() {
                   onClick={() => setDomainManagementTab("rules")}
                 >
                   Rules Manual
-                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
+                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary">
                     {domainsQuery.data?.length ?? 0}
                   </span>
                 </button>
@@ -1061,7 +1023,7 @@ function OperationalTrackerPage() {
                     />
                   ) : (
                     <div className="overflow-hidden rounded-2xl border border-border/70">
-                      <div className="hidden grid-cols-[36px_minmax(0,1.7fr)_160px_150px_130px_170px] gap-3 border-b border-border bg-surface-muted/60 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary md:grid">
+                      <div className="hidden grid-cols-[36px_minmax(0,1.7fr)_160px_150px_130px_170px] gap-3 border-b border-border bg-surface-muted/60 px-4 py-3 text-xs font-medium text-text-secondary md:grid">
                         <span />
                         <span>Domain</span>
                         <span>Kategori</span>
@@ -1083,7 +1045,7 @@ function OperationalTrackerPage() {
                                 />
                                 <div className="grid flex-1 gap-3 md:grid-cols-[minmax(0,1.7fr)_160px_150px_130px_170px]">
                                   <div className="min-w-0">
-                                    <p className="truncate font-mono text-[13px] text-text-primary">{item.domain}</p>
+                                    <p className="truncate font-mono text-sm text-text-primary">{item.domain}</p>
                                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-secondary">
                                       <span>{item.entry_count} entry</span>
                                       <span aria-hidden="true">•</span>
@@ -1097,18 +1059,18 @@ function OperationalTrackerPage() {
                                     </div>
                                   </div>
                                   <div>
-                                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-text-tertiary md:hidden">Kategori</p>
+                                    <p className="text-xs font-medium text-text-tertiary md:hidden">Kategori</p>
                                     <p className="text-sm text-text-primary">{formatDomainCategoryLabel(item.category)}</p>
                                   </div>
                                   <div>
-                                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-text-tertiary md:hidden">Produktivitas</p>
+                                    <p className="text-xs font-medium text-text-tertiary md:hidden">Produktivitas</p>
                                     <StatusBadge status={item.is_productive ? "productive" : "unproductive"} />
                                   </div>
                                   <div>
-                                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-text-tertiary md:hidden">Sumber Rule</p>
+                                    <p className="text-xs font-medium text-text-tertiary md:hidden">Sumber Rule</p>
                                     <span
                                       className={cn(
-                                        "inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]",
+                                        "inline-flex rounded-full px-2.5 py-1 text-xs font-medium ",
                                         getObservedDomainRuleSourceClass(item.rule_source),
                                       )}
                                     >
@@ -1116,7 +1078,7 @@ function OperationalTrackerPage() {
                                     </span>
                                   </div>
                                   <div>
-                                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-text-tertiary md:hidden">Terakhir Dilihat</p>
+                                    <p className="text-xs font-medium text-text-tertiary md:hidden">Terakhir Dilihat</p>
                                     <p className="text-sm text-text-primary">{formatDateTime(item.last_seen_at)}</p>
                                   </div>
                                 </div>
@@ -1387,7 +1349,7 @@ function TrackerSetupTab({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-strip">
         <StatCard
           icon={PlugZap}
           label="Extension"
@@ -1424,14 +1386,13 @@ function TrackerSetupTab({
       ) : null}
 
       <Card className="p-6">
-        <div className="border-b border-border pb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Setup Tracker</p>
-          <h2 className="mt-2 text-[22px] font-bold text-text-primary">Langkah yang paling mudah untuk user</h2>
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Langkah yang paling mudah untuk user</h2>
         </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           <div className="rounded-lg border border-border bg-surface-muted/50 p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ops-light text-sm font-bold text-ops">1</div>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ops-light text-sm font-semibold text-ops">1</div>
               <div className="space-y-2">
                 <p className="font-semibold text-text-primary">Download extension dari dashboard ini</p>
                 <p className="text-sm leading-6 text-text-secondary">
@@ -1450,7 +1411,7 @@ function TrackerSetupTab({
 
           <div className="rounded-lg border border-border bg-surface-muted/50 p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ops-light text-sm font-bold text-ops">2</div>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ops-light text-sm font-semibold text-ops">2</div>
               <div className="space-y-2">
                 <p className="font-semibold text-text-primary">Pasang di Chrome sekali saja</p>
                 <p className="text-sm leading-6 text-text-secondary">
@@ -1465,7 +1426,7 @@ function TrackerSetupTab({
 
           <div className="rounded-lg border border-border bg-surface-muted/50 p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ops-light text-sm font-bold text-ops">3</div>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ops-light text-sm font-semibold text-ops">3</div>
               <div className="space-y-2">
                 <p className="font-semibold text-text-primary">Cek browser ini</p>
                 <p className="text-sm leading-6 text-text-secondary">
@@ -1483,7 +1444,7 @@ function TrackerSetupTab({
 
           <div className="rounded-lg border border-border bg-surface-muted/50 p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ops-light text-sm font-bold text-ops">4</div>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ops-light text-sm font-semibold text-ops">4</div>
               <div className="space-y-2">
                 <p className="font-semibold text-text-primary">Nyalakan tracking</p>
                 <p className="text-sm leading-6 text-text-secondary">
@@ -1505,9 +1466,8 @@ function TrackerSetupTab({
       </Card>
 
       <Card className="p-6">
-        <div className="border-b border-border pb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Penjelasan Singkat</p>
-          <h2 className="mt-2 text-[22px] font-bold text-text-primary">Supaya tombolnya tidak membingungkan</h2>
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Supaya tombolnya tidak membingungkan</h2>
         </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <div className="rounded-lg border border-border bg-surface-muted/50 p-4">
@@ -1557,7 +1517,7 @@ function MyActivityTab({ data, isLoading, topDomainColumns }: { data?: TrackerAc
 function MyActivityContent({ data, topDomainColumns }: { data: TrackerActivityOverview; topDomainColumns: Array<DataTableColumn<TrackerActivityOverview["top_domains"][number]>> }) {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-4">
+      <div className="stat-strip">
         <StatCard icon={Clock3} label="Total Active Time" mono tone="ops" value={formatDuration(data.total_active_seconds)} />
         <StatCard icon={Activity} label="Total Idle Time" mono tone="warning" value={formatDuration(data.total_idle_seconds)} />
         <StatCard
@@ -1570,43 +1530,38 @@ function MyActivityContent({ data, topDomainColumns }: { data: TrackerActivityOv
         <StatCard icon={Globe2} label="Most Used Domain" helper="Domain dominan pada rentang tanggal aktif." tone="info" value={data.most_used_domain ?? "-"} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.35fr,1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card className="p-6">
-          <div className="border-b border-border pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Timeline</p>
-            <h2 className="mt-2 text-[22px] font-bold text-text-primary">Breakdown per jam</h2>
+          <div>
+            <h2 className="text-base font-semibold text-text-primary">Breakdown per jam</h2>
           </div>
           <div className="mt-6 h-[320px]">
             <ResponsiveContainer width="100%" height="100%" minHeight={240} minWidth={1}>
               <BarChart data={data.hourly_breakdown}>
-                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="4 4" vertical={false} />
-                <XAxis dataKey="label" stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} interval={1} angle={-45} textAnchor="end" height={70} />
-                <YAxis stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} tickFormatter={(value) => formatHourTick(value)} />
-                <Tooltip formatter={formatTooltipDuration} contentStyle={tooltipStyle} />
-                <Bar dataKey="duration_seconds" fill="#0065FF" radius={[4, 4, 0, 0]} />
+                <CartesianGrid {...chartGrid} vertical={false} />
+                <XAxis dataKey="label" {...chartAxis} interval={1} angle={-45} textAnchor="end" height={70} />
+                <YAxis {...chartAxis} tickFormatter={(value) => formatHourTick(value)} />
+                <Tooltip formatter={formatTooltipDuration} {...chartTooltip} />
+                <Bar dataKey="duration_seconds" fill="var(--module-primary)" maxBarSize={chartBarSize} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
 
         <Card className="p-6">
-          <div className="border-b border-border pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Category Mix</p>
-            <h2 className="mt-2 text-[22px] font-bold text-text-primary">Distribusi kategori</h2>
+          <div>
+            <h2 className="text-base font-semibold text-text-primary">Distribusi kategori</h2>
           </div>
           <div className="mt-6 h-[320px]">
             {data.category_breakdown.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%" minHeight={240} minWidth={1}>
-                <PieChart>
-                  <Pie data={data.category_breakdown} dataKey="duration_seconds" nameKey="category" innerRadius={72} outerRadius={104}>
-                    {data.category_breakdown.map((entry, index) => (
-                      <Cell key={entry.category} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={formatTooltipDuration} contentStyle={tooltipStyle} />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
+              <BreakdownBars
+                formatValue={formatDuration}
+                rows={data.category_breakdown.map((entry) => ({
+                  key: entry.category,
+                  label: entry.category,
+                  value: entry.duration_seconds,
+                }))}
+              />
             ) : (
               <EmptyState
                 icon={PieChartIcon}
@@ -1619,9 +1574,8 @@ function MyActivityContent({ data, topDomainColumns }: { data: TrackerActivityOv
       </div>
 
       <Card className="p-6">
-        <div className="border-b border-border pb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Top Domains</p>
-          <h2 className="mt-2 text-[22px] font-bold text-text-primary">Domain paling sering digunakan</h2>
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Domain paling sering digunakan</h2>
         </div>
         <div className="mt-6">
           <DataTable
@@ -1668,29 +1622,28 @@ function TeamActivityTab({
   }
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-4">
+      <div className="stat-strip">
         <StatCard icon={Users2} label="Members Tracked" tone="ops" value={String(data.members_tracked)} />
         <StatCard icon={Clock3} label="Avg Active Time" mono tone="info" value={formatDuration(data.avg_active_seconds)} />
         <StatCard icon={BarChart3} label="Top Productive Member" tone="success" value={data.top_productive_member ?? "-"} />
         <StatCard icon={Activity} label="Least Productive Member" tone="warning" value={data.least_productive_member ?? "-"} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.3fr,1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card className="p-6">
-          <div className="border-b border-border pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Category Comparison</p>
-            <h2 className="mt-2 text-[22px] font-bold text-text-primary">Stacked category time per user</h2>
+          <div>
+            <h2 className="text-base font-semibold text-text-primary">Stacked category time per user</h2>
           </div>
           <div className="mt-6 h-[320px]">
             <ResponsiveContainer width="100%" height="100%" minHeight={240} minWidth={1}>
               <BarChart data={stackedTeamData}>
-                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="4 4" vertical={false} />
-                <XAxis dataKey="user_name" stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} />
-                <YAxis stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} tickFormatter={(value) => formatHourTick(value)} />
-                <Tooltip formatter={formatTooltipDuration} contentStyle={tooltipStyle} />
+                <CartesianGrid {...chartGrid} vertical={false} />
+                <XAxis dataKey="user_name" {...chartAxis} />
+                <YAxis {...chartAxis} tickFormatter={(value) => formatHourTick(value)} />
+                <Tooltip formatter={formatTooltipDuration} {...chartTooltip} />
                 <Legend />
                 {stackedCategoryKeys.map((key, index) => (
-                  <Bar key={key} dataKey={key} stackId="categories" fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} radius={index === stackedCategoryKeys.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
+                  <Bar key={key} dataKey={key} stackId="categories" fill={chartSeries[Math.min(index, chartSeries.length - 1)]} maxBarSize={chartBarSize} stroke="hsl(var(--surface))" strokeWidth={1} radius={index === stackedCategoryKeys.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
                 ))}
               </BarChart>
             </ResponsiveContainer>
@@ -1698,9 +1651,8 @@ function TeamActivityTab({
         </Card>
 
         <Card className="p-6">
-          <div className="border-b border-border pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Daily Summary</p>
-            <h2 className="mt-2 text-[22px] font-bold text-text-primary">Domain highlights</h2>
+          <div>
+            <h2 className="text-base font-semibold text-text-primary">Domain highlights</h2>
           </div>
           <div className="mt-6 space-y-6">
             <div>
@@ -1709,7 +1661,7 @@ function TeamActivityTab({
                 {summary?.top_productive_domains?.length ? summary.top_productive_domains.map((item) => (
                   <div key={item.domain} className="flex items-center justify-between rounded-md border border-border bg-surface-muted/50 px-3 py-2">
                     <div>
-                      <p className="font-mono text-[13px] text-text-primary">{item.domain}</p>
+                      <p className="font-mono text-sm text-text-primary">{item.domain}</p>
                       <p className="text-xs text-text-secondary">{item.category}</p>
                     </div>
                     <StatusBadge status="productive" />
@@ -1723,7 +1675,7 @@ function TeamActivityTab({
                 {summary?.top_unproductive_domains?.length ? summary.top_unproductive_domains.map((item) => (
                   <div key={item.domain} className="flex items-center justify-between rounded-md border border-border bg-surface-muted/50 px-3 py-2">
                     <div>
-                      <p className="font-mono text-[13px] text-text-primary">{item.domain}</p>
+                      <p className="font-mono text-sm text-text-primary">{item.domain}</p>
                       <p className="text-xs text-text-secondary">{item.category}</p>
                     </div>
                     <StatusBadge status="unproductive" />
@@ -1736,9 +1688,8 @@ function TeamActivityTab({
       </div>
 
       <Card className="p-6">
-        <div className="border-b border-border pb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Per-user Summary</p>
-          <h2 className="mt-2 text-[22px] font-bold text-text-primary">Klik row untuk drill-down</h2>
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Klik row untuk drill-down</h2>
         </div>
         <div className="mt-6">
           <DataTable
@@ -1754,9 +1705,8 @@ function TeamActivityTab({
 
       {showConsentAudit ? (
         <Card className="p-6">
-          <div className="border-b border-border pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ops">Consent Audit</p>
-            <h2 className="mt-2 text-[22px] font-bold text-text-primary">Siapa yang menyalakan atau mematikan tracker</h2>
+          <div>
+            <h2 className="text-base font-semibold text-text-primary">Siapa yang menyalakan atau mematikan tracker</h2>
           </div>
           <div className="mt-6">
             <DataTable
@@ -1814,12 +1764,6 @@ function formatHourTick(value: number) {
   return `${minutes}m`;
 }
 
-const tooltipStyle = {
-  backgroundColor: "hsl(var(--surface))",
-  border: "1px solid hsl(var(--border))",
-  borderRadius: 8,
-  boxShadow: "0 4px 8px -2px rgba(23,43,77,0.08), 0 2px 4px -2px rgba(23,43,77,0.06)",
-};
 
 function formatTooltipDuration(value: unknown) {
   const normalized = Array.isArray(value) ? value[0] : value;

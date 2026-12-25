@@ -19,10 +19,7 @@ export function createAppRouter(queryClient: QueryClient) {
     defaultErrorComponent: ({ error }) => (
       <div className="flex flex-1 items-center justify-center p-6">
         <div className="text-center">
-          <p className="text-sm uppercase tracking-[0.3em] text-destructive">
-            Galat
-          </p>
-          <h1 className="mt-3 text-2xl font-bold">Terjadi masalah</h1>
+          <h1 className="mt-3 text-2xl font-semibold">Terjadi masalah</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {error.message || "Terjadi kesalahan yang tidak terduga"}
           </p>

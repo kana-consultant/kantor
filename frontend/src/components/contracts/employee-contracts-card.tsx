@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, FileSignature, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 
 import {
   ContractDeadlineBadges,
@@ -32,18 +32,13 @@ export function EmployeeContractsCard({ employeeId }: { employeeId: string }) {
   const contracts = query.data?.items ?? [];
 
   return (
-    <Card className="p-6" data-testid="employee-contracts-card">
+    <Card className="p-5" data-testid="employee-contracts-card">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="rounded-md bg-hr-light p-3 text-hr">
-            <FileSignature className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Kontrak Kerja</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              PKWT beserta NDA &amp; HKI, serta catatan PKWTT dan magang karyawan ini.
-            </p>
-          </div>
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Kontrak kerja</h2>
+          <p className="mt-0.5 text-sm text-text-secondary">
+            PKWT beserta NDA &amp; HKI, serta catatan PKWTT dan magang karyawan ini.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canManage ? (
@@ -73,11 +68,11 @@ export function EmployeeContractsCard({ employeeId }: { employeeId: string }) {
         ) : query.error instanceof Error ? (
           <p className="text-sm text-error">{query.error.message}</p>
         ) : contracts.length === 0 ? (
-          <p className="rounded-[18px] border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
             Belum ada kontrak untuk karyawan ini.
           </p>
         ) : (
-          <ul className="divide-y divide-border/70 rounded-[18px] border border-border/70">
+          <ul className="divide-y divide-border/70 rounded-2xl border border-border/70">
             {contracts.map((contract) => (
               <li key={contract.id}>
                 <Link
@@ -90,7 +85,7 @@ export function EmployeeContractsCard({ employeeId }: { employeeId: string }) {
                       <ContractTypeBadge recordOnly={contract.is_record_only} type={contract.contract_type} />
                       <span className="text-sm font-semibold">{formatContractPeriod(contract.start_date, contract.end_date)}</span>
                     </div>
-                    <p className="text-[12px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {contract.job_title}
                       {contract.doc_number ? <span className="font-mono"> · {contract.doc_number}</span> : null}
                       {contract.revision > 0 ? ` · Revisi ${contract.revision}` : ""}
@@ -100,7 +95,7 @@ export function EmployeeContractsCard({ employeeId }: { employeeId: string }) {
                     <ContractDeadlineBadges item={contract} />
                     <ContractStatusPill status={contract.status} />
                     {contract.last_sent_at ? (
-                      <span className="text-[11px] text-muted-foreground">Dikirim {formatDateTime(contract.last_sent_at)}</span>
+                      <span className="text-xs text-muted-foreground">Dikirim {formatDateTime(contract.last_sent_at)}</span>
                     ) : null}
                   </div>
                 </Link>

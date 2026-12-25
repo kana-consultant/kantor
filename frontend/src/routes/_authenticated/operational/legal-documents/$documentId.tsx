@@ -8,7 +8,9 @@ import { LegalFieldForm } from "@/components/legal/legal-field-form";
 import { LegalStatusPill } from "@/components/legal/legal-display";
 import { DeliveryStatusPill, formatDateTime, RenderStatusPill } from "@/components/payslips/payslip-display";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { backLinkClass } from "@/components/shared/detail-list";
 import { FormModal } from "@/components/shared/form-modal";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -233,55 +235,54 @@ function LegalDocumentPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-6 sm:p-8">
-        <Link className="mb-3 inline-flex items-center gap-1.5 text-[13px] text-text-secondary hover:text-text-primary" to="/operational/legal-documents">
-          <ArrowLeft className="h-4 w-4" />
-          Dokumen Legal
-        </Link>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 space-y-1.5">
-            <p className="text-[13px] font-medium text-ops">{spec.label}</p>
-            <h3 className="text-[24px] font-[700] text-text-primary">{doc.title}</h3>
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-text-secondary">
+      <PageHeader
+        back={
+          <Link className={backLinkClass} to="/operational/legal-documents">
+            <ArrowLeft className="h-4 w-4" />
+            Dokumen Legal
+          </Link>
+        }
+        description={spec.label}
+        meta={
+          <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
               <LegalStatusPill status={doc.status} />
               {doc.render_status !== "none" ? <RenderStatusPill error={doc.render_error} status={doc.render_status} /> : null}
               <span className="font-mono">{doc.doc_number ?? "Belum ada nomor"}</span>
               <span>·</span>
               <span>{doc.party.name}</span>
               {doc.signed_at ? <span>· ditandatangani {formatShortDate(doc.signed_at)}</span> : null}
-            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {canManage && !readOnly ? (
-              <>
-                <Button disabled={!dirty || saveMutation.isPending} onClick={() => saveMutation.mutate()} type="button" variant="outline">
-                  <Save className="h-4 w-4" />
-                  Simpan
-                </Button>
-                {/* A sent document is edited first (it goes back to draft), then generated again. */}
-                {doc.status === "draft" || doc.status === "generated" ? (
-                  <Button disabled={generateMutation.isPending || renderBusy} onClick={() => generateMutation.mutate()} type="button" variant="ops">
-                    <Wand2 className="h-4 w-4" />
-                    {doc.doc_number ? "Generate ulang" : "Generate"}
-                  </Button>
-                ) : null}
-              </>
-            ) : null}
-            {canSend && (issued || doc.status === "signed") ? (
-              <Button disabled={!doc.pdf_ready || !doc.mail_ready || doc.send_in_flight || dirty} onClick={() => setSendOpen(true)} type="button" variant="outline">
-                <Mail className="h-4 w-4" />
-                Kirim email
+        }
+        title={doc.title}
+      >
+        {canManage && !readOnly ? (
+          <>
+            <Button disabled={!dirty || saveMutation.isPending} onClick={() => saveMutation.mutate()} type="button" variant="outline">
+              <Save className="h-4 w-4" />
+              Simpan
+            </Button>
+            {/* A sent document is edited first (it goes back to draft), then generated again. */}
+            {doc.status === "draft" || doc.status === "generated" ? (
+              <Button disabled={generateMutation.isPending || renderBusy} onClick={() => generateMutation.mutate()} type="button" variant="ops">
+                <Wand2 className="h-4 w-4" />
+                {doc.doc_number ? "Generate ulang" : "Generate"}
               </Button>
             ) : null}
-            {canManage && (issued || doc.status === "signed") ? (
-              <Button disabled={dirty} onClick={() => setSignOpen(true)} type="button" variant="outline">
-                <FileCheck2 className="h-4 w-4" />
-                {doc.status === "signed" ? "Perbarui tanda tangan" : "Tandai ditandatangani"}
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      </Card>
+          </>
+        ) : null}
+        {canSend && (issued || doc.status === "signed") ? (
+          <Button disabled={!doc.pdf_ready || !doc.mail_ready || doc.send_in_flight || dirty} onClick={() => setSendOpen(true)} type="button" variant="outline">
+            <Mail className="h-4 w-4" />
+            Kirim email
+          </Button>
+        ) : null}
+        {canManage && (issued || doc.status === "signed") ? (
+          <Button disabled={dirty} onClick={() => setSignOpen(true)} type="button" variant="outline">
+            <FileCheck2 className="h-4 w-4" />
+            {doc.status === "signed" ? "Perbarui tanda tangan" : "Tandai ditandatangani"}
+          </Button>
+        ) : null}
+      </PageHeader>
 
       <div className="space-y-3">
         {companyMissing.length > 0 ? (
@@ -308,13 +309,13 @@ function LegalDocumentPage() {
         ) : null}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Card className="space-y-8 p-6">
           <section className="space-y-4">
-            <h3 className="border-b border-border pb-2 text-[15px] font-semibold text-text-primary">Dokumen</h3>
+            <h3 className="border-b border-border pb-2 text-base font-semibold text-text-primary">Dokumen</h3>
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-1.5 md:col-span-3">
-                <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-title">
+                <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-title">
                   Judul (untuk daftar)
                 </label>
                 <Input
@@ -328,7 +329,7 @@ function LegalDocumentPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-date">
+                <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-date">
                   Tanggal dokumen
                 </label>
                 <Input
@@ -341,10 +342,10 @@ function LegalDocumentPage() {
                   type="date"
                   value={draft.document_date}
                 />
-                <p className="text-[12px] text-text-secondary">Kosong = tanggal saat generate</p>
+                <p className="text-xs text-text-secondary">Kosong = tanggal saat generate</p>
               </div>
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-city">
+                <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-city">
                   Kota penandatanganan
                 </label>
                 <Input
@@ -359,7 +360,7 @@ function LegalDocumentPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <p className="block text-[13px] font-medium text-text-secondary">{spec.party_label}</p>
+                <p className="block text-sm font-medium text-text-secondary">{spec.party_label}</p>
                 <p className="flex h-10 items-center text-sm text-text-primary">{doc.party.name}</p>
               </div>
             </div>
@@ -407,7 +408,7 @@ function LegalDocumentPage() {
 
         <div className="space-y-6">
           <Card className="space-y-4 p-6">
-            <h3 className="text-[15px] font-semibold text-text-primary">File</h3>
+            <h3 className="text-base font-semibold text-text-primary">File</h3>
             {doc.pdf_ready ? (
               <LegalPdfPreview documentId={documentId} version={doc.updated_at} />
             ) : (
@@ -436,13 +437,13 @@ function LegalDocumentPage() {
           </Card>
 
           <Card className="space-y-3 p-6">
-            <h3 className="text-[15px] font-semibold text-text-primary">Riwayat pengiriman</h3>
+            <h3 className="text-base font-semibold text-text-primary">Riwayat pengiriman</h3>
             {(doc.deliveries ?? []).length === 0 ? (
               <p className="text-sm text-text-secondary">Belum pernah dikirim.</p>
             ) : (
               <ul className="space-y-2">
                 {(doc.deliveries ?? []).map((delivery) => (
-                  <li className="flex items-start justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-[13px]" key={delivery.id}>
+                  <li className="flex items-start justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-sm" key={delivery.id}>
                     <div className="min-w-0">
                       <p className="truncate text-text-primary">{delivery.recipient}</p>
                       <p className="text-text-secondary">{formatDateTime(delivery.sent_at ?? delivery.created_at)}</p>
@@ -547,7 +548,7 @@ function SowMilestonePicker({ sowId, disabled, onApply }: { sowId: string; disab
   };
   return (
     <div className="space-y-1.5 rounded-xl border border-border bg-surface-muted/60 p-4">
-      <label className="block text-[13px] font-medium text-text-secondary" htmlFor="bast-milestone">
+      <label className="block text-sm font-medium text-text-secondary" htmlFor="bast-milestone">
         Ambil dari milestone SOW {sowQuery.data.doc_number}
       </label>
       <Select
@@ -557,7 +558,7 @@ function SowMilestonePicker({ sowId, disabled, onApply }: { sowId: string; disab
         options={milestones.map((milestone, index) => ({ value: String(index), label: `Termin ${index + 1} — ${String(milestone.nama ?? "")}` }))}
         placeholder="Pilih milestone"
       />
-      <p className="text-[12px] text-text-secondary">Mengisi termin, nama milestone, nilai tagihan, dan item serah terima.</p>
+      <p className="text-xs text-text-secondary">Mengisi termin, nama milestone, nilai tagihan, dan item serah terima.</p>
     </div>
   );
 }
@@ -604,11 +605,11 @@ function SendDialog({ doc, isOpen, onClose, onSent }: { doc: LegalDocumentDetail
       title="Kirim dokumen"
     >
       <div className="space-y-1.5">
-        <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-recipient">
+        <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-recipient">
           Email penerima
         </label>
         <Input id="legal-recipient" onChange={(event) => setRecipient(event.target.value)} type="email" value={recipient} />
-        <p className="text-[12px] text-text-secondary">Bawaan: email {doc.party.name} di Daftar Pihak. Periksa lagi sebelum mengirim.</p>
+        <p className="text-xs text-text-secondary">Bawaan: email {doc.party.name} di Daftar Pihak. Periksa lagi sebelum mengirim.</p>
       </div>
     </FormModal>
   );
@@ -656,13 +657,13 @@ function SignDialog({ doc, isOpen, onClose, onSigned }: { doc: LegalDocumentDeta
     >
       <div className="space-y-4">
         <div className="space-y-1.5">
-          <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-signed-at">
+          <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-signed-at">
             Tanggal tanda tangan
           </label>
           <Input id="legal-signed-at" max={todayISO()} onChange={(event) => setSignedAt(event.target.value)} required type="date" value={signedAt} />
         </div>
         <div className="space-y-1.5">
-          <label className="block text-[13px] font-medium text-text-secondary" htmlFor="legal-signed-file">
+          <label className="block text-sm font-medium text-text-secondary" htmlFor="legal-signed-file">
             Scan bertanda tangan (PDF, maks. 15 MB, opsional)
           </label>
           <input
@@ -672,7 +673,7 @@ function SignDialog({ doc, isOpen, onClose, onSigned }: { doc: LegalDocumentDeta
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             type="file"
           />
-          {doc.has_signed_copy ? <p className="text-[12px] text-text-secondary">Sudah ada salinan; unggah baru untuk menggantinya.</p> : null}
+          {doc.has_signed_copy ? <p className="text-xs text-text-secondary">Sudah ada salinan; unggah baru untuk menggantinya.</p> : null}
         </div>
       </div>
     </FormModal>

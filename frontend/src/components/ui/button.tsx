@@ -1,36 +1,30 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import { useModuleTheme } from "@/hooks/use-module-theme";
 import { cn } from "@/lib/utils";
 
+const solid = "bg-module text-module-on shadow-xs hover:bg-module/90 active:bg-module/95";
+
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-[600] transition-all duration-150 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.98] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-[0.72]",
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.98] motion-reduce:active:scale-100 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {
-        default:
-          "bg-module text-white shadow-xs hover:brightness-[0.97] dark:border dark:border-module/35 dark:bg-module-light dark:text-[color:var(--module-dark)] dark:hover:border-module/60 dark:hover:bg-module-light dark:hover:text-[color:var(--module-dark)] dark:hover:brightness-110",
-        primary:
-          "bg-module text-white shadow-xs hover:brightness-[0.97] dark:border dark:border-module/35 dark:bg-module-light dark:text-[color:var(--module-dark)] dark:hover:border-module/60 dark:hover:bg-module-light dark:hover:text-[color:var(--module-dark)] dark:hover:brightness-110",
-        ops:
-          "bg-ops text-white shadow-sm hover:bg-ops-dark dark:border dark:border-ops/35 dark:bg-ops-light dark:text-ops-dark dark:hover:border-ops/60 dark:hover:bg-ops-light dark:hover:text-ops-dark dark:hover:brightness-110",
-        hr:
-          "bg-hr text-white shadow-sm hover:bg-hr-dark dark:border dark:border-hr/35 dark:bg-hr-light dark:text-hr-dark dark:hover:border-hr/60 dark:hover:bg-hr-light dark:hover:text-hr-dark dark:hover:brightness-110",
-        mkt:
-          "bg-mkt text-white shadow-sm hover:bg-mkt-dark dark:border dark:border-mkt/35 dark:bg-mkt-light dark:text-mkt-dark dark:hover:border-mkt/60 dark:hover:bg-mkt-light dark:hover:text-mkt-dark dark:hover:brightness-110",
-        secondary:
-          "border-[1.5px] border-module bg-transparent text-[color:var(--module-primary)] hover:bg-module-light hover:text-[color:var(--module-dark)] dark:bg-surface dark:text-[color:var(--module-primary)] dark:hover:border-module/70 dark:hover:bg-module-light dark:hover:text-[color:var(--module-dark)]",
-        outline:
-          "border border-border bg-surface text-text-primary font-[500] hover:border-border/90 hover:bg-surface-muted hover:text-text-primary dark:hover:bg-surface-muted dark:hover:text-text-primary",
-        ghost:
-          "text-text-secondary font-[500] hover:bg-surface-muted hover:text-text-primary dark:hover:bg-surface-muted dark:hover:text-text-primary",
-        danger: "bg-error text-white shadow-xs hover:brightness-95",
+        default: solid,
+        primary: solid,
+        // Kept so existing pages compile; the module colour comes from the page.
+        ops: solid,
+        hr: solid,
+        mkt: solid,
+        secondary: "bg-module-light text-module-dark hover:bg-module-light/70",
+        outline: "border border-border-strong bg-surface text-text-primary hover:bg-surface-muted",
+        ghost: "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
+        danger: "bg-error text-error-foreground shadow-xs hover:bg-error/90",
       },
       size: {
-        default: "h-10 px-5 text-[14px]",
-        sm: "h-9 px-4 text-[14px]",
-        xs: "h-8 px-3 text-[14px]",
+        default: "h-9 px-3.5 text-sm",
+        sm: "h-8 px-3 text-sm",
+        xs: "h-7 px-2.5 text-sm",
         icon: "h-9 w-9 px-0",
       },
     },
@@ -41,26 +35,28 @@ const buttonVariants = cva(
   },
 );
 
+/** Inside a table a filled button on every row competes with the page's one
+ *  main action, so there the default button is drawn as an outline. */
+export const ButtonInTableContext = React.createContext(false);
+
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {}
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, ...props }, ref) => {
-    const { module } = useModuleTheme();
-
-    const resolvedVariant =
-      !variant || variant === "default"
-        ? module.key === "hr"
-          ? "hr"
-          : module.key === "mkt"
-            ? "mkt"
-            : "ops"
-        : variant;
+    const inTable = React.useContext(ButtonInTableContext);
+    const isSolid = !variant || ["default", "primary", "ops", "hr", "mkt"].includes(variant);
 
     return (
       <button
-        className={cn(buttonVariants({ variant: resolvedVariant, size }), className)}
+        className={cn(
+          buttonVariants({
+            variant: inTable && isSolid ? "outline" : variant,
+            size: inTable && (!size || size === "default") ? "sm" : size,
+          }),
+          className,
+        )}
         ref={ref}
         {...props}
       />

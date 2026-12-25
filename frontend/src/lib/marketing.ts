@@ -97,22 +97,21 @@ export function isAdsMetricPlatform(value: string): value is AdsMetricPlatform {
 interface PlatformMeta {
   label: string;
   icon: LucideIcon;
-  badgeClassName: string;
   // Small identity dot for ChannelBadge; the only place the platform colour
-  // shows in the campaign screens (never as a large fill).
+  // shows (never as a large fill).
   dotClassName: string;
 }
 
 const platformMetaMap: Record<CampaignChannel, PlatformMeta> = {
-  meta_ads: { label: "Meta Ads", icon: Megaphone, badgeClassName: "border-transparent bg-platform-meta text-white", dotClassName: "bg-platform-meta" },
-  instagram: { label: "Instagram", icon: Instagram, badgeClassName: "border-transparent bg-platform-instagram text-white", dotClassName: "bg-platform-instagram" },
-  facebook: { label: "Facebook", icon: Facebook, badgeClassName: "border-transparent bg-platform-facebook text-white", dotClassName: "bg-platform-facebook" },
-  google_ads: { label: "Google Ads", icon: Search, badgeClassName: "border-transparent bg-platform-google text-white", dotClassName: "bg-platform-google" },
+  meta_ads: { label: "Meta Ads", icon: Megaphone, dotClassName: "bg-platform-meta" },
+  instagram: { label: "Instagram", icon: Instagram, dotClassName: "bg-platform-instagram" },
+  facebook: { label: "Facebook", icon: Facebook, dotClassName: "bg-platform-facebook" },
+  google_ads: { label: "Google Ads", icon: Search, dotClassName: "bg-platform-google" },
   // The TikTok colour is black; the ring keeps the dot visible on dark surfaces.
-  tiktok: { label: "TikTok", icon: Globe, badgeClassName: "border-transparent bg-platform-tiktok text-white", dotClassName: "bg-platform-tiktok ring-1 ring-text-tertiary" },
-  youtube: { label: "YouTube", icon: Youtube, badgeClassName: "border-transparent bg-platform-youtube text-white", dotClassName: "bg-platform-youtube" },
-  email: { label: "Email", icon: Mail, badgeClassName: "border-transparent bg-platform-email text-white", dotClassName: "bg-platform-email" },
-  other: { label: "Lainnya", icon: Globe, badgeClassName: "border-transparent bg-platform-other text-white", dotClassName: "bg-platform-other" },
+  tiktok: { label: "TikTok", icon: Globe, dotClassName: "bg-platform-tiktok ring-1 ring-text-tertiary" },
+  youtube: { label: "YouTube", icon: Youtube, dotClassName: "bg-platform-youtube" },
+  email: { label: "Email", icon: Mail, dotClassName: "bg-platform-email" },
+  other: { label: "Lainnya", icon: Globe, dotClassName: "bg-platform-other" },
 };
 
 export const campaignChannelOptions: Array<{ value: CampaignChannel; label: string }> = campaignChannels.map((channel) => ({
@@ -405,43 +404,43 @@ export function leadSourceMeta(source: LeadSourceChannel) {
       return {
         label: "WhatsApp",
         icon: MessageCircle,
-        badgeClassName: "border-transparent bg-platform-whatsapp text-white",
+        dotClassName: "bg-platform-whatsapp",
       };
     case "email":
       return {
         label: "Email",
         icon: Mail,
-        badgeClassName: "border-transparent bg-platform-email text-white",
+        dotClassName: "bg-platform-email",
       };
     case "instagram":
       return {
         label: "Instagram",
         icon: Instagram,
-        badgeClassName: "border-transparent bg-platform-instagram text-white",
+        dotClassName: "bg-platform-instagram",
       };
     case "facebook":
       return {
         label: "Facebook",
         icon: Facebook,
-        badgeClassName: "border-transparent bg-platform-facebook text-white",
+        dotClassName: "bg-platform-facebook",
       };
     case "website":
       return {
         label: "Website",
         icon: Globe,
-        badgeClassName: "border-transparent bg-platform-website text-white",
+        dotClassName: "bg-platform-website",
       };
     case "referral":
       return {
         label: "Referral",
         icon: Users,
-        badgeClassName: "border-transparent bg-platform-referral text-white",
+        dotClassName: "bg-platform-referral",
       };
     default:
       return {
         label: "Other",
         icon: Globe,
-        badgeClassName: "border-transparent bg-platform-other text-white",
+        dotClassName: "bg-platform-other",
       };
   }
 }

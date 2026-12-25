@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle2, Clock, Pencil, RefreshCw, ShieldAlert, Trash2, XCircle } from "lucide-react";
 
+import { backLinkClass } from "@/components/shared/detail-list";
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -74,42 +76,39 @@ function DomainDetailPage() {
   const days = daysUntil(domain.expiry_date);
 
   return (
-    <div className="space-y-5 p-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <Link to="/operational/domains" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-info">
+        <Link to="/operational/domains" className={backLinkClass}>
           <ArrowLeft className="h-4 w-4" /> Semua Domain
         </Link>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => detailQuery.refetch()}>
-            <RefreshCw className={cn("mr-1 h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Refresh
+            <RefreshCw className={cn("h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Refresh
           </Button>
           {canEdit && (
             <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              <Pencil className="mr-1 h-4 w-4" /> Edit
+              <Pencil className="h-4 w-4" /> Edit
             </Button>
           )}
           {canDelete && (
             <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="mr-1 h-4 w-4" /> Hapus
+              <Trash2 className="h-4 w-4" /> Hapus
             </Button>
           )}
         </div>
       </div>
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{domain.name}</h1>
-          <p className="text-sm text-text-secondary">{domain.registrar || "Tanpa registrar"}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {domain.dns_check_enabled && <DNSPill status={domain.dns_last_status} />}
-          {domain.dns_alert_active && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-medium text-error">
-              <ShieldAlert className="h-3 w-3" /> Alert aktif
-            </span>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        description={domain.registrar || "Tanpa registrar"}
+        title={domain.name}
+      >
+        {domain.dns_check_enabled && <DNSPill status={domain.dns_last_status} />}
+        {domain.dns_alert_active && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-medium text-error">
+            <ShieldAlert className="h-3 w-3" /> Alert aktif
+          </span>
+        )}
+      </PageHeader>
 
       <Card className="grid gap-3 p-4 md:grid-cols-3">
         <Field label="Status" value={<span className="capitalize">{domain.status}</span>} />
@@ -140,7 +139,7 @@ function DomainDetailPage() {
         <Field label="Last DNS check" value={relativeTime(domain.dns_last_check_at)} />
         {domain.notes && (
           <div className="col-span-full">
-            <div className="text-xs uppercase text-text-tertiary">Notes</div>
+            <div className="text-xs text-text-tertiary">Notes</div>
             <p className="mt-1 whitespace-pre-wrap rounded bg-surface-muted p-2 text-sm">{domain.notes}</p>
           </div>
         )}
@@ -182,7 +181,7 @@ function DomainDetailPage() {
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs uppercase text-text-tertiary">{label}</div>
+      <div className="text-xs text-text-tertiary">{label}</div>
       <div className="mt-0.5 text-sm font-medium">{value}</div>
     </div>
   );

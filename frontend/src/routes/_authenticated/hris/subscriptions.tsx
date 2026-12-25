@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Banknote, CalendarClock, CreditCard, Plus } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { ExportButton } from "@/components/shared/export-button";
@@ -107,7 +108,7 @@ function SubscriptionsPage() {
       cell: (subscription) => (
         <div className="space-y-1">
           <p className="font-semibold text-text-primary">{subscription.name}</p>
-          <p className="text-[13px] text-text-secondary">
+          <p className="text-sm text-text-secondary">
             {subscription.vendor} | {subscription.category}
           </p>
         </div>
@@ -130,9 +131,9 @@ function SubscriptionsPage() {
       align: "right",
       sortable: true,
       cell: (subscription) => (
-        <div className="space-y-1 text-right font-mono tabular-nums">
+        <div className="space-y-1 text-right tabular-nums">
           <p>{formatIDR(subscription.cost_amount)}</p>
-          <p className="text-[12px] text-text-secondary">{subscription.billing_cycle}</p>
+          <p className="text-xs text-text-secondary">{subscription.billing_cycle}</p>
         </div>
       ),
     },
@@ -188,37 +189,26 @@ function SubscriptionsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">
-              HRIS subscriptions
-            </p>
-            <h3 className="text-[28px] font-[700] text-text-primary">Subscription tracking</h3>
-            <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-text-secondary">
-              Track software spend, renewal risk, and the employee responsible for each tool.
-            </p>
-          </div>
+      <PageHeader
+        description="Pantau biaya langganan software, jadwal perpanjangan, dan penanggung jawabnya."
+        title="Subscriptions"
+      >
+        <PermissionGate permission={permissions.hrisSubscriptionView}>
+          <ExportButton
+            endpoint="/hris/subscriptions/export"
+            filename="subscriptions-report"
+            formats={["pdf", "xlsx"]}
+          />
+        </PermissionGate>
+        <PermissionGate permission={permissions.hrisSubscriptionCreate}>
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add subscription
+          </Button>
+        </PermissionGate>
+      </PageHeader>
 
-          <div className="flex flex-wrap gap-3">
-            <PermissionGate permission={permissions.hrisSubscriptionView}>
-              <ExportButton
-                endpoint="/hris/subscriptions/export"
-                filename="subscriptions-report"
-                formats={["pdf", "xlsx"]}
-              />
-            </PermissionGate>
-            <PermissionGate permission={permissions.hrisSubscriptionCreate}>
-              <Button onClick={() => setIsCreateOpen(true)}>
-                <Plus className="h-4 w-4" />
-                Add subscription
-              </Button>
-            </PermissionGate>
-          </div>
-        </div>
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="stat-strip">
         <StatCard
           helper="Average monthly subscription spend"
           icon={Banknote}
@@ -247,10 +237,7 @@ function SubscriptionsPage() {
       <Card className="p-6">
         <div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-              Renewal alerts
-            </p>
-            <h4 className="text-[20px] font-[700] text-text-primary">Unread alerts</h4>
+            <h4 className="text-base font-semibold text-text-primary">Unread alerts</h4>
           </div>
           <StatusBadge
             status={unreadAlerts.length > 0 ? `${unreadAlerts.length} unread` : "No unread"}
@@ -269,7 +256,7 @@ function SubscriptionsPage() {
                   <p className="font-semibold text-text-primary">{alert.subscription_name}</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={alert.alert_type} variant="renewal-alert" />
-                    <span className="text-[13px] text-text-secondary">
+                    <span className="text-sm text-text-secondary">
                       {new Date(alert.created_at).toLocaleString("id-ID")}
                     </span>
                   </div>

@@ -67,7 +67,7 @@ export function KanbanDialogs({
 			title={columnModal?.mode === "edit" ? "Edit kolom" : "Buat kolom"}
 			subtitle="Gunakan nama singkat dan warna aksen yang jelas agar kolom mudah dipindai di board.">
 			<div className="space-y-2">
-				<label className="text-[13px] font-[600] text-text-primary">
+				<label className="text-sm font-semibold text-text-primary">
 					Nama kolom
 				</label>
 				<Input
@@ -83,7 +83,7 @@ export function KanbanDialogs({
 				/>
 			</div>
 			<div className="space-y-2">
-				<p className="text-[13px] font-[600] text-text-primary">
+				<p className="text-sm font-semibold text-text-primary">
 					Warna aksen
 				</p>
 				<div className="flex flex-wrap gap-2">

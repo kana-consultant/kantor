@@ -6,7 +6,7 @@ import type { TaskFormValues } from "@/types/kanban";
 import type { ProjectMember } from "@/types/project";
 
 const selectClassName =
-	"flex h-[44px] w-full rounded-[6px] border border-border bg-surface px-3 py-2 text-[14px] text-text-primary shadow-sm outline-none transition-all focus-visible:border-ops focus-visible:bg-surface focus-visible:ring-4 focus-visible:ring-ops/10";
+	"flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
 
 export function TaskTitleField({
 	form,
@@ -23,7 +23,7 @@ export function TaskTitleField({
 	return (
 		<div className={cn("grid gap-2", className)}>
 			<label
-				className="text-[13px] font-[600] text-text-primary"
+				className="text-sm font-semibold text-text-primary"
 				htmlFor="task-title">
 				Judul<span className="ml-0.5 text-priority-high">*</span>
 			</label>
@@ -33,7 +33,7 @@ export function TaskTitleField({
 				{...register("title")}
 			/>
 			{errors.title ? (
-				<p className="text-[13px] font-[500] text-priority-high">
+				<p className="text-sm font-medium text-priority-high">
 					{errors.title.message}
 				</p>
 			) : null}
@@ -58,7 +58,7 @@ export function TaskMetaFields({
 		<div className={cn("grid gap-5 md:grid-cols-2", className)}>
 			<div className="grid gap-2">
 				<label
-					className="text-[13px] font-[600] text-text-primary"
+					className="text-sm font-semibold text-text-primary"
 					htmlFor={`${idPrefix}-assignee`}>
 					PIC
 				</label>
@@ -79,7 +79,7 @@ export function TaskMetaFields({
 
 			<div className="grid gap-2">
 				<label
-					className="text-[13px] font-[600] text-text-primary"
+					className="text-sm font-semibold text-text-primary"
 					htmlFor={`${idPrefix}-due-date`}>
 					Deadline
 				</label>
@@ -93,7 +93,7 @@ export function TaskMetaFields({
 
 			<div className="grid gap-2">
 				<label
-					className="text-[13px] font-[600] text-text-primary"
+					className="text-sm font-semibold text-text-primary"
 					htmlFor={`${idPrefix}-priority`}>
 					Prioritas
 				</label>
@@ -110,7 +110,7 @@ export function TaskMetaFields({
 
 			<div className="grid gap-2">
 				<label
-					className="text-[13px] font-[600] text-text-primary"
+					className="text-sm font-semibold text-text-primary"
 					htmlFor={`${idPrefix}-label`}>
 					Label
 				</label>

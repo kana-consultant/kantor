@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BriefcaseBusiness, Pencil, Save } from "lucide-react";
+import { Pencil, Save } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -69,16 +69,11 @@ export function EmploymentDataCard({
   const onSubmit = handleSubmit((values) => saveMutation.mutate(values));
 
   return (
-    <Card className="space-y-5 p-6">
+    <Card className="space-y-4 p-5">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="rounded-md bg-hr-light p-3 text-hr">
-            <BriefcaseBusiness className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="font-display text-[18px] font-[700] text-text-primary">Data Kepegawaian</h3>
-            <p className="mt-1 text-sm text-text-secondary">Kode karyawan dan jabatan untuk slip gaji dan kontrak.</p>
-          </div>
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Data kepegawaian</h2>
+          <p className="mt-0.5 text-sm text-text-secondary">Kode karyawan dan jabatan untuk slip gaji dan kontrak.</p>
         </div>
         {canEdit && !isEditing && profile ? (
           <Button onClick={() => setIsEditing(true)} size="sm" type="button" variant="outline">
@@ -96,13 +91,13 @@ export function EmploymentDataCard({
           <Skeleton className="h-16 rounded-lg" />
         </div>
       ) : profile ? (
-        <div className="grid gap-4">
-          <div className="rounded-[22px] border border-border/70 bg-background/70 p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Kode karyawan</p>
+        <div className="divide-y divide-border">
+          <div className="pb-3">
+            <p className="text-sm text-text-secondary">Kode karyawan</p>
             {profile.employee_code ? (
-              <p className="mt-2 font-mono text-sm font-semibold">{profile.employee_code}</p>
+              <p className="mt-0.5 font-mono text-sm font-medium">{profile.employee_code}</p>
             ) : (
-              <p className="mt-2 text-sm font-semibold text-text-secondary">Belum ada</p>
+              <p className="mt-0.5 text-sm font-medium text-text-primary">Belum ada</p>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
               Dibuat otomatis saat slip gaji atau kontrak pertama dibuat, dan tidak bisa diubah.
@@ -110,8 +105,8 @@ export function EmploymentDataCard({
           </div>
 
           {isEditing ? (
-            <form className="space-y-3 rounded-[22px] border border-border/70 bg-background/70 p-4" noValidate onSubmit={onSubmit}>
-              <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground" htmlFor="hr-job-title">
+            <form className="space-y-2 pt-3" noValidate onSubmit={onSubmit}>
+              <label className="text-sm font-medium text-text-primary" htmlFor="hr-job-title">
                 Jabatan
               </label>
               <Input
@@ -144,9 +139,9 @@ export function EmploymentDataCard({
               </div>
             </form>
           ) : (
-            <div className="rounded-[22px] border border-border/70 bg-background/70 p-4">
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Jabatan</p>
-              <p className="mt-2 text-sm font-semibold">{profile.job_title || "-"}</p>
+            <div className="pt-3">
+              <p className="text-sm text-text-secondary">Jabatan</p>
+              <p className="mt-0.5 text-sm font-medium text-text-primary">{profile.job_title || "-"}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Terpisah dari tipe kepegawaian (Full Time, Part Time, Internship, dan seterusnya).
               </p>

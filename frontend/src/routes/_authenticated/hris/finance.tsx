@@ -8,9 +8,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -19,6 +16,9 @@ import {
 import { z } from "zod";
 import { ArrowDownCircle, ArrowUpCircle, Plus, Scale } from "lucide-react";
 
+import { BreakdownBars, ChartLegend } from "@/components/shared/chart-parts";
+import { ViewTabs } from "@/components/shared/view-tabs";
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { ExportButton } from "@/components/shared/export-button";
@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
+import { chartAxis, chartBarCursor, chartBarSize, chartColors, chartGrid, chartTooltip } from "@/lib/chart-theme";
 import { formatIDR } from "@/lib/currency";
 import { extractDateInputValue, formatCalendarDate, formatDateInputValue } from "@/lib/date";
 import { useRBAC } from "@/hooks/use-rbac";
@@ -80,7 +81,6 @@ const defaultFilters: FinanceRecordFilters = {
   status: "",
 };
 
-const pieColors = ["#36B37E", "#FF5630", "#0065FF", "#6554C0", "#FF8B00", "#00B8D9"];
 
 export const Route = createFileRoute("/_authenticated/hris/finance")({
   beforeLoad: async () => {
@@ -231,7 +231,7 @@ function FinancePage() {
       cell: (record) => (
         <div className="space-y-1">
           <p className="font-semibold text-text-primary">{record.description}</p>
-          <p className="text-[13px] text-text-secondary">{record.category_name}</p>
+          <p className="text-sm text-text-secondary">{record.category_name}</p>
         </div>
       ),
     },
@@ -265,7 +265,7 @@ function FinancePage() {
       align: "right",
       sortable: true,
       cell: (record) => (
-        <span className={record.type === "income" ? "font-mono tabular-nums text-success" : "font-mono tabular-nums text-error"}>
+        <span className={record.type === "income" ? "tabular-nums text-success" : "tabular-nums text-error"}>
           {record.type === "income" ? "+" : "-"}
           {formatIDR(record.amount)}
         </span>
@@ -364,97 +364,89 @@ function FinancePage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">
-              HRIS finance
-            </p>
-            <h3 className="text-[28px] font-[700] text-text-primary">Income and outcome control</h3>
-            <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-text-secondary">
-              Maintain monthly records, move entries through approval, and review the yearly trend in one place.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => setActiveTab("records")} variant={activeTab === "records" ? undefined : "outline"}>
-              Records
+      <PageHeader
+        description="Catat pemasukan dan pengeluaran, ajukan untuk disetujui, dan lihat tren setahun."
+        title="Finance"
+      >
+        <PermissionGate permission={permissions.hrisFinanceView}>
+          <ExportButton
+            endpoint="/hris/finance/export"
+            filename="finance-report"
+            filters={{
+              category: filters.category,
+              month: filters.month,
+              status: filters.status,
+              type: filters.type,
+              year: filters.year,
+            }}
+            formats={["csv", "pdf", "xlsx"]}
+          />
+        </PermissionGate>
+        {activeTab === "records" ? (
+          <PermissionGate permission={permissions.hrisFinanceCreate}>
+            <Button
+              onClick={() => {
+                setEditingRecord(null);
+                resetRecordForm(recordForm);
+                setShowRecordForm(true);
+              }}
+              type="button"
+            >
+              <Plus className="h-4 w-4" />
+              New record
             </Button>
-            <Button onClick={() => setActiveTab("dashboard")} variant={activeTab === "dashboard" ? undefined : "outline"}>
-              Dashboard
-            </Button>
-            <PermissionGate permission={permissions.hrisFinanceView}>
-              <ExportButton
-                endpoint="/hris/finance/export"
-                filename="finance-report"
-                filters={{
-                  category: filters.category,
-                  month: filters.month,
-                  status: filters.status,
-                  type: filters.type,
-                  year: filters.year,
-                }}
-                formats={["csv", "pdf", "xlsx"]}
-              />
-            </PermissionGate>
-          </div>
-        </div>
-      </Card>
+          </PermissionGate>
+        ) : null}
+      </PageHeader>
+
+      <ViewTabs
+        label="Tampilan keuangan"
+        onChange={setActiveTab}
+        options={[
+          { value: "records", label: "Records" },
+          { value: "dashboard", label: "Dashboard" },
+        ]}
+        value={activeTab}
+      />
 
       {activeTab === "records" ? (
         <div className="space-y-6">
-          <Card className="p-6">
-            <div className="grid gap-3 lg:grid-cols-6">
-              <select
-                className="field-select"
-                onChange={(event) => setFilters((prev) => ({ ...prev, type: event.target.value, page: 1 }))}
-                value={filters.type}
-              >
-                <option value="">All types</option>
-                <option value="income">Income</option>
-                <option value="outcome">Outcome</option>
-              </select>
-              <select
-                className="field-select"
-                onChange={(event) => setFilters((prev) => ({ ...prev, category: event.target.value, page: 1 }))}
-                value={filters.category}
-              >
-                <option value="">All categories</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              <Input onChange={(event) => setFilters((prev) => ({ ...prev, month: event.target.value, page: 1 }))} placeholder="Month" type="number" value={filters.month} />
-              <Input onChange={(event) => setFilters((prev) => ({ ...prev, year: event.target.value, page: 1 }))} placeholder="Year" type="number" value={filters.year} />
-              <select
-                className="field-select"
-                onChange={(event) => setFilters((prev) => ({ ...prev, status: event.target.value, page: 1 }))}
-                value={filters.status}
-              >
-                <option value="">All statuses</option>
-                <option value="draft">Draft</option>
-                <option value="pending_review">Pending review</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </select>
-            </div>
-            <div className="mt-4">
-              <PermissionGate permission={permissions.hrisFinanceCreate}>
-                <Button
-                  onClick={() => {
-                    setEditingRecord(null);
-                    resetRecordForm(recordForm);
-                    setShowRecordForm(true);
-                  }}
-                  type="button"
-                >
-                  <Plus className="h-4 w-4" />
-                  New record
-                </Button>
-              </PermissionGate>
-            </div>
-          </Card>
+          <div className="filter-bar">
+            <select
+              className="field-select"
+              onChange={(event) => setFilters((prev) => ({ ...prev, type: event.target.value, page: 1 }))}
+              value={filters.type}
+            >
+              <option value="">All types</option>
+              <option value="income">Income</option>
+              <option value="outcome">Outcome</option>
+            </select>
+            <select
+              className="field-select"
+              onChange={(event) => setFilters((prev) => ({ ...prev, category: event.target.value, page: 1 }))}
+              value={filters.category}
+            >
+              <option value="">All categories</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+            <Input onChange={(event) => setFilters((prev) => ({ ...prev, month: event.target.value, page: 1 }))} placeholder="Month" type="number" value={filters.month} />
+            <Input onChange={(event) => setFilters((prev) => ({ ...prev, year: event.target.value, page: 1 }))} placeholder="Year" type="number" value={filters.year} />
+            <select
+              className="field-select"
+              onChange={(event) => setFilters((prev) => ({ ...prev, status: event.target.value, page: 1 }))}
+              value={filters.status}
+            >
+              <option value="">All statuses</option>
+              <option value="draft">Draft</option>
+              <option value="pending_review">Pending review</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
 
           {recordsQuery.error instanceof Error ? (
             <Card className="p-6 text-sm text-error">{recordsQuery.error.message}</Card>
@@ -484,10 +476,7 @@ function FinancePage() {
             {canManageCategories ? (
               <Card className="p-6">
                 <div className="mb-4">
-                  <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-                    Finance categories
-                  </p>
-                  <h4 className="text-[20px] font-[700] text-text-primary">Manage categories</h4>
+                  <h4 className="text-base font-semibold text-text-primary">Manage categories</h4>
                 </div>
                 <div className="flex justify-end">
                   <Button
@@ -508,7 +497,7 @@ function FinancePage() {
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="font-semibold text-text-primary">{category.name}</p>
-                          <p className="text-[12px] capitalize text-text-secondary">{category.type}</p>
+                          <p className="text-xs capitalize text-text-secondary">{category.type}</p>
                         </div>
                         {category.is_default ? (
                           <StatusBadge status="default" />
@@ -541,7 +530,7 @@ function FinancePage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="stat-strip">
             <StatCard
               helper="Approved income this year"
               icon={ArrowUpCircle}
@@ -568,14 +557,12 @@ function FinancePage() {
             />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[2fr,1fr]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card className="p-6">
               <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-                    Monthly trend
-                  </p>
-                  <h4 className="text-[20px] font-[700] text-text-primary">Income vs outcome</h4>
+                  <h4 className="text-base font-semibold text-text-primary">Pemasukan dan pengeluaran per bulan</h4>
+                  <ChartLegend items={[{ label: "Pemasukan", color: chartColors.income }, { label: "Pengeluaran", color: chartColors.outcome }]} />
                 </div>
                 <Input
                   className="w-32"
@@ -587,12 +574,12 @@ function FinancePage() {
               <div className="mt-6 h-[320px]">
                 <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
                   <BarChart data={summaryQuery.data?.monthly ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" />
-                    <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 1000000)} jt`} />
-                    <Tooltip formatter={(value) => formatIDR(Number(value))} />
-                    <Bar dataKey="income" fill="#36B37E" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="outcome" fill="#FF5630" radius={[4, 4, 0, 0]} />
+                    <CartesianGrid {...chartGrid} vertical={false} />
+                    <XAxis {...chartAxis} dataKey="month" tickFormatter={formatMonth} />
+                    <YAxis {...chartAxis} tickFormatter={(value) => `${(Number(value) / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`} />
+                    <Tooltip {...chartTooltip} cursor={chartBarCursor} formatter={(value) => formatIDR(Number(value))} labelFormatter={formatMonth} />
+                    <Bar dataKey="income" fill={chartColors.income} maxBarSize={chartBarSize} name="Pemasukan" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="outcome" fill={chartColors.outcome} maxBarSize={chartBarSize} name="Pengeluaran" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -600,41 +587,13 @@ function FinancePage() {
 
             <Card className="p-6">
               <div className="border-b border-border pb-4">
-                <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-                  Category mix
-                </p>
-                <h4 className="text-[20px] font-[700] text-text-primary">Breakdown</h4>
+                <h4 className="text-base font-semibold text-text-primary">Per kategori</h4>
               </div>
-              <div className="mt-6 h-[260px]">
-                <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
-                  <PieChart>
-                    <Pie
-                      cx="50%"
-                      cy="50%"
-                      data={byCategoryRows.map(([name, value]) => ({ name, value }))}
-                      dataKey="value"
-                      innerRadius={55}
-                      outerRadius={90}
-                      paddingAngle={3}
-                    >
-                      {byCategoryRows.map(([name], index) => (
-                        <Cell fill={pieColors[index % pieColors.length]} key={name} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value) => formatIDR(Number(value))} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="space-y-2">
-                {byCategoryRows.map(([name, value], index) => (
-                  <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface-muted px-4 py-3" key={name}>
-                    <div className="flex items-center gap-3">
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: pieColors[index % pieColors.length] }} />
-                      <span className="text-sm font-medium text-text-primary">{name}</span>
-                    </div>
-                    <span className="font-mono text-sm tabular-nums text-text-secondary">{formatIDR(value)}</span>
-                  </div>
-                ))}
+              <div className="mt-5">
+                <BreakdownBars
+                  formatValue={formatIDR}
+                  rows={byCategoryRows.map(([name, value]) => ({ key: name, label: name, value }))}
+                />
               </div>
             </Card>
           </div>
@@ -664,7 +623,7 @@ function FinancePage() {
               <option value="income">Pemasukan</option>
               <option value="outcome">Pengeluaran</option>
             </select>
-            {recordForm.formState.errors.type ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{recordForm.formState.errors.type.message}</p> : null}
+            {recordForm.formState.errors.type ? <p className="mt-1 text-xs font-medium text-priority-high">{recordForm.formState.errors.type.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
@@ -678,7 +637,7 @@ function FinancePage() {
                 </option>
               ))}
             </select>
-            {recordForm.formState.errors.category_id ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{recordForm.formState.errors.category_id.message}</p> : null}
+            {recordForm.formState.errors.category_id ? <p className="mt-1 text-xs font-medium text-priority-high">{recordForm.formState.errors.category_id.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
@@ -696,21 +655,21 @@ function FinancePage() {
                 />
               )}
             />
-            {recordForm.formState.errors.amount ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{recordForm.formState.errors.amount.message}</p> : null}
+            {recordForm.formState.errors.amount ? <p className="mt-1 text-xs font-medium text-priority-high">{recordForm.formState.errors.amount.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Tanggal<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...recordForm.register("record_date")} type="date" />
-            {recordForm.formState.errors.record_date ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{recordForm.formState.errors.record_date.message}</p> : null}
+            {recordForm.formState.errors.record_date ? <p className="mt-1 text-xs font-medium text-priority-high">{recordForm.formState.errors.record_date.message}</p> : null}
           </div>
           <div className="lg:col-span-2">
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Deskripsi<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...recordForm.register("description")} placeholder="Deskripsi" />
-            {recordForm.formState.errors.description ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{recordForm.formState.errors.description.message}</p> : null}
+            {recordForm.formState.errors.description ? <p className="mt-1 text-xs font-medium text-priority-high">{recordForm.formState.errors.description.message}</p> : null}
           </div>
         </div>
       </FormModal>
@@ -735,7 +694,7 @@ function FinancePage() {
               Nama<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...categoryForm.register("name")} placeholder="Nama kategori" />
-            {categoryForm.formState.errors.name ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{categoryForm.formState.errors.name.message}</p> : null}
+            {categoryForm.formState.errors.name ? <p className="mt-1 text-xs font-medium text-priority-high">{categoryForm.formState.errors.name.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
@@ -745,7 +704,7 @@ function FinancePage() {
               <option value="income">Pemasukan</option>
               <option value="outcome">Pengeluaran</option>
             </select>
-            {categoryForm.formState.errors.type ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{categoryForm.formState.errors.type.message}</p> : null}
+            {categoryForm.formState.errors.type ? <p className="mt-1 text-xs font-medium text-priority-high">{categoryForm.formState.errors.type.message}</p> : null}
           </div>
         </div>
       </FormModal>
@@ -808,4 +767,8 @@ function resetRecordForm(form: Pick<ReturnType<typeof useForm<FinanceRecordFormV
 async function invalidateFinance(queryClient: ReturnType<typeof useQueryClient>, year: number) {
   await queryClient.invalidateQueries({ queryKey: financeKeys.all });
   await queryClient.invalidateQueries({ queryKey: financeKeys.summary(year) });
+}
+
+function formatMonth(month: unknown) {
+  return new Date(2000, Number(month) - 1, 1).toLocaleDateString("id-ID", { month: "short" });
 }

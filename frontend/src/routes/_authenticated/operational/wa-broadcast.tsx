@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  MessageCircle,
   Play,
   Square,
   Send,
@@ -21,10 +20,16 @@ import {
   Copy,
   Settings,
   Save,
+  AlertTriangle,
+  CheckCheck,
+  SkipForward,
 } from "lucide-react";
 
+import { ViewTabs } from "@/components/shared/view-tabs";
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
+import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge as SharedStatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -93,32 +98,17 @@ function WABroadcastPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-3">
-          <MessageCircle className="h-6 w-6 text-ops" />
-          <h1 className="text-2xl font-bold">WA Broadcast</h1>
-        </div>
-        <p className="mt-1 text-sm text-text-secondary">
-          Kelola WhatsApp broadcast, template pesan, dan jadwal pengiriman otomatis
-        </p>
-      </div>
+      <PageHeader
+        description="Kelola WhatsApp broadcast, template pesan, dan jadwal pengiriman otomatis."
+        title="WA Broadcast"
+      />
 
-      <div className="flex gap-1 rounded-lg bg-surface-muted p-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={cn(
-              "rounded-md px-4 py-2 text-sm font-medium transition-colors",
-              activeTab === tab.key
-                ? "bg-surface text-text-primary shadow-sm"
-                : "text-text-secondary hover:text-text-primary"
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <ViewTabs
+        label="Bagian WA Broadcast"
+        onChange={setActiveTab}
+        options={tabs.map((tab) => ({ value: tab.key, label: tab.label }))}
+        value={activeTab}
+      />
 
       {activeTab === "dashboard" && <DashboardTab />}
       {activeTab === "templates" && <TemplatesTab />}
@@ -174,18 +164,18 @@ function DashboardTab() {
       {/* Connection Card */}
       <Card className="p-6">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Koneksi WhatsApp</h3>
+          <h2 className="text-base font-semibold text-text-primary">Koneksi WhatsApp</h2>
           {enabled && (
             <div className="flex items-center gap-2">
               {canManage && !isConnected && !isScanning && (
                 <Button size="sm" onClick={() => startMutation.mutate()} disabled={startMutation.isPending}>
-                  <Play className="mr-1.5 h-3.5 w-3.5" />
+                  <Play className="h-3.5 w-3.5" />
                   {startMutation.isPending ? "Memulai..." : isFailed ? "Reconnect" : "Start Session"}
                 </Button>
               )}
               {canManage && isConnected && (
                 <Button size="sm" variant="outline" onClick={() => stopMutation.mutate()} disabled={stopMutation.isPending}>
-                  <Square className="mr-1.5 h-3.5 w-3.5" />
+                  <Square className="h-3.5 w-3.5" />
                   {stopMutation.isPending ? "Stopping..." : "Stop Session"}
                 </Button>
               )}
@@ -195,7 +185,7 @@ function DashboardTab() {
 
         {!enabled ? (
           <div className="mt-4 flex items-center gap-3 rounded-lg border border-border bg-surface-muted p-4">
-            <WifiOff className="h-5 w-5 text-text-secondary" />
+            <WifiOff className="h-5 w-5 shrink-0 text-text-secondary" />
             <p className="text-sm text-text-secondary">
               WA Broadcast belum dikonfigurasi. Buka tab <strong>Settings</strong> untuk mengatur koneksi WhatsApp.
             </p>
@@ -206,16 +196,16 @@ function DashboardTab() {
             <div className="flex items-center gap-3">
               <div className={cn(
                 "flex h-10 w-10 items-center justify-center rounded-full",
-                isConnected ? "bg-green-100" : isScanning ? "bg-yellow-100" : isFailed ? "bg-red-100" : "bg-surface-muted"
+                isConnected ? "bg-success-light" : isScanning ? "bg-warning-light" : isFailed ? "bg-error-light" : "bg-surface-muted"
               )}>
                 {isConnected ? (
-                  <Wifi className="h-5 w-5 text-green-600" />
+                  <Wifi className="h-5 w-5 text-success" />
                 ) : isScanning ? (
-                  <QrCode className="h-5 w-5 text-yellow-600" />
+                  <QrCode className="h-5 w-5 text-warning" />
                 ) : isFailed ? (
-                  <WifiOff className="h-5 w-5 text-red-500" />
+                  <WifiOff className="h-5 w-5 text-error" />
                 ) : isStarting ? (
-                  <RefreshCw className="h-5 w-5 animate-spin text-yellow-600" />
+                  <RefreshCw className="h-5 w-5 animate-spin text-warning" />
                 ) : (
                   <WifiOff className="h-5 w-5 text-text-secondary" />
                 )}
@@ -258,7 +248,7 @@ function DashboardTab() {
 
             {/* QR Code display — only when WAHA is in SCAN_QR_CODE state */}
             {isScanning && qrQuery.data?.qr && (
-              <div className="flex flex-col items-center gap-4 rounded-lg border border-yellow-200 bg-yellow-50/50 p-6 dark:border-yellow-800 dark:bg-yellow-950/20">
+              <div className="flex flex-col items-center gap-4 rounded-lg border border-warning/25 bg-warning-light p-6">
                 {qrQuery.data.qr.startsWith("data:") ? (
                   <img src={qrQuery.data.qr} alt="WhatsApp QR Code" className="h-[264px] w-[264px] rounded-lg bg-white p-2" />
                 ) : (
@@ -267,7 +257,7 @@ function DashboardTab() {
                   </div>
                 )}
                 <div className="text-center">
-                  <p className="text-sm font-medium text-yellow-800 dark:text-yellow-300">
+                  <p className="text-sm font-medium text-warning">
                     Scan QR code ini
                   </p>
                   <p className="mt-1 text-xs text-text-secondary">
@@ -287,32 +277,16 @@ function DashboardTab() {
       </Card>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary">Terkirim Hari Ini</p>
-          <p className="mt-1 text-2xl font-bold">{summaryQuery.data?.sent_today ?? 0}</p>
-          <div className="mt-2 h-1.5 rounded-full bg-surface-muted">
-            <div
-              className="h-1.5 rounded-full bg-green-500 transition-all"
-              style={{ width: `${Math.min(100, ((summaryQuery.data?.sent_today ?? 0) / Math.max(1, summaryQuery.data?.daily_limit ?? 50)) * 100)}%` }}
-            />
-          </div>
-          <p className="mt-1 text-xs text-text-secondary">
-            / {summaryQuery.data?.daily_limit ?? 50} daily limit
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary">Gagal</p>
-          <p className="mt-1 text-2xl font-bold text-red-500">{summaryQuery.data?.total_failed ?? 0}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary">Dilewati</p>
-          <p className="mt-1 text-2xl font-bold text-yellow-500">{summaryQuery.data?.total_skipped ?? 0}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary">Total Terkirim</p>
-          <p className="mt-1 text-2xl font-bold">{summaryQuery.data?.total_sent ?? 0}</p>
-        </Card>
+      <div className="stat-strip">
+        <StatCard
+          helper={`Batas ${summaryQuery.data?.daily_limit ?? 50} pesan per hari`}
+          icon={Send}
+          label="Terkirim hari ini"
+          value={String(summaryQuery.data?.sent_today ?? 0)}
+        />
+        <StatCard icon={AlertTriangle} label="Gagal" tone="error" value={String(summaryQuery.data?.total_failed ?? 0)} />
+        <StatCard icon={SkipForward} label="Dilewati" tone="warning" value={String(summaryQuery.data?.total_skipped ?? 0)} />
+        <StatCard icon={CheckCheck} label="Total terkirim" value={String(summaryQuery.data?.total_sent ?? 0)} />
       </div>
 
       {/* Quick Send */}
@@ -320,11 +294,11 @@ function DashboardTab() {
         <Card className="p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-semibold">Quick Send</h3>
+              <h2 className="text-base font-semibold text-text-primary">Quick Send</h2>
               <p className="text-sm text-text-secondary">Kirim pesan WhatsApp langsung ke nomor tertentu</p>
             </div>
             <Button size="sm" onClick={() => setQuickSendOpen(true)}>
-              <Send className="mr-1.5 h-3.5 w-3.5" /> Kirim Pesan
+              <Send className="h-3.5 w-3.5" /> Kirim Pesan
             </Button>
           </div>
         </Card>
@@ -370,12 +344,12 @@ function QuickSendDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
             />
           </div>
           {mutation.isError && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-600">
+            <div className="rounded-md bg-error-light p-3 text-sm text-error">
               Gagal mengirim pesan. Pastikan sesi WhatsApp aktif.
             </div>
           )}
           {mutation.isSuccess && (
-            <div className="rounded-md bg-green-50 p-3 text-sm text-green-600">
+            <div className="rounded-md bg-success-light p-3 text-sm text-success">
               Pesan berhasil dikirim!
             </div>
           )}
@@ -561,7 +535,7 @@ function TemplatesTab() {
           ) : null}
           {canManage && !template.is_system ? (
             <Button
-              className="h-8 w-8 text-red-500 hover:text-red-600"
+              className="h-8 w-8 text-error hover:text-error"
               onClick={() => setTemplateToDelete(template)}
               size="icon"
               title="Hapus"
@@ -612,11 +586,11 @@ function TemplatesTab() {
               onClick={() => generateDefaultsMutation.mutate()}
               disabled={generateDefaultsMutation.isPending}
             >
-              <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", generateDefaultsMutation.isPending && "animate-spin")} />
+              <RefreshCw className={cn("h-3.5 w-3.5", generateDefaultsMutation.isPending && "animate-spin")} />
               {generateDefaultsMutation.isPending ? "Membuat Default..." : "Generate Template Default"}
             </Button>
             <Button className="w-full sm:w-auto" size="sm" onClick={() => setCreateOpen(true)}>
-              <Plus className="mr-1.5 h-3.5 w-3.5" /> Buat Template
+              <Plus className="h-3.5 w-3.5" /> Buat Template
             </Button>
           </div>
         ) : null}
@@ -753,7 +727,7 @@ function TemplateFormDialog({ template, onClose }: { template: WATemplate | null
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-5 sm:max-h-[70vh]">
-          <div className="grid gap-5 lg:grid-cols-[1.05fr,0.95fr]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
             <Card className="order-1 p-4 sm:p-5 lg:col-start-1">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -803,12 +777,12 @@ function TemplateFormDialog({ template, onClose }: { template: WATemplate | null
               </div>
             </Card>
 
-            <Card className="order-2 border-blue-200 bg-blue-50/70 p-4 dark:border-blue-800 dark:bg-blue-950/20 sm:p-5 lg:col-start-2 lg:row-start-1">
+            <Card className="order-2 border-info/25 bg-info-light p-4 sm:p-5 lg:col-start-2 lg:row-start-1">
               <div className="mb-3 flex items-center gap-2">
-                <Info className="h-4 w-4 text-blue-600" />
-                <span className="text-sm font-semibold text-blue-700 dark:text-blue-400">Variabel yang tersedia</span>
+                <Info className="h-4 w-4 text-info" />
+                <span className="text-sm font-semibold text-info">Variabel yang tersedia</span>
               </div>
-              <p className="mb-3 text-xs leading-5 text-blue-700/90 dark:text-blue-300">
+              <p className="mb-3 text-xs leading-5 text-info">
                 Klik variabel untuk menyisipkan ke body template. Format: {"{{nama_variabel}}"}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -817,7 +791,7 @@ function TemplateFormDialog({ template, onClose }: { template: WATemplate | null
                     key={v}
                     type="button"
                     onClick={() => insertVariable(v)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-blue-300 bg-white px-3 py-1.5 text-xs font-mono text-blue-700 transition hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-info/25 bg-surface px-3 py-1.5 text-xs font-mono text-info transition hover:bg-info-light"
                   >
                     <Copy className="h-3 w-3" />
                     {`{{${v}}}`}
@@ -832,12 +806,12 @@ function TemplateFormDialog({ template, onClose }: { template: WATemplate | null
                   <p className="text-sm font-semibold text-text-primary">Body Template</p>
                   <p className="mt-1 text-xs leading-5 text-text-secondary">Tulis pesan final yang akan dikirim. Variabel bisa disisipkan dari panel kanan.</p>
                 </div>
-                <div className="rounded-full bg-surface-muted px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+                <div className="rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-text-secondary">
                   {bodyTemplate.length} chars
                 </div>
               </div>
               <textarea
-                className="min-h-[220px] w-full rounded-2xl border border-border/70 bg-surface-muted/90 px-4 py-3 font-mono text-sm leading-relaxed text-text-primary outline-none transition-all duration-150 focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+                className="min-h-[220px] w-full rounded-2xl border border-border-strong bg-input px-4 py-3 font-mono text-sm leading-relaxed text-text-primary outline-none transition-all duration-150 focus:border-module focus:shadow-field"
                 placeholder={"Halo {{name}},\n\nIni adalah pesan template...\n\n{{app_url}}"}
                 value={bodyTemplate}
                 onChange={(e) => setBodyTemplate(e.target.value)}
@@ -880,7 +854,7 @@ function TemplateFormDialog({ template, onClose }: { template: WATemplate | null
         </DialogFooter>
         {mutation.isError ? (
           <div className="px-4 pb-4 sm:px-6 sm:pb-5">
-            <div className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
+            <div className="rounded-xl bg-error-light p-3 text-sm text-error">
               Gagal menyimpan template. Pastikan slug unik dan data valid.
             </div>
           </div>
@@ -1006,7 +980,7 @@ function SchedulesTab() {
                 <Pencil className="h-4 w-4" />
               </Button>
               <Button
-                className="h-8 w-8 text-red-500 hover:text-red-600"
+                className="h-8 w-8 text-error hover:text-error"
                 onClick={() => setScheduleAction({ kind: "delete", schedule })}
                 size="icon"
                 title="Hapus"
@@ -1024,10 +998,10 @@ function SchedulesTab() {
 
   return (
     <div className="space-y-4">
-      <Card className="border-blue-200 bg-blue-50/50 p-4 dark:border-blue-800 dark:bg-blue-950/20">
+      <Card className="border-info/25 bg-info-light p-4">
         <div className="flex gap-3">
-          <Info className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
-          <p className="text-sm text-blue-700 dark:text-blue-400">
+          <Info className="h-5 w-5 text-info shrink-0 mt-0.5" />
+          <p className="text-sm text-info">
             Schedule bawaan (task due/overdue, project deadline H-3, weekly digest) berjalan otomatis sesuai konfigurasi server.
             Tab ini untuk membuat schedule custom tambahan.
           </p>
@@ -1037,7 +1011,7 @@ function SchedulesTab() {
       {canManage && (
         <div className="flex justify-end">
           <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" /> Buat Schedule
+            <Plus className="h-3.5 w-3.5" /> Buat Schedule
           </Button>
         </div>
       )}
@@ -1208,7 +1182,7 @@ function ScheduleFormDialog({ schedule, onClose }: { schedule: WASchedule | null
           </Button>
         </DialogFooter>
         {mutation.isError && (
-          <div className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-600">
+          <div className="mt-2 rounded-md bg-error-light p-3 text-sm text-error">
             Gagal menyimpan schedule.
           </div>
         )}
@@ -1308,7 +1282,7 @@ function LogsTab() {
       header: "Error",
       accessor: "error_message",
       cell: (log) => (
-        <span className="block max-w-[220px] truncate text-xs text-red-500">
+        <span className="block max-w-[220px] truncate text-xs text-error">
           {log.error_message?.trim() || "-"}
         </span>
       ),
@@ -1319,23 +1293,15 @@ function LogsTab() {
   return (
     <div className="space-y-4">
       {/* Summary cards */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary">Total Terkirim</p>
-          <p className="mt-1 text-xl font-bold text-green-600">{summaryQuery.data?.total_sent ?? 0}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary">Total Gagal</p>
-          <p className="mt-1 text-xl font-bold text-red-600">{summaryQuery.data?.total_failed ?? 0}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary">Total Dilewati</p>
-          <p className="mt-1 text-xl font-bold text-yellow-600">{summaryQuery.data?.total_skipped ?? 0}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary">Sisa Kuota Harian</p>
-          <p className="mt-1 text-xl font-bold">{(summaryQuery.data?.daily_limit ?? 50) - (summaryQuery.data?.sent_today ?? 0)}</p>
-        </Card>
+      <div className="stat-strip">
+        <StatCard icon={CheckCheck} label="Total terkirim" value={String(summaryQuery.data?.total_sent ?? 0)} />
+        <StatCard icon={AlertTriangle} label="Total gagal" tone="error" value={String(summaryQuery.data?.total_failed ?? 0)} />
+        <StatCard icon={SkipForward} label="Total dilewati" tone="warning" value={String(summaryQuery.data?.total_skipped ?? 0)} />
+        <StatCard
+          icon={Send}
+          label="Sisa kuota hari ini"
+          value={String((summaryQuery.data?.daily_limit ?? 50) - (summaryQuery.data?.sent_today ?? 0))}
+        />
       </div>
 
       {/* Filters */}
@@ -1419,12 +1385,12 @@ function LogsTab() {
 
             <div className="grid gap-3 text-xs text-text-secondary md:grid-cols-2">
               <div className="rounded-2xl border border-border/70 bg-surface px-4 py-3">
-                <p className="font-semibold uppercase tracking-[0.08em] text-text-tertiary">Penerima</p>
+                <p className="font-medium text-text-tertiary">Penerima</p>
                 <p className="mt-1 text-sm text-text-primary">{log.recipient_name?.trim() || "-"}</p>
                 <p className="mt-1">{maskPhone(log.recipient_phone)}</p>
               </div>
               <div className="rounded-2xl border border-border/70 bg-surface px-4 py-3">
-                <p className="font-semibold uppercase tracking-[0.08em] text-text-tertiary">Referensi</p>
+                <p className="font-medium text-text-tertiary">Referensi</p>
                 <p className="mt-1 text-sm text-text-primary">
                   {log.reference_type ? `${log.reference_type} / ${log.reference_id ?? "-"}` : "Tidak ada referensi"}
                 </p>
@@ -1434,13 +1400,13 @@ function LogsTab() {
 
             {log.error_message ? (
               <div className="rounded-2xl border border-error/20 bg-error-light px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-error">Error</p>
+                <p className="text-xs font-medium text-error">Error</p>
                 <p className="mt-1 text-sm text-error">{log.error_message}</p>
               </div>
             ) : null}
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-text-tertiary">Isi Pesan</p>
+              <p className="text-xs font-medium text-text-tertiary">Isi Pesan</p>
               <pre className="whitespace-pre-wrap rounded-2xl border border-border/70 bg-background px-4 py-4 text-sm leading-relaxed text-text-primary">
                 {log.message_body || "(kosong)"}
               </pre>
@@ -1503,7 +1469,7 @@ function SettingsTab() {
       <Card className="p-6">
         <div className="flex items-center gap-3 mb-6">
           <Settings className="h-5 w-5 text-ops" />
-          <h3 className="text-lg font-semibold">Konfigurasi WhatsApp</h3>
+          <h2 className="text-base font-semibold text-text-primary">Konfigurasi WhatsApp</h2>
         </div>
 
         <div className="space-y-6">
@@ -1523,7 +1489,7 @@ function SettingsTab() {
 
           {/* WAHA Connection */}
           <div className="space-y-4">
-            <h4 className="text-sm font-medium text-text-secondary uppercase tracking-wider">Koneksi WAHA</h4>
+            <h4 className="text-sm font-medium text-text-secondary ">Koneksi WAHA</h4>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-sm font-medium">API URL</label>
@@ -1556,7 +1522,7 @@ function SettingsTab() {
 
           {/* Rate Limiting */}
           <div className="space-y-4">
-            <h4 className="text-sm font-medium text-text-secondary uppercase tracking-wider">Rate Limiting</h4>
+            <h4 className="text-sm font-medium text-text-secondary ">Rate Limiting</h4>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Maks Pesan / Hari</label>
@@ -1590,7 +1556,7 @@ function SettingsTab() {
 
           {/* Cron Schedules */}
           <div className="space-y-4">
-            <h4 className="text-sm font-medium text-text-secondary uppercase tracking-wider">Jadwal Otomatis</h4>
+            <h4 className="text-sm font-medium text-text-secondary ">Jadwal Otomatis</h4>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Reminder Cron</label>
@@ -1616,14 +1582,14 @@ function SettingsTab() {
           {/* Save button */}
           <div className="flex items-center gap-3 border-t border-border pt-4">
             <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
-              <Save className="mr-1.5 h-4 w-4" />
+              <Save className="h-4 w-4" />
               {saveMutation.isPending ? "Menyimpan..." : "Simpan Konfigurasi"}
             </Button>
             {saveMutation.isSuccess && (
-              <p className="text-sm text-green-600">Konfigurasi berhasil disimpan</p>
+              <p className="text-sm text-success">Konfigurasi berhasil disimpan</p>
             )}
             {saveMutation.isError && (
-              <p className="text-sm text-red-500">Gagal menyimpan konfigurasi</p>
+              <p className="text-sm text-error">Gagal menyimpan konfigurasi</p>
             )}
           </div>
         </div>
@@ -1636,9 +1602,9 @@ function SettingsTab() {
 
 function CategoryBadge({ category }: { category: string }) {
   const colors: Record<string, string> = {
-    operational: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-    hris: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
-    marketing: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
+    operational: "bg-ops-light text-ops-dark",
+    hris: "bg-hr-light text-hr-dark",
+    marketing: "bg-mkt-light text-mkt-dark",
     general: "bg-surface-muted text-text-secondary",
   };
   return (

@@ -88,7 +88,7 @@ export function TaskFieldEditor({ fields, onChange }: TaskFieldEditorProps) {
 				<div className="hidden flex-wrap gap-2 md:flex">
 					{availableSuggestions.map((name) => (
 						<Button
-							className="h-8 shrink-0 px-3 text-[13px]"
+							className="h-8 shrink-0 px-3 text-sm"
 							disabled={atFieldLimit}
 							key={name}
 							onClick={() => addField(name)}
@@ -134,7 +134,7 @@ export function TaskFieldEditor({ fields, onChange }: TaskFieldEditorProps) {
 			</div>
 
 			{atFieldLimit ? (
-				<p className="text-[12px] text-text-tertiary">
+				<p className="text-xs text-text-tertiary">
 					Maksimal {MAX_TASK_FIELDS} kolom per task.
 				</p>
 			) : null}

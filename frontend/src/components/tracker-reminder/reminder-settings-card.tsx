@@ -199,7 +199,7 @@ export function ReminderSettingsCard() {
             Pengingat Aktivitas Tracker
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
                 statusToneClass,
               )}
             >
@@ -216,7 +216,7 @@ export function ReminderSettingsCard() {
               {statusLabel.text}
             </span>
             {hasUnsavedChanges ? (
-              <span className="rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning">
+              <span className="rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">
                 Belum disimpan
               </span>
             ) : null}
@@ -317,7 +317,7 @@ export function ReminderSettingsCard() {
           onClick={() => testMutation.mutate()}
           disabled={testMutation.isPending || (!form.notify_in_app && !form.notify_whatsapp)}
         >
-          <Send className="mr-2 h-4 w-4" />
+          <Send className="h-4 w-4" />
           {testMutation.isPending ? "Mengirim..." : "Kirim test reminder"}
         </Button>
         <Button

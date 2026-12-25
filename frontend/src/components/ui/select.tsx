@@ -446,7 +446,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           aria-label={labelledBy ? undefined : ariaLabel}
           aria-labelledby={labelledBy}
           className={cn(
-            "flex h-11 w-full items-center justify-between gap-3 rounded-xl border border-border/70 bg-surface-muted/90 px-3.5 py-2 text-left text-[14px] text-text-primary shadow-none outline-none transition-all duration-150 hover:border-border focus-visible:border-[#4C9AFF] focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary disabled:opacity-60 aria-[invalid=true]:border-error",
+            "flex h-9 w-full items-center justify-between gap-3 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:text-base rounded-lg border border-border-strong bg-input px-3.5 py-2 text-left text-sm text-text-primary shadow-none outline-none transition-all duration-150 hover:border-text-tertiary/60 focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary disabled:opacity-60 aria-[invalid=true]:border-error",
             triggerClassName,
           )}
           disabled={disabled}
@@ -498,7 +498,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                 aria-label={labelledBy ? undefined : ariaLabel}
                 aria-labelledby={labelledBy === valueId ? undefined : labelledBy}
                 className={cn(
-                  "fixed z-[150] overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1 shadow-lg dark:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.7)] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-150",
+                  "fixed z-[150] overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1 shadow-lg  motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-150",
                   menuClassName,
                 )}
                 id={listboxId}

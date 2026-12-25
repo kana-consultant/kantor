@@ -206,7 +206,7 @@ export function ProjectForm({
   }, [defaultValues, isOpen, reset]);
 
   const formControlClass =
-    "flex h-[44px] w-full rounded-[6px] border border-transparent bg-surface-muted px-3 py-2 text-[14px] text-text-primary shadow-sm outline-none transition-all placeholder:text-text-tertiary focus-visible:border-ops focus-visible:bg-surface focus-visible:ring-4 focus-visible:ring-ops/10 disabled:cursor-not-allowed disabled:opacity-50";
+    "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
   const richTextareaClass = cn(formControlClass, "h-auto min-h-[96px] py-3");
   const statusOptions = [
     { value: "draft", label: "Draft" },
@@ -310,12 +310,12 @@ export function ProjectForm({
           <div className="relative" ref={dropdownRef}>
             <div
               className={cn(
-                "flex min-h-[48px] items-center rounded-[6px] border bg-surface-muted px-3 py-2 transition-all focus-within:border-ops focus-within:bg-surface focus-within:ring-4 focus-within:ring-ops/10",
+                "flex min-h-[48px] items-center rounded-lg border bg-surface-muted px-3 py-2 transition-all focus-within:border-ops focus-within:bg-surface focus-within:ring-4 focus-within:ring-ops/10",
                 memberError ? "border-priority-high" : "border-transparent",
               )}
             >
               <input
-                className="min-w-[120px] flex-1 border-none bg-transparent py-1 text-[14px] text-text-primary outline-none placeholder:text-text-tertiary"
+                className="min-w-[120px] flex-1 border-none bg-transparent py-1 text-sm text-text-primary outline-none placeholder:text-text-tertiary"
                 onChange={(e) => {
                   setMemberSearch(e.target.value);
                   setDropdownOpen(true);
@@ -395,7 +395,7 @@ export function ProjectForm({
             <div className="mt-3 space-y-3">
               {selectedMembers.map((member) => (
                 <div
-                  className="grid gap-3 rounded-[14px] border border-border/80 bg-background/70 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_170px_auto]"
+                  className="grid gap-3 rounded-2xl border border-border/80 bg-background/70 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_170px_auto]"
                   key={member.email}
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -420,7 +420,7 @@ export function ProjectForm({
                   />
 
                   <button
-                    className="inline-flex h-11 items-center justify-center rounded-[10px] border border-border bg-surface px-3 text-sm font-semibold text-text-secondary transition hover:bg-surface-muted"
+                    className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-text-secondary transition hover:bg-surface-muted"
                     onClick={() => removeMember(member.email)}
                     type="button"
                   >
@@ -446,13 +446,13 @@ interface FieldProps {
 function Field({ label, error, required, children }: FieldProps) {
   return (
     <div className="flex flex-col space-y-1.5">
-      <label className="text-[13px] font-[500] text-text-secondary">
+      <label className="text-sm font-medium text-text-secondary">
         {label}
         {required ? <span className="ml-0.5 text-priority-high">*</span> : null}
       </label>
       {children}
       {error ? (
-        <p className="mt-1 text-[12px] font-[500] text-priority-high">{error}</p>
+        <p className="mt-1 text-xs font-medium text-priority-high">{error}</p>
       ) : null}
     </div>
   );

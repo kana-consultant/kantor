@@ -15,6 +15,7 @@ import {
   UserPlus,
 } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { FormModal } from "@/components/shared/form-modal";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
@@ -213,7 +214,7 @@ function AdminUsersPage() {
           <div className="flex items-center gap-2">
             <span className="font-medium text-text-primary">{item.user.full_name}</span>
             {item.is_super_admin ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-[11px] font-semibold text-error">
+              <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-semibold text-error">
                 <ShieldCheck className="h-3 w-3" />
                 Super Admin
               </span>
@@ -244,11 +245,11 @@ function AdminUsersPage() {
       header: "Employee",
       cell: (item) =>
         item.has_employee_profile ? (
-          <span className="inline-flex rounded-full bg-success-light px-2 py-0.5 text-[11px] font-semibold text-success-dark">
+          <span className="inline-flex rounded-full bg-success-light px-2 py-0.5 text-xs font-semibold text-success-dark">
             Tersambung
           </span>
         ) : (
-          <span className="inline-flex rounded-full bg-warning-light px-2 py-0.5 text-[11px] font-semibold text-warning-dark">
+          <span className="inline-flex rounded-full bg-warning-light px-2 py-0.5 text-xs font-semibold text-warning-dark">
             Belum ada profil
           </span>
         ),
@@ -355,20 +356,12 @@ function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-error">
-          Admin
-        </p>
-        <h1 className="mt-2 font-display text-[28px] font-[700] tracking-[-0.02em] text-text-primary">
-          Users
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-          Assign role berbeda per modul, cabut akses per modul tanpa menghapus
-          akun, dan kelola status super admin secara terpisah.
-        </p>
-      </div>
+      <PageHeader
+        description="Assign role berbeda per modul, cabut akses per modul tanpa menghapus akun, dan kelola status super admin secara terpisah."
+        title="Users"
+      />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_200px_220px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_200px_220px]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
           <Input
@@ -388,7 +381,7 @@ function AdminUsersPage() {
           />
         </div>
         <select
-          className="h-10 rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+          className="h-9 rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
           onChange={(event) =>
             setFilters((current) => ({
               ...current,
@@ -406,7 +399,7 @@ function AdminUsersPage() {
           ))}
         </select>
         <select
-          className="h-10 rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+          className="h-9 rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
           onChange={(event) =>
             setFilters((current) => ({
               ...current,
@@ -500,11 +493,11 @@ function AdminUsersPage() {
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {userDetailQuery.data.has_employee_profile ? (
-                  <span className="inline-flex rounded-full bg-success-light px-2 py-0.5 text-[11px] font-semibold text-success-dark">
+                  <span className="inline-flex rounded-full bg-success-light px-2 py-0.5 text-xs font-semibold text-success-dark">
                     Profil employee tersambung
                   </span>
                 ) : (
-                  <span className="inline-flex rounded-full bg-warning-light px-2 py-0.5 text-[11px] font-semibold text-warning-dark">
+                  <span className="inline-flex rounded-full bg-warning-light px-2 py-0.5 text-xs font-semibold text-warning-dark">
                     User ini belum punya profil employee
                   </span>
                 )}
@@ -530,13 +523,13 @@ function AdminUsersPage() {
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <label
-                  className="text-[13px] font-[600] text-text-primary"
+                  className="text-sm font-semibold text-text-primary"
                   htmlFor="user-role"
                 >
                   Role
                 </label>
                 <select
-                  className="h-10 w-full rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+                  className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
                   id="user-role"
                   onChange={(event) => setSelectedRoleID(event.target.value)}
                   value={selectedRoleID}
@@ -579,7 +572,7 @@ function AdminUsersPage() {
                       .map((module) => (
                         <span
                           className={cn(
-                            "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
+                            "inline-flex rounded-full px-2 py-0.5 text-xs font-medium ",
                             module.id === "operational"
                               ? "bg-ops-light text-ops"
                               : module.id === "hris"
@@ -639,7 +632,7 @@ function AdminUsersPage() {
                   <div className="flex flex-wrap gap-2">
                     {effectivePermissionPreview.map((permissionID) => (
                       <code
-                        className="rounded-full bg-surface px-2 py-1 font-mono text-[11px] text-text-secondary"
+                        className="rounded-full bg-surface px-2 py-1 font-mono text-xs text-text-secondary"
                         key={permissionID}
                       >
                         {permissionID}
@@ -676,7 +669,7 @@ function renderModuleBadges(moduleRoles: AdminUserSummary["module_roles"]) {
     items.push(
       <span
         className={cn(
-          "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
+          "inline-flex rounded-full px-2 py-0.5 text-xs font-medium ",
           moduleID === "operational"
             ? "bg-ops-light text-ops"
             : moduleID === "hris"

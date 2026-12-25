@@ -2,8 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft, FileText } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { backLinkClass, DetailItem, DetailList, SectionHeading } from "@/components/shared/detail-list";
+import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -73,39 +76,27 @@ function ReimbursementDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-sm uppercase tracking-[0.28em] text-muted-foreground">{item.employee_name}</p>
-            <h3 className="mt-2 text-3xl font-bold">{item.title}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {item.category} - {formatCalendarDate(item.transaction_date)}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Amount</p>
-            <p className="mt-2 text-3xl font-bold">{formatIDR(item.amount)}</p>
-            <div className="mt-3">
-              <StatusBadge status={item.status} variant="reimbursement-status" />
-            </div>
-          </div>
-        </div>
-        <p className="mt-5 text-sm text-muted-foreground">{item.description}</p>
-        <div className="mt-5">
-          <Link className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-background/80 px-5 text-sm font-medium transition hover:bg-muted" to="/hris/reimbursements">
-            Back to reimbursements
+      <PageHeader
+        back={
+          <Link className={backLinkClass} to="/hris/reimbursements">
+            <ArrowLeft className="h-4 w-4" />
+            Reimbursements
           </Link>
-        </div>
-      </Card>
+        }
+        description={item.description || undefined}
+        meta={<StatusBadge status={item.status} variant="reimbursement-status" />}
+        title={item.title}
+      >
+        <p className="text-2xl font-semibold tracking-[-0.015em] text-text-primary">{formatIDR(item.amount)}</p>
+      </PageHeader>
 
-      <div className="grid gap-6 xl:grid-cols-[2fr,1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <Card className="p-6">
-            <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Attachments</p>
-            <h4 className="mt-2 text-2xl font-bold">Proof files</h4>
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <Card className="p-5">
+            <SectionHeading title="Proof files" />
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
               {item.attachments.length === 0 ? (
-                <div className="rounded-[22px] border border-dashed border-border/70 bg-background/70 p-6 text-sm text-muted-foreground md:col-span-2">
+                <div className="rounded-lg border border-dashed border-border p-6 text-sm text-text-secondary md:col-span-2">
                   Belum ada attachment.
                 </div>
               ) : (
@@ -116,23 +107,21 @@ function ReimbursementDetailPage() {
             </div>
           </Card>
 
-          <Card className="p-6">
-            <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Approval timeline</p>
-            <h4 className="mt-2 text-2xl font-bold">Status journey</h4>
-            <div className="mt-5 space-y-3">
+          <Card className="p-5">
+            <SectionHeading title="Approval timeline" />
+            <ol className="mt-4 space-y-4">
               <TimelineRow label="Submitted" value={new Date(item.created_at).toLocaleString("id-ID")} />
               <TimelineRow label="Reviewed" value={item.manager_action_at ? new Date(item.manager_action_at).toLocaleString("id-ID") : "-"} notes={item.manager_notes ?? undefined} />
               <TimelineRow label="Paid" value={item.paid_at ? new Date(item.paid_at).toLocaleString("id-ID") : "-"} />
-            </div>
+            </ol>
           </Card>
         </div>
 
         <div className="space-y-6">
-          <Card className="p-6">
-            <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Actions</p>
-            <h4 className="mt-2 text-2xl font-bold">Claim actions</h4>
+          <Card className="p-5">
+            <SectionHeading title="Actions" />
             <Input className="mt-4" onChange={(event) => setNotes(event.target.value)} placeholder="Notes for this action" value={notes} />
-            <div className="mt-5 flex flex-col gap-3">
+            <div className="mt-3 flex flex-col gap-2">
               {canReview && item.status === "submitted" ? (
                 <>
                   <Button
@@ -156,23 +145,22 @@ function ReimbursementDetailPage() {
                 </Button>
               ) : null}
               {!canReview && !canMarkPaid ? (
-                <div className="rounded-[22px] border border-dashed border-border/70 bg-background/70 p-4 text-sm text-muted-foreground">
+                <div className="rounded-lg bg-surface-muted p-3 text-sm text-text-secondary">
                   Anda hanya punya akses lihat untuk reimbursement ini.
                 </div>
               ) : null}
             </div>
           </Card>
 
-          <Card className="p-6">
-            <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Summary</p>
-            <h4 className="mt-2 text-2xl font-bold">Claim details</h4>
-            <div className="mt-5 space-y-3">
-              <InfoRow label="Employee" value={item.employee_name} />
-              <InfoRow label="Category" value={item.category} />
-              <InfoRow label="Amount" value={formatIDR(item.amount)} />
-              <InfoRow label="Attachments" value={String(item.attachments.length)} />
-              <InfoRow label="Last update" value={new Date(item.updated_at).toLocaleString("id-ID")} />
-            </div>
+          <Card className="p-5">
+            <SectionHeading title="Claim details" />
+            <DetailList className="mt-4">
+              <DetailItem label="Employee" value={item.employee_name} />
+              <DetailItem label="Category" value={item.category} />
+              <DetailItem label="Transaction date" value={formatCalendarDate(item.transaction_date)} />
+              <DetailItem label="Attachments" value={String(item.attachments.length)} />
+              <DetailItem label="Last update" value={new Date(item.updated_at).toLocaleString("id-ID")} />
+            </DetailList>
           </Card>
         </div>
       </div>
@@ -239,11 +227,11 @@ function AttachmentPreview({
   }, [fileName, isPDF, reimbursementId]);
 
   return (
-    <div className="rounded-[22px] border border-border/70 bg-background/70 p-4">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold">{fileName}</p>
+    <div className="rounded-lg border border-border p-3">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-sm font-medium text-text-primary" title={fileName}>{fileName}</p>
         <button
-          className="text-sm font-medium text-primary"
+          className="shrink-0 rounded text-sm font-medium text-module hover:underline"
           onClick={() => void openProtectedFile("reimbursements", reimbursementId, fileName)}
           type="button"
         >
@@ -251,47 +239,41 @@ function AttachmentPreview({
         </button>
       </div>
       {isPDF ? (
-        <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-border/60 bg-card/70 px-6 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/10 text-lg font-semibold text-primary">
-            PDF
-          </div>
-          <p className="mt-4 text-sm font-semibold">Preview PDF dibuka di tab baru</p>
+        <div className="flex min-h-[220px] flex-col items-center justify-center rounded-lg bg-surface-muted px-6 text-center">
+          <FileText aria-hidden="true" className="h-8 w-8 text-text-tertiary" strokeWidth={1.5} />
+          <p className="mt-3 text-sm font-semibold">Preview PDF dibuka di tab baru</p>
           <p className="mt-2 text-sm text-muted-foreground">
             Browser sering tidak merender PDF inline dengan konsisten. Gunakan tombol open untuk melihat dokumen penuh.
           </p>
         </div>
       ) : previewError ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-border/60 bg-card/70 px-6 text-center text-sm text-muted-foreground">
+        <div className="flex min-h-[220px] items-center justify-center rounded-lg bg-surface-muted px-6 text-center text-sm text-text-secondary">
           {previewError}
         </div>
       ) : previewUrl ? (
-        <div className="overflow-hidden rounded-2xl border border-border/60 bg-card/70">
+        <div className="overflow-hidden rounded-lg">
           <img alt={attachment} className="h-[260px] w-full object-contain bg-surface-muted" src={previewUrl} />
         </div>
       ) : (
-        <div className="h-[220px] animate-pulse rounded-2xl bg-muted" />
+        <div className="h-[220px] animate-pulse rounded-lg bg-surface-muted" />
       )}
     </div>
   );
 }
 
 function TimelineRow({ label, value, notes }: { label: string; value: string; notes?: string }) {
+  const done = value !== "-";
   return (
-    <div className="rounded-[22px] border border-border/70 bg-background/70 p-4">
-      <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
-      <p className="mt-2 text-sm font-semibold">{value}</p>
-      {notes ? <p className="mt-2 text-sm text-muted-foreground">{notes}</p> : null}
-    </div>
+    <li className="flex gap-3">
+      <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${done ? "bg-module" : "bg-border-strong"}`} />
+      <div className="min-w-0">
+        <p className={done ? "text-sm font-medium text-text-primary" : "text-sm font-medium text-text-secondary"}>{label}</p>
+        <p className="text-sm text-text-secondary">{done ? value : "Belum"}</p>
+        {notes ? <p className="mt-1 text-sm text-text-secondary">“{notes}”</p> : null}
+      </div>
+    </li>
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-[18px] border border-border/70 bg-background/70 px-4 py-3">
-      <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
-      <p className="mt-2 text-sm font-semibold">{value}</p>
-    </div>
-  );
-}
 
 

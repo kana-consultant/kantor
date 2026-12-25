@@ -145,8 +145,7 @@ function describePdfStatus(pdf: DocumentPdfStatus | undefined): {
   }
 }
 
-const inputClass =
-  "h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20";
+const inputClass = "h-9";
 
 export function DocumentMailCard() {
   const queryClient = useQueryClient();
@@ -290,11 +289,11 @@ export function DocumentMailCard() {
   return (
     <Card className="space-y-5 p-6 xl:col-span-2">
       <div className="flex items-start gap-3">
-        <div className="rounded-md bg-error-light p-3 text-error">
+        <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
           <FileText className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="font-display text-[18px] font-[700] text-text-primary">
+          <h2 className="text-base font-semibold text-text-primary">
             Email Dokumen (Gmail)
           </h2>
           <p className="mt-1 text-sm text-text-secondary">
@@ -339,7 +338,7 @@ export function DocumentMailCard() {
       ) : null}
 
       <form className="space-y-5" noValidate onSubmit={onSubmit}>
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
           <div className="space-y-4">
             <div className="rounded-md border border-border bg-surface-muted/60 p-4">
               <label className="flex items-center justify-between gap-4">
@@ -386,7 +385,7 @@ export function DocumentMailCard() {
               </Field>
               <Field error={errors.smtp_port?.message} htmlFor="document-mail-port" label="Port">
                 <select
-                  className="h-10 w-full rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+                  className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
                   disabled={disabled}
                   id="document-mail-port"
                   {...register("smtp_port", { deps: ["smtp_password"] })}
@@ -565,7 +564,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-[13px] font-[600] text-text-primary" htmlFor={htmlFor}>
+      <label className="text-sm font-semibold text-text-primary" htmlFor={htmlFor}>
         {label}
         {required ? <span className="text-error"> *</span> : null}
       </label>

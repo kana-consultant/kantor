@@ -187,7 +187,7 @@ export const DrawerContent = forwardRef<
       <button
         aria-label="Close drawer"
         className={cn(
-          "absolute inset-0 h-full w-full bg-[rgba(23,43,77,0.5)] backdrop-blur-[4px]",
+          "absolute inset-0 h-full w-full bg-[rgb(12_14_20/0.45)]",
           "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in motion-safe:data-[state=open]:duration-150",
           "motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out motion-safe:data-[state=closed]:duration-150",
         )}
@@ -243,7 +243,7 @@ export function DrawerHeader({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={cn("border-b border-border px-6 py-6", className)}>{children}</div>;
+  return <div className={cn("border-b border-border px-4 py-4 sm:px-6", className)}>{children}</div>;
 }
 
 export function DrawerTitle({
@@ -255,7 +255,7 @@ export function DrawerTitle({
 }) {
   const context = useDrawerContext();
   return (
-    <h2 className={cn("text-[18px] font-[700] text-text-primary", className)} id={context.titleId}>
+    <h2 className={cn("text-lg font-semibold text-text-primary", className)} id={context.titleId}>
       {children}
     </h2>
   );
@@ -270,7 +270,7 @@ export function DrawerDescription({
 }) {
   const context = useDrawerContext();
   return (
-    <p className={cn("mt-2 text-[14px] leading-6 text-text-secondary", className)} id={context.descriptionId}>
+    <p className={cn("mt-1 text-pretty text-sm text-text-secondary", className)} id={context.descriptionId}>
       {children}
     </p>
   );
@@ -283,7 +283,7 @@ export function DrawerBody({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={cn("flex-1 overflow-y-auto px-6 py-6", className)}>{children}</div>;
+  return <div className={cn("flex-1 overflow-y-auto px-4 py-5 sm:px-6", className)}>{children}</div>;
 }
 
 export function DrawerClose({

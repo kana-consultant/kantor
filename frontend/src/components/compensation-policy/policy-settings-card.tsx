@@ -65,11 +65,11 @@ export function PolicySettingsCard() {
   return (
     <Card className="space-y-5 p-6 xl:col-span-2">
       <div className="flex items-start gap-3">
-        <div className="rounded-md bg-error-light p-3 text-error">
+        <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
           <Wallet className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="font-display text-[18px] font-[700] text-text-primary">
+          <h2 className="text-base font-semibold text-text-primary">
             Aturan Kompensasi & Jam Kerja
           </h2>
           <p className="mt-1 text-sm text-text-secondary">
@@ -86,13 +86,12 @@ export function PolicySettingsCard() {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
           <label
-            className="text-[13px] font-[600] text-text-primary"
+            className="text-sm font-semibold text-text-primary"
             htmlFor="monthly-base-salary"
           >
             Base Salary Bulanan Default (Rp)
           </label>
           <Input
-            className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
             disabled={!canManage}
             id="monthly-base-salary"
             min={0}
@@ -110,13 +109,13 @@ export function PolicySettingsCard() {
 
         <div className="space-y-1.5">
           <label
-            className="text-[13px] font-[600] text-text-primary"
+            className="text-sm font-semibold text-text-primary"
             htmlFor="policy-timezone"
           >
             Timezone
           </label>
           <select
-            className="h-10 w-full rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+            className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
             disabled={!canManage}
             id="policy-timezone"
             onChange={(event) => setTimezone(event.target.value)}
@@ -132,13 +131,12 @@ export function PolicySettingsCard() {
 
         <div className="space-y-1.5">
           <label
-            className="text-[13px] font-[600] text-text-primary"
+            className="text-sm font-semibold text-text-primary"
             htmlFor="min-hours-per-day"
           >
             Batas Hari Kerja Pendek (jam)
           </label>
           <Input
-            className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
             disabled={!canManage}
             id="min-hours-per-day"
             max={24}
@@ -158,13 +156,12 @@ export function PolicySettingsCard() {
 
         <div className="space-y-1.5">
           <label
-            className="text-[13px] font-[600] text-text-primary"
+            className="text-sm font-semibold text-text-primary"
             htmlFor="min-hours-per-month"
           >
             Target Jam per Bulan
           </label>
           <Input
-            className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
             disabled={!canManage}
             id="min-hours-per-month"
             min={0}

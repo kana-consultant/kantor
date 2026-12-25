@@ -249,7 +249,7 @@ function CampaignLane({
 
         {campaigns.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-3 py-6 text-center">
-            <p className="text-[13px] text-text-secondary">{isFiltering ? "Tidak ada yang cocok" : "Belum ada campaign"}</p>
+            <p className="text-sm text-text-secondary">{isFiltering ? "Tidak ada yang cocok" : "Belum ada campaign"}</p>
             {createHere && !isFiltering ? (
               <Button onClick={createHere} size="xs" type="button" variant="ghost">
                 <Plus className="h-4 w-4" />
@@ -351,8 +351,8 @@ function CampaignCardContent({ campaign, titleId }: { campaign: Campaign; titleI
       >
         {campaign.name}
       </h5>
-      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-text-secondary">
-        <span className="font-mono tabular-nums">{formatIDR(campaign.budget_amount)}</span>
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-text-secondary">
+        <span className="tabular-nums">{formatIDR(campaign.budget_amount)}</span>
         <span className="whitespace-nowrap">{formatShortPeriod(campaign.start_date, campaign.end_date)}</span>
         {campaign.attachment_count > 0 ? (
           <span className="inline-flex items-center gap-0.5" title={`${campaign.attachment_count} lampiran`}>
@@ -380,7 +380,7 @@ function PicAvatar({ name, avatarUrl }: { name?: string | null; avatarUrl?: stri
   return (
     <span
       aria-label={`PIC: ${name}`}
-      className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-muted text-[12px] font-semibold leading-none text-text-primary ring-1 ring-border"
+      className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-muted text-xs font-semibold leading-none text-text-primary ring-1 ring-border"
       role="img"
       title={`PIC: ${name}`}
     >

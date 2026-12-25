@@ -20,7 +20,7 @@ export function KantorLogo({ compact = false, className }: KantorLogoProps) {
         )}
       />
       {!compact && (
-        <span className="font-display text-[18px] font-[800] leading-none tracking-[-0.03em] text-text-primary">
+        <span className="font-display text-xl font-semibold leading-none tracking-[-0.03em] text-text-primary">
           KANTOR
         </span>
       )}

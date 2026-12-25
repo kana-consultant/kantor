@@ -43,11 +43,11 @@ export function SalarySafetyOverview() {
     <Card className="space-y-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="rounded-md bg-error-light p-3 text-error">
+          <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="font-display text-[18px] font-[700] text-text-primary">
+            <h2 className="text-base font-semibold text-text-primary">
               Status Keamanan Gaji
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
@@ -78,14 +78,14 @@ export function SalarySafetyOverview() {
               className="rounded-lg border border-border bg-surface-muted/40 p-4"
               key={stat.label}
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-text-secondary">
+              <p className="text-xs font-medium text-text-secondary">
                 {stat.label}
               </p>
-              <p className={cn("mt-1 font-display text-[24px] font-[700]", stat.accent)}>
+              <p className={cn("mt-1 font-display text-2xl font-semibold", stat.accent)}>
                 {stat.value}
               </p>
               {stat.hint ? (
-                <p className="mt-0.5 text-[11px] text-text-secondary">
+                <p className="mt-0.5 text-xs text-text-secondary">
                   {stat.hint}
                 </p>
               ) : null}

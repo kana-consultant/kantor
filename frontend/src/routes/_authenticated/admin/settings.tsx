@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Save, Settings2, UserRoundPlus } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -190,11 +191,11 @@ function ReminderCronField({
   return (
     <div className="space-y-3 rounded-md border border-border bg-surface-muted/40 p-4">
       <div className="space-y-1.5">
-        <label className="text-[13px] font-[600] text-text-primary" htmlFor={id}>
+        <label className="text-sm font-semibold text-text-primary" htmlFor={id}>
           {label}
         </label>
         <Input
-          className="h-10 rounded-[6px] border-transparent bg-surface px-3 font-mono text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
+          className="font-mono"
           disabled={disabled}
           id={id}
           onChange={(event) => onChange(event.target.value)}
@@ -204,7 +205,7 @@ function ReminderCronField({
       </div>
 
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+        <p className="text-xs font-medium text-text-secondary">
           Preset cepat
         </p>
         <div className="flex flex-wrap gap-2">
@@ -436,18 +437,10 @@ function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-error">
-          Admin
-        </p>
-        <h1 className="mt-2 font-display text-[28px] font-[700] tracking-[-0.02em] text-text-primary">
-          Settings
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-          Atur default akses user baru dan automasi pembentukan employee record
-          saat register.
-        </p>
-      </div>
+      <PageHeader
+        description="Atur default akses user baru dan automasi pembentukan employee record saat register."
+        title="Settings"
+      />
 
       {!canManageSettings ? (
         <Card className="border-warning/30 bg-warning-light p-4">
@@ -461,11 +454,11 @@ function AdminSettingsPage() {
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="space-y-5 p-6">
           <div className="flex items-start gap-3">
-            <div className="rounded-md bg-error-light p-3 text-error">
+            <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
               <Settings2 className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-[18px] font-[700] text-text-primary">
+              <h2 className="text-base font-semibold text-text-primary">
                 Default Role User Baru
               </h2>
               <p className="mt-1 text-sm text-text-secondary">
@@ -478,13 +471,13 @@ function AdminSettingsPage() {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label
-                className="text-[13px] font-[600] text-text-primary"
+                className="text-sm font-semibold text-text-primary"
                 htmlFor="default-role"
               >
                 Role
               </label>
               <select
-                className="h-10 w-full rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+                className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
                 disabled={!canManageSettings}
                 id="default-role"
                 onChange={(event) => setSelectedDefaultRoleID(event.target.value)}
@@ -517,14 +510,14 @@ function AdminSettingsPage() {
                     .map((module) => (
                       <span
                         className={cn(
-                          "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
+                          "inline-flex rounded-full px-2 py-0.5 text-xs font-medium ",
                           module.id === "operational"
                             ? "bg-ops-light text-ops"
                             : module.id === "hris"
                               ? "bg-hr-light text-hr"
                               : module.id === "marketing"
                                 ? "bg-mkt-light text-mkt"
-                                : "bg-error-light text-error",
+                                : "bg-surface-muted text-text-secondary",
                         )}
                         key={module.id}
                       >
@@ -550,11 +543,11 @@ function AdminSettingsPage() {
 
         <Card className="space-y-5 p-6">
           <div className="flex items-start gap-3">
-            <div className="rounded-md bg-error-light p-3 text-error">
+            <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
               <UserRoundPlus className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-[18px] font-[700] text-text-primary">
+              <h2 className="text-base font-semibold text-text-primary">
                 Auto-Create Employee
               </h2>
               <p className="mt-1 text-sm text-text-secondary">
@@ -586,13 +579,13 @@ function AdminSettingsPage() {
 
           <div className="space-y-1.5">
             <label
-              className="text-[13px] font-[600] text-text-primary"
+              className="text-sm font-semibold text-text-primary"
               htmlFor="default-department"
             >
               Default Department
             </label>
             <select
-              className="h-10 w-full rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+              className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
               disabled={!canManageSettings || !autoCreateEmployeeEnabled}
               id="default-department"
               onChange={(event) => setDefaultDepartmentID(event.target.value || null)}
@@ -629,11 +622,11 @@ function AdminSettingsPage() {
 
         <Card className="space-y-5 p-6 xl:col-span-2">
           <div className="flex items-start gap-3">
-            <div className="rounded-md bg-error-light p-3 text-error">
+            <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
               <Mail className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-[18px] font-[700] text-text-primary">
+              <h2 className="text-base font-semibold text-text-primary">
                 Email Tenant
               </h2>
               <p className="mt-1 text-sm text-text-secondary">
@@ -644,7 +637,7 @@ function AdminSettingsPage() {
             </div>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
             <div className="space-y-4">
               <div className="rounded-md border border-border bg-surface-muted/60 p-4">
                 <label className="flex items-center justify-between gap-4">
@@ -668,22 +661,20 @@ function AdminSettingsPage() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-provider">
+                  <label className="text-sm font-semibold text-text-primary" htmlFor="mail-provider">
                     Provider
                   </label>
                   <Input
-                    className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px]"
                     disabled
                     id="mail-provider"
                     value="Resend"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-sender-name">
+                  <label className="text-sm font-semibold text-text-primary" htmlFor="mail-sender-name">
                     Sender Name
                   </label>
                   <Input
-                    className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                     disabled={!canManageSettings}
                     id="mail-sender-name"
                     onChange={(event) => setSenderName(event.target.value)}
@@ -692,11 +683,10 @@ function AdminSettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-sender-email">
+                  <label className="text-sm font-semibold text-text-primary" htmlFor="mail-sender-email">
                     Sender Email
                   </label>
                   <Input
-                    className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                     disabled={!canManageSettings}
                     id="mail-sender-email"
                     onChange={(event) => setSenderEmail(event.target.value)}
@@ -706,11 +696,10 @@ function AdminSettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-reply-to">
+                  <label className="text-sm font-semibold text-text-primary" htmlFor="mail-reply-to">
                     Reply-To Email
                   </label>
                   <Input
-                    className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                     disabled={!canManageSettings}
                     id="mail-reply-to"
                     onChange={(event) => setReplyToEmail(event.target.value)}
@@ -722,11 +711,10 @@ function AdminSettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-api-key">
+                <label className="text-sm font-semibold text-text-primary" htmlFor="mail-api-key">
                   Resend API Key
                 </label>
                 <Input
-                  className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                   disabled={!canManageSettings || clearMailAPIKey}
                   id="mail-api-key"
                   onChange={(event) => setMailAPIKey(event.target.value)}
@@ -784,11 +772,10 @@ function AdminSettingsPage() {
               </label>
 
               <div className="space-y-1.5">
-                <label className="text-[13px] font-[600] text-text-primary" htmlFor="reset-expiry">
+                <label className="text-sm font-semibold text-text-primary" htmlFor="reset-expiry">
                   Masa Berlaku Link Reset (menit)
                 </label>
                 <Input
-                  className="h-10 rounded-[6px] border-transparent bg-surface px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                   disabled={!canManageSettings || !passwordResetEnabled || !mailDeliveryEnabled}
                   id="reset-expiry"
                   min={5}
@@ -857,11 +844,11 @@ function AdminSettingsPage() {
 
         <Card className="space-y-5 p-6 xl:col-span-2">
           <div className="flex items-start gap-3">
-            <div className="rounded-md bg-error-light p-3 text-error">
+            <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
               <Settings2 className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-[18px] font-[700] text-text-primary">
+              <h2 className="text-base font-semibold text-text-primary">
                 Reminder Reimbursement
               </h2>
               <p className="mt-1 text-sm text-text-secondary">

@@ -21,10 +21,11 @@ import {
 import { EmptyState } from "@/components/shared/empty-state";
 import { ExportButton } from "@/components/shared/export-button";
 import { MarketingCampaignBoard } from "@/components/shared/marketing-campaign-board";
+import { PageHeader } from "@/components/shared/page-header";
 import { PermissionGate } from "@/components/shared/permission-gate";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { ViewTabs } from "@/components/shared/view-tabs";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -462,7 +463,7 @@ function MarketingCampaignsPage() {
       mobilePrimary: true,
       cell: (campaign) => (
         <button
-          className="max-w-[28rem] rounded-[6px] text-left outline-none focus-visible:shadow-focus"
+          className="max-w-[28rem] rounded-lg text-left outline-none focus-visible:shadow-focus"
           onClick={(event) => {
             event.stopPropagation();
             openCampaign(campaign.id);
@@ -471,7 +472,7 @@ function MarketingCampaignsPage() {
         >
           <span className="block font-semibold text-text-primary [overflow-wrap:anywhere]">{campaign.name}</span>
           {campaign.description ? (
-            <span className="mt-0.5 line-clamp-1 text-[13px] text-text-secondary">{campaign.description}</span>
+            <span className="mt-0.5 line-clamp-1 text-sm text-text-secondary">{campaign.description}</span>
           ) : null}
         </button>
       ),
@@ -490,7 +491,7 @@ function MarketingCampaignsPage() {
       numeric: true,
       align: "right",
       sortable: true,
-      cell: (campaign) => <span className="whitespace-nowrap font-mono tabular-nums">{formatIDR(campaign.budget_amount)}</span>,
+      cell: (campaign) => <span className="whitespace-nowrap tabular-nums">{formatIDR(campaign.budget_amount)}</span>,
     },
     {
       id: "pic",
@@ -538,7 +539,7 @@ function MarketingCampaignsPage() {
       align: "right",
       sortable: true,
       hideOnMobile: true,
-      cell: (campaign) => <span className="font-mono tabular-nums text-text-secondary">{campaign.attachment_count}</span>,
+      cell: (campaign) => <span className="tabular-nums text-text-secondary">{campaign.attachment_count}</span>,
     },
   ];
 
@@ -554,60 +555,59 @@ function MarketingCampaignsPage() {
 
   return (
     <div className="space-y-4">
-      <Card className="p-4 shadow-sm hover:border-border/80 hover:shadow-sm sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="min-w-0">
-            <h1 className="font-sans text-[24px] font-bold leading-tight tracking-tight text-text-primary">Campaigns</h1>
-            <p className="mt-1 text-sm text-text-secondary">Rencanakan, jalankan, dan pantau campaign marketing di satu board</p>
-          </div>
+      <PageHeader description="Rencanakan, jalankan, dan pantau campaign marketing di satu board" title="Campaigns">
+        <PermissionGate permission={permissions.marketingCampaignView}>
+          <ExportButton
+            endpoint="/marketing/campaigns/export"
+            filename="campaigns-report"
+            filters={{
+              channel: filters.channel,
+              date_from: filters.dateFrom,
+              date_to: filters.dateTo,
+              pic: filters.pic,
+              search: appliedFilters.search,
+              status: filters.status,
+            }}
+            formats={["pdf", "xlsx"]}
+          />
+        </PermissionGate>
+        <PermissionGate permission={permissions.marketingCampaignCreate}>
+          <Button onClick={() => openComposer()} variant="mkt">
+            <Plus className="h-4 w-4" />
+            Campaign baru
+          </Button>
+        </PermissionGate>
+      </PageHeader>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div aria-label="Tampilan" className="inline-flex rounded-xl bg-surface-muted p-1" role="group">
-              {viewOptions.map((option) => {
-                const isActive = activeView === option.value;
-                const Icon = option.icon;
-                return (
-                  <button
-                    aria-pressed={isActive}
-                    className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:shadow-focus",
-                      isActive ? "bg-surface text-text-primary shadow-xs" : "text-text-secondary hover:text-text-primary",
-                    )}
-                    key={option.value}
-                    onClick={() => void navigate({ search: { view: option.value } })}
-                    type="button"
-                  >
-                    <Icon aria-hidden="true" className="h-4 w-4" />
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-            <PermissionGate permission={permissions.marketingCampaignView}>
-              <ExportButton
-                endpoint="/marketing/campaigns/export"
-                filename="campaigns-report"
-                filters={{
-                  channel: filters.channel,
-                  date_from: filters.dateFrom,
-                  date_to: filters.dateTo,
-                  pic: filters.pic,
-                  search: appliedFilters.search,
-                  status: filters.status,
-                }}
-                formats={["pdf", "xlsx"]}
-              />
-            </PermissionGate>
-            <PermissionGate permission={permissions.marketingCampaignCreate}>
-              <Button onClick={() => openComposer()} variant="mkt">
-                <Plus className="h-4 w-4" />
-                Campaign baru
-              </Button>
-            </PermissionGate>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <ViewTabs
+          label="Tampilan"
+          onChange={(view) => void navigate({ search: { view } })}
+          options={viewOptions}
+          value={activeView}
+        />
+        <p aria-live="polite" className="text-sm text-text-secondary">
+          {kanbanColumns ? (
+            <>
+              <span className="font-semibold tabular-nums text-text-primary">{boardCampaigns.length}</span> campaign
+              <span aria-hidden="true"> · </span>
+              <span className="font-semibold tabular-nums text-text-primary">{liveCount}</span> live
+              <span aria-hidden="true"> · </span>
+              <span className="font-semibold tabular-nums text-text-primary">{formatIDR(totalBudget)}</span> anggaran
+            </>
+          ) : kanbanQuery.isLoading ? (
+            "Memuat ringkasan…"
+          ) : (
+            "Ringkasan belum tersedia"
+          )}
+        </p>
+        {activeView === "kanban" && isFiltering && canEdit ? (
+          <p className="text-xs text-text-secondary">Saat filter aktif, kartu yang dipindah masuk ke akhir kolom</p>
+        ) : null}
+      </div>
 
-        <div className="mt-4 flex items-center gap-2 md:hidden">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 md:hidden">
           <Button
             aria-controls="campaign-filters"
             aria-expanded={isFilterPanelOpen}
@@ -619,7 +619,7 @@ function MarketingCampaignsPage() {
             <SlidersHorizontal className="h-4 w-4" />
             Filter
             {activeFilterCount > 0 ? (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-mkt px-1.5 text-[12px] font-semibold leading-none text-white">
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-mkt px-1.5 text-xs font-semibold leading-none text-module-on">
                 <span className="sr-only">filter aktif: </span>
                 {activeFilterCount}
               </span>
@@ -634,7 +634,7 @@ function MarketingCampaignsPage() {
 
         <div
           className={cn(
-            "mt-3 flex-col gap-2 md:mt-4 md:flex md:flex-row md:flex-wrap md:items-center",
+            "w-full flex-col gap-2 md:flex md:w-auto md:flex-1 md:flex-row md:flex-wrap md:items-center",
             isFilterPanelOpen ? "flex" : "hidden",
           )}
           id="campaign-filters"
@@ -643,7 +643,7 @@ function MarketingCampaignsPage() {
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
             <Input
               aria-label="Cari campaign"
-              className="h-10 pl-9 placeholder:text-text-secondary"
+              className="pl-9"
               onChange={(event) => {
                 setSearchInput(event.target.value);
                 setFilters((current) => ({ ...current, page: 1 }));
@@ -655,23 +655,21 @@ function MarketingCampaignsPage() {
           </div>
           <Select
             aria-label="Filter kanal"
-            className="md:w-[152px]"
+            className="md:w-[156px]"
             onValueChange={(value) => updateFilters({ channel: value })}
             options={[{ value: "", label: "Semua kanal" }, ...campaignChannelOptions]}
-            triggerClassName="h-10"
             value={filters.channel}
           />
           <Select
             aria-label="Filter tahap"
-            className="md:w-[152px]"
+            className="md:w-[156px]"
             onValueChange={(value) => updateFilters({ status: value })}
             options={[{ value: "", label: "Semua tahap" }, ...campaignStageOptions(kanbanColumns)]}
-            triggerClassName="h-10"
             value={filters.status}
           />
           <Select
             aria-label="Filter PIC"
-            className="md:w-[168px]"
+            className="md:w-[146px]"
             onValueChange={(value) => updateFilters({ pic: value })}
             options={[
               { value: "", label: "Semua PIC" },
@@ -681,13 +679,12 @@ function MarketingCampaignsPage() {
                 description: option.position || undefined,
               })),
             ]}
-            triggerClassName="h-10"
             value={filters.pic}
           />
           <div aria-label="Periode" className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 md:flex" role="group">
             <Input
               aria-label="Dari tanggal"
-              className="h-10 md:w-[140px]"
+              className="md:w-[156px]"
               onChange={(event) => updateFilters({ dateFrom: event.target.value })}
               title="Dari tanggal"
               type="date"
@@ -696,7 +693,7 @@ function MarketingCampaignsPage() {
             <span aria-hidden="true" className="text-text-secondary">–</span>
             <Input
               aria-label="Sampai tanggal"
-              className="h-10 md:w-[140px]"
+              className="md:w-[156px]"
               min={filters.dateFrom || undefined}
               onChange={(event) => updateFilters({ dateTo: event.target.value })}
               title="Sampai tanggal"
@@ -711,27 +708,7 @@ function MarketingCampaignsPage() {
           ) : null}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <p aria-live="polite" className="text-sm text-text-secondary">
-            {kanbanColumns ? (
-              <>
-                <span className="font-semibold tabular-nums text-text-primary">{boardCampaigns.length}</span> campaign
-                <span aria-hidden="true"> · </span>
-                <span className="font-semibold tabular-nums text-text-primary">{liveCount}</span> live
-                <span aria-hidden="true"> · </span>
-                <span className="font-semibold tabular-nums text-text-primary">{formatIDR(totalBudget)}</span> anggaran
-              </>
-            ) : kanbanQuery.isLoading ? (
-              "Memuat ringkasan…"
-            ) : (
-              "Ringkasan belum tersedia"
-            )}
-          </p>
-          {activeView === "kanban" && isFiltering && canEdit ? (
-            <p className="text-[12px] text-text-secondary">Saat filter aktif, kartu yang dipindah masuk ke akhir kolom</p>
-          ) : null}
-        </div>
-      </Card>
+      </div>
 
       <CampaignForm
         columns={kanbanColumns}
@@ -814,7 +791,7 @@ function MarketingCampaignsPage() {
             {kanbanQuery.isError ? (
               // A background refetch failed: keep the board that was loaded
               // (the summary above shows the same data) and say it may be stale.
-              <p className="mb-3 flex flex-wrap items-center gap-x-2 text-[13px] text-text-secondary" role="status">
+              <p className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-text-secondary" role="status">
                 <AlertTriangle aria-hidden="true" className="h-4 w-4 text-warning" />
                 Board belum bisa diperbarui: {marketingErrorMessage(kanbanQuery.error)}
                 <button
@@ -1315,7 +1292,7 @@ function CampaignDetailDrawer({
                         <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" key={attachment.id}>
                           <div className="min-w-0">
                             <p className="break-words text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{attachment.file_name}</p>
-                            <p className="mt-0.5 text-[12px] text-text-secondary">
+                            <p className="mt-0.5 text-xs text-text-secondary">
                               {formatFileSize(attachment.file_size)} · {new Date(attachment.created_at).toLocaleString("id-ID")}
                             </p>
                           </div>
@@ -1359,7 +1336,7 @@ function CampaignDetailDrawer({
                   {metrics.length > 0 ? (
                     <div className="overflow-x-auto rounded-xl border border-border">
                       <table className="w-full min-w-0 text-sm">
-                        <thead className="bg-surface-muted text-left text-[12px] font-medium text-text-secondary">
+                        <thead className="bg-surface-muted text-left text-xs font-medium text-text-secondary">
                           <tr>
                             <th className="px-3 py-2 font-medium" scope="col">Platform</th>
                             <th className="hidden px-3 py-2 font-medium sm:table-cell" scope="col">Periode</th>
@@ -1375,23 +1352,23 @@ function CampaignDetailDrawer({
                               <td className="px-3 py-2.5 align-top">
                                 <ChannelBadge channel={metric.platform} kind="platform" />
                                 <PlatformMismatchNote channel={campaign.channel} platform={metric.platform} />
-                                <p className="mt-1 whitespace-nowrap text-[12px] text-text-secondary sm:hidden">
+                                <p className="mt-1 whitespace-nowrap text-xs text-text-secondary sm:hidden">
                                   {formatShortPeriod(metric.period_start, metric.period_end)}
                                 </p>
                               </td>
                               <td className="hidden whitespace-nowrap px-3 py-2.5 align-top text-text-secondary sm:table-cell">
                                 {formatShortPeriod(metric.period_start, metric.period_end)}
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2.5 text-right align-top font-mono tabular-nums text-text-primary">
+                              <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-text-primary">
                                 {formatIDR(metric.amount_spent)}
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2.5 text-right align-top font-mono tabular-nums text-text-primary">
+                              <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-text-primary">
                                 {formatMetricRatio(metric.roas)}
                               </td>
-                              <td className="hidden whitespace-nowrap px-3 py-2.5 text-right align-top font-mono tabular-nums text-text-primary sm:table-cell">
+                              <td className="hidden whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-text-primary sm:table-cell">
                                 {formatMetricPercent(metric.ctr)}
                               </td>
-                              <td className="hidden whitespace-nowrap px-3 py-2.5 text-right align-top font-mono tabular-nums text-text-primary sm:table-cell">
+                              <td className="hidden whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-text-primary sm:table-cell">
                                 {metric.conversions.toLocaleString("id-ID")}
                               </td>
                             </tr>
@@ -1426,13 +1403,13 @@ function CampaignDetailDrawer({
                         <li className="flex items-start justify-between gap-3 px-4 py-3" key={lead.id}>
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-text-primary">{lead.name}</p>
-                            <p className="mt-0.5 text-[12px] text-text-secondary">
+                            <p className="mt-0.5 text-xs text-text-secondary">
                               {lead.phone ?? lead.email ?? "Tanpa kontak"} · {lead.assigned_to_name ?? "Belum ditugaskan"}
                             </p>
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1">
                             <StatusBadge status={lead.pipeline_status} variant="lead-status" />
-                            <p className="font-mono text-[12px] tabular-nums text-text-secondary">{formatIDR(lead.estimated_value)}</p>
+                            <p className="font-mono text-xs tabular-nums text-text-secondary">{formatIDR(lead.estimated_value)}</p>
                           </div>
                         </li>
                       ))}
@@ -1465,9 +1442,9 @@ function CampaignDetailDrawer({
                         <li className="flex items-start justify-between gap-4 px-4 py-3" key={activity.id}>
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-text-primary">{activity.description}</p>
-                            <p className="mt-0.5 text-[12px] text-text-secondary">{activity.actor_name ?? "Sistem"}</p>
+                            <p className="mt-0.5 text-xs text-text-secondary">{activity.actor_name ?? "Sistem"}</p>
                           </div>
-                          <p className="shrink-0 text-[12px] text-text-secondary">{new Date(activity.created_at).toLocaleString("id-ID")}</p>
+                          <p className="shrink-0 text-xs text-text-secondary">{new Date(activity.created_at).toLocaleString("id-ID")}</p>
                         </li>
                       ))}
                     </ul>
