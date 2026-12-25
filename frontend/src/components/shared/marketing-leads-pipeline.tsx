@@ -108,7 +108,7 @@ export function MarketingLeadsPipeline({
       {/* No negative margin: the page <section> clips anything wider than
           itself, which hid the last lane's edge and the end of the scrollbar.
           pr-3 keeps the last lane clear of the page's overlay scrollbar. */}
-      <div className="overflow-x-auto pb-3">
+      <div className="overflow-x-auto pb-3" data-spot="board">
         <div className="flex min-w-max gap-3 pr-3">
           {boardColumns.map((column) => (
             <LeadLane column={column} key={column.status} onLeadOpen={onLeadOpen} />

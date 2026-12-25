@@ -19,7 +19,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, description, back, meta, children, className }: PageHeaderProps) {
   // On a phone the buttons come after the text; from sm they sit next to the title.
   return (
-    <header className={cn("grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto]", className)}>
+    <header className={cn("grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto]", className)} data-spot="header">
       {back ? <div className="pb-2 sm:col-span-2">{back}</div> : null}
       <h1 className="col-start-1 min-w-0 text-balance break-words text-2xl font-semibold text-text-primary sm:self-center">{title}</h1>
       {description ? (

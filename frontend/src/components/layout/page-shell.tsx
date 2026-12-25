@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, type PropsWithChildren } from "react";
 import { useRouterState } from "@tanstack/react-router";
 
+import { GuideOverlay } from "@/components/guide/guide-overlay";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
@@ -97,6 +98,7 @@ export function PageShell({ children }: PropsWithChildren) {
       </main>
 
       <CommandPalette />
+      <GuideOverlay />
     </div>
   );
 }

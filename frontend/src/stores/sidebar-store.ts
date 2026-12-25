@@ -13,6 +13,8 @@ interface SidebarState {
   sectionOpen: Partial<Record<NavSectionId, boolean>>;
   /** Menu pages opened last, newest first. */
   recentPages: string[];
+  /** The page "Yang baru" points at; its group shows open meanwhile. */
+  highlightedPage: string | null;
   toggleDesktopCollapsed: () => void;
   setDesktopCollapsed: (value: boolean) => void;
   toggleMobileOpen: () => void;
@@ -20,6 +22,7 @@ interface SidebarState {
   setPaletteOpen: (value: boolean) => void;
   setSectionOpen: (section: NavSectionId, value: boolean) => void;
   addRecentPage: (to: string) => void;
+  setHighlightedPage: (to: string | null) => void;
 }
 
 export const useSidebarStore = create<SidebarState>()(
@@ -30,6 +33,7 @@ export const useSidebarStore = create<SidebarState>()(
       isPaletteOpen: false,
       sectionOpen: {},
       recentPages: [],
+      highlightedPage: null,
       toggleDesktopCollapsed: () =>
         set((state) => ({
           isDesktopCollapsed: !state.isDesktopCollapsed,
@@ -49,6 +53,7 @@ export const useSidebarStore = create<SidebarState>()(
             ? state
             : { recentPages: [to, ...state.recentPages.filter((entry) => entry !== to)].slice(0, RECENT_LIMIT) },
         ),
+      setHighlightedPage: (to) => set({ highlightedPage: to }),
     }),
     {
       name: "kantor-sidebar",

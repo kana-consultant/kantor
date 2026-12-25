@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, ChevronRight, LogOut, Menu, Moon, Phone, Search, Sun, User, X } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, CircleHelp, LogOut, Menu, Moon, Phone, Search, Sun, User, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useModuleTheme } from "@/hooks/use-module-theme";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/date";
+import { guideForLocation } from "@/lib/guides";
 import {
   connectNotificationsStream,
   getUnreadNotificationsCount,
@@ -23,6 +24,7 @@ import { getUserPhone, updateUserPhone, waKeys } from "@/services/wa-broadcast";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { toast } from "@/stores/toast-store";
 import { useThemeStore } from "@/stores/theme-store";
+import { useGuideStore } from "@/stores/guide-store";
 import type { NotificationItem } from "@/types/notification";
 
 function readBrowserNotificationPermission(): NotificationPermission {
@@ -39,6 +41,9 @@ export function Topbar() {
   const mode = useThemeStore((state) => state.mode);
   const toggleTheme = useThemeStore((state) => state.toggleMode);
   const { setPaletteOpen, toggleMobileOpen } = useSidebarStore();
+  const view = useRouterState({ select: (state) => (state.location.search as { view?: string }).view });
+  const startGuide = useGuideStore((state) => state.start);
+  const openGuideList = useGuideStore((state) => state.openList);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [phoneInput, setPhoneInput] = useState("");
@@ -297,6 +302,7 @@ export function Topbar() {
         <Button
           aria-label="Buka menu"
           className="h-10 w-10 lg:hidden"
+          data-spot="menu"
           onClick={toggleMobileOpen}
           size="icon"
           variant="ghost"
@@ -326,11 +332,29 @@ export function Topbar() {
         <Button
           aria-label="Cari"
           className="h-10 w-10 lg:hidden"
+          data-spot="search"
           onClick={() => setPaletteOpen(true)}
           size="icon"
           variant="ghost"
         >
           <Search className="h-4 w-4" />
+        </Button>
+        <Button
+          aria-label="Panduan halaman ini"
+          className="h-10 w-10 gap-1.5 px-0 sm:h-9 sm:w-auto sm:px-2.5"
+          data-spot="guide"
+          onClick={() => {
+            const guide = guideForLocation(pathname, view);
+            if (guide) {
+              startGuide(guide);
+            } else {
+              openGuideList();
+            }
+          }}
+          variant="ghost"
+        >
+          <CircleHelp className="h-4 w-4" />
+          <span className="hidden sm:inline">Panduan</span>
         </Button>
         <Button
           aria-label={mode === "dark" ? "Pakai tema terang" : "Pakai tema gelap"}

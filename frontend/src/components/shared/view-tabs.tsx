@@ -17,6 +17,7 @@ export function ViewTabs<TValue extends string>({ label, value, options, onChang
     <div
       aria-label={label}
       className={cn("inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-surface-muted p-0.5", className)}
+      data-spot="tabs"
       role="group"
     >
       {options.map((option) => {

@@ -315,6 +315,49 @@
 }
 
 /*
+ * The lit part of the page in "Panduan" and "Yang baru": a window with its
+ * lamp on, the rest of the page dimmed by the outer shadow.
+ */
+.spotlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px rgb(var(--lamp)),
+    0 0 22px 4px rgb(var(--lamp) / 0.45),
+    0 0 0 200vmax rgb(12 14 20 / 0.5);
+}
+
+.dark .spotlight {
+  box-shadow:
+    0 0 0 2px rgb(var(--lamp)),
+    0 0 22px 4px rgb(var(--lamp) / 0.35),
+    0 0 0 200vmax rgb(5 6 9 / 0.68);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spotlight {
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  /* Two short pulses when the light moves, then it stays still. */
+  .spotlight-pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 6px rgb(var(--lamp) / 0.5);
+    opacity: 0;
+    animation: spotlight-pulse 700ms ease-out 200ms 2;
+  }
+
+  @keyframes spotlight-pulse {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+}
+
+/*
  * Toasts while a drawer is open: they must not cover the drawer's controls.
  * The drawer is anchored right, so:
  * - when there is room beside it, the toasts stack at the bottom just left of

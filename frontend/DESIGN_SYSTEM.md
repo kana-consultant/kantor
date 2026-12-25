@@ -65,6 +65,15 @@ Short and functional: 150ms for menus and page changes. Everything respects `pre
 
 The one exception is the building on the sign-in pages (`components/auth/facade-lights.ts`). People see it once in a while, so it may take its time: the lights come on floor by floor, leave the K, and a few windows keep changing after that.
 
+## Guides
+
+The "Panduan" button in the top bar walks people through the page they are on, one lit part at a time.
+
+- Every menu page has a guide in `src/lib/guides.ts`. A new page gets one too: three to five steps, in the order people do the work.
+- A step names what to do, not what the part is called. If its part is not on the page (no permission, no data), the step is skipped.
+- Parts are found by the shared components (`PageHeader`, `ViewTabs`, `.stat-strip`, `.filter-bar`, `DataTable`), by a button's text or by a heading. When you rename a button or a heading, rename it in the guide.
+- "Yang baru" (`src/lib/whats-new.ts`) opens once for everyone after `WHATS_NEW_VERSION` changes. Change it only for something people would otherwise miss.
+
 ## Words
 
 - Name a button after what it does ("Simpan kontrak", not "Submit").

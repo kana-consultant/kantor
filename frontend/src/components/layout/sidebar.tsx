@@ -36,6 +36,7 @@ export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggl
   const sectionOpen = useSidebarStore((state) => state.sectionOpen);
   const setSectionOpen = useSidebarStore((state) => state.setSectionOpen);
   const setPaletteOpen = useSidebarStore((state) => state.setPaletteOpen);
+  const highlightedPage = useSidebarStore((state) => state.highlightedPage);
 
   const itemCount = sections.reduce((total, section) => total + section.items.length, 0);
 
@@ -78,6 +79,7 @@ export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggl
               "flex items-center rounded-lg border border-border bg-surface text-sm text-text-tertiary transition-colors hover:border-border-strong hover:text-text-secondary focus-visible:shadow-focus focus-visible:outline-none",
               collapsed ? "h-10 w-10 justify-center" : mobile ? "h-11 w-full gap-2.5 px-3" : "h-9 w-full gap-2.5 px-2.5",
             )}
+            data-spot="search"
             onClick={() => {
               onNavigate?.();
               setPaletteOpen(true);
@@ -150,7 +152,10 @@ export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggl
               mobile={mobile}
               onNavigate={onNavigate}
               onToggle={(value) => setSectionOpen(section.id, value)}
-              open={sectionOpen[section.id] ?? (sectionActive || itemCount <= OPEN_ALL_LIMIT)}
+              open={
+                section.items.some((item) => item.to === highlightedPage) ||
+                (sectionOpen[section.id] ?? (sectionActive || itemCount <= OPEN_ALL_LIMIT))
+              }
               pathname={pathname}
               section={section}
             />
@@ -269,6 +274,7 @@ function SidebarLink({
           ? "border-border bg-surface font-medium text-text-primary shadow-xs"
           : "text-text-secondary hover:bg-text-primary/[0.05] hover:text-text-primary",
       )}
+      data-spot={item.to}
       onClick={onNavigate}
       to={item.to}
     >

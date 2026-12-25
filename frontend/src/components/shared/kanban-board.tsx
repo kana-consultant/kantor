@@ -387,7 +387,7 @@ export function KanbanBoard({ projectId, members, initialTaskId, onInitialTaskCl
 					{/* No negative margin: the page <section> clips anything wider than
 					    itself, which hid the last column's edge and the end of the scrollbar.
 					    pr-3 keeps the last column clear of the page's overlay scrollbar. */}
-					<div className="relative overflow-x-auto pb-3">
+					<div className="relative overflow-x-auto pb-3" data-spot="board">
 						<div className="flex min-w-max gap-3 pr-3">
 							{columns
 								.filter(
