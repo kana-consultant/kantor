@@ -69,9 +69,12 @@ The one exception is the building on the sign-in pages (`components/auth/facade-
 
 The "Panduan" button in the top bar walks people through the page they are on, one lit part at a time.
 
-- Every menu page has a guide in `src/lib/guides.ts`. A new page gets one too: three to five steps, in the order people do the work.
-- A step names what to do, not what the part is called. If its part is not on the page (no permission, no data), the step is skipped.
-- Parts are found by the shared components (`PageHeader`, `ViewTabs`, `.stat-strip`, `.filter-bar`, `DataTable`), by a button's text or by a heading. When you rename a button or a heading, rename it in the guide.
+- Every menu page has a guide in `src/lib/guides.ts`. A new page gets one too. It teaches the work, not the layout: what the page is for and the order of the work, then how to fill in the form, then what the statuses mean.
+- Short and friendly, the way a colleague explains it: a title that says the point, then one or two short sentences (about 90 characters). Three to six steps. Drop a step that only names what is already visible.
+- Add an `example` with realistic data when it saves an explanation, `order` or `points` only for real steps or terms. Check every claim against the code: people act on it.
+- A step with `opens` is about a form: the guide opens the real one, lights up the field and closes it again. It never fills in or saves anything. Give the guide a `practice`, so its last step offers the same form to try.
+- If a step's part is not on the page (no permission, no data), the step is skipped.
+- Parts are found by the shared components (`PageHeader`, `ViewTabs`, `.stat-strip`, `.filter-bar`, `DataTable`), by a button's text, a heading or a field label. When you rename one of those, rename it in the guide.
 - "Yang baru" (`src/lib/whats-new.ts`) opens once for everyone after `WHATS_NEW_VERSION` changes. Change it only for something people would otherwise miss.
 
 ## Words

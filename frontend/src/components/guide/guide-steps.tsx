@@ -1,16 +1,30 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 
 import { SpotlightDialog, useSpotRect } from "@/components/guide/spotlight";
 import { Button } from "@/components/ui/button";
-import { findSpot, type SpotRect } from "@/lib/find-spot";
-import type { Guide, GuideStep } from "@/lib/guides";
+import { closePanel, findSpot, openPanel, type SpotRect } from "@/lib/find-spot";
+import type { Guide, GuideStep, Spot } from "@/lib/guides";
 import { cn } from "@/lib/utils";
 import { useGuideStore } from "@/stores/guide-store";
 
 const LOAD_TIMEOUT = 6_000;
+
+/** Which page, and which tab of it, a guide is about. */
+function pageKey(pathname: string, search: string) {
+  return `${pathname}?${new URLSearchParams(search).get("view") ?? ""}`;
+}
+
+/** The steps whose part is on the page. A step inside a form counts when the
+ *  button that opens the form is there. */
+function availableSteps({ steps, practice }: Guide): GuideStep[] {
+  const available = steps.filter((step) => findSpot(step.opens ?? step.spot));
+  return practice && available.length > 0 && findSpot(practice.opens)
+    ? [...available, { spot: practice.opens, title: "Giliranmu", body: practice.body }]
+    : available;
+}
 
 /** Opens the guide's page, waits until it has loaded, then walks through the
  *  parts that are really there. */
@@ -18,8 +32,8 @@ export function GuideSteps({ guide }: { guide: Guide }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const close = useGuideStore((state) => state.close);
-  const [ready, setReady] = useState<{ steps: GuideStep[]; href: string } | null>(null);
-  const href = useRouterState({ select: (state) => state.location.href });
+  const [ready, setReady] = useState<{ steps: GuideStep[]; key: string } | null>(null);
+  const key = useRouterState({ select: (state) => pageKey(state.location.pathname, state.location.searchStr) });
 
   useEffect(() => {
     const isOnPage = () => !guide.page || window.location.pathname === guide.page;
@@ -41,9 +55,9 @@ export function GuideSteps({ guide }: { guide: Guide }) {
         return;
       }
       window.clearInterval(timer);
-      const steps = isOnPage() ? guide.steps.filter((step) => findSpot(step.spot)) : [];
+      const steps = isOnPage() ? availableSteps(guide) : [];
       if (steps.length > 0) {
-        setReady({ steps, href: window.location.pathname + window.location.search });
+        setReady({ steps, key: pageKey(window.location.pathname, window.location.search) });
       } else {
         close();
       }
@@ -52,7 +66,7 @@ export function GuideSteps({ guide }: { guide: Guide }) {
   }, [close, guide, navigate, queryClient]);
 
   // The browser's back button leaves the page the guide is about.
-  const hasLeft = ready !== null && href.split("#")[0] !== ready.href;
+  const hasLeft = ready !== null && key !== ready.key;
   useEffect(() => {
     if (hasLeft) {
       close();
@@ -60,6 +74,32 @@ export function GuideSteps({ guide }: { guide: Guide }) {
   }, [close, hasLeft]);
 
   return ready && !hasLeft ? <GuideStepCard guide={guide} steps={ready.steps} /> : null;
+}
+
+/** Keeps the form a step is about open, and closes it again after the last step
+ *  about it. The guide only looks: it never fills in or saves anything. */
+function useStepForm(opens: Spot | undefined) {
+  const openedRef = useRef<Spot | null>(null);
+
+  const closeForm = useCallback(() => {
+    if (openedRef.current) {
+      openedRef.current = null;
+      closePanel();
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (openedRef.current === (opens ?? null) && (!opens || openPanel())) {
+      return;
+    }
+    closeForm();
+    if (opens) {
+      openedRef.current = opens;
+      findSpot(opens)?.click();
+    }
+  }, [closeForm, opens]);
+
+  useEffect(() => closeForm, [closeForm]);
 }
 
 function GuideStepCard({ guide, steps }: { guide: Guide; steps: GuideStep[] }) {
@@ -70,8 +110,10 @@ function GuideStepCard({ guide, steps }: { guide: Guide; steps: GuideStep[] }) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const nextRef = useRef<HTMLButtonElement | null>(null);
   const step = steps[index]!;
-  const rect = useSpotRect(step.spot);
+  useStepForm(step.opens);
+  const rect = useSpotRect(step.spot, { inPanel: step.opens !== undefined });
   const isLast = index === steps.length - 1;
+  const practiceButton = isLast && guide.practice?.opens === step.spot ? step.spot : null;
 
   useLayoutEffect(() => {
     const card = cardRef.current;
@@ -81,6 +123,12 @@ function GuideStepCard({ guide, steps }: { guide: Guide; steps: GuideStep[] }) {
   }, [index, rect]);
 
   const goTo = (target: number) => setIndex(Math.min(Math.max(target, 0), steps.length - 1));
+
+  const startPractice = (button: Spot) => {
+    close();
+    // After the guide has let go of the page, so the form gets the focus.
+    window.setTimeout(() => findSpot(button)?.click(), 0);
+  };
 
   return (
     <SpotlightDialog
@@ -99,13 +147,19 @@ function GuideStepCard({ guide, steps }: { guide: Guide; steps: GuideStep[] }) {
     >
       <div
         className={cn(
-          "absolute left-0 top-0 w-[min(360px,calc(100vw-1.5rem))] rounded-2xl border border-border bg-surface shadow-lg motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out",
+          "absolute left-0 top-0 flex max-h-[calc(100dvh-1.5rem)] w-[min(400px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-lg motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out",
           !position && "invisible",
         )}
         ref={cardRef}
         style={position ? { transform: `translate(${position.x}px, ${position.y}px)` } : undefined}
       >
-        <div className="flex items-start gap-2 pl-5 pr-2 pt-3">
+        <div aria-hidden="true" className="h-1 shrink-0 bg-surface-muted">
+          <div
+            className="h-full origin-left bg-lamp motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
+            style={{ transform: `scaleX(${(index + 1) / steps.length})` }}
+          />
+        </div>
+        <div className="flex items-start gap-2 pl-5 pr-2 pt-2">
           <p className="min-w-0 flex-1 pt-1.5 text-xs text-text-secondary">
             Panduan {guide.label}, langkah {index + 1} dari {steps.length}
           </p>
@@ -113,27 +167,73 @@ function GuideStepCard({ guide, steps }: { guide: Guide; steps: GuideStep[] }) {
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <div aria-live="polite" className="px-5 pb-4">
+        <div aria-live="polite" className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
           <h2 className="text-base font-semibold" id="guide-step-title">
             {step.title}
           </h2>
-          <p className="mt-1 text-pretty text-sm text-text-secondary">{step.body}</p>
+          <StepText step={step} />
         </div>
         <div className="flex items-center gap-1 border-t border-border px-3 py-3">
-          <Button className="mr-auto" onClick={openList} variant="ghost">
-            Panduan lain
-          </Button>
           {index > 0 ? (
-            <Button onClick={() => goTo(index - 1)} variant="outline">
+            <Button className="mr-auto" onClick={() => goTo(index - 1)} variant="ghost">
               Kembali
             </Button>
+          ) : (
+            <Button className="mr-auto" onClick={openList} variant="ghost">
+              Panduan lain
+            </Button>
+          )}
+          {practiceButton ? (
+            <Button onClick={close} variant="outline">
+              Nanti saja
+            </Button>
           ) : null}
-          <Button onClick={() => (isLast ? close() : goTo(index + 1))} ref={nextRef}>
-            {isLast ? "Selesai" : "Berikutnya"}
+          <Button
+            onClick={() => (practiceButton ? startPractice(practiceButton) : isLast ? close() : goTo(index + 1))}
+            ref={nextRef}
+          >
+            {practiceButton ? "Coba sekarang" : isLast ? "Selesai" : "Berikutnya"}
           </Button>
         </div>
       </div>
     </SpotlightDialog>
+  );
+}
+
+function StepText({ step }: { step: GuideStep }) {
+  return (
+    <div className="mt-1 space-y-2.5 text-pretty text-sm text-text-secondary">
+      <p>{step.body}</p>
+      {step.order ? (
+        <ol className="space-y-1.5">
+          {step.order.map((item, itemIndex) => (
+            <li className="flex gap-2.5" key={item}>
+              <span
+                aria-hidden="true"
+                className="mt-px flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-medium text-text-primary"
+              >
+                {itemIndex + 1}
+              </span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {step.points ? (
+        <ul className="space-y-1.5">
+          {step.points.map(([term, meaning]) => (
+            <li key={term}>
+              <span className="font-medium text-text-primary">{term}:</span> {meaning}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {step.example ? (
+        <p className="rounded-lg bg-surface-muted px-3 py-2">
+          <span className="font-medium text-text-primary">Contoh:</span> {step.example}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

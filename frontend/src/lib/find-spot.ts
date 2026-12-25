@@ -19,23 +19,85 @@ function startsWith(selector: string, text: string) {
   );
 }
 
-/** The element a guide step points at, or null when it is not on the page. */
-export function findSpot(spot: Spot): HTMLElement | null {
+/** The form or detail panel that is open on top of the page, if any. */
+export function openPanel(): HTMLElement | null {
+  const panels = document.querySelectorAll<HTMLElement>('[data-modal-root="open"] [role="dialog"]');
+  return panels[panels.length - 1] ?? null;
+}
+
+/** Closes it the way a click beside it does. */
+export function closePanel() {
+  openPanel()?.closest("[data-modal-root]")?.querySelector<HTMLElement>(":scope > button")?.click();
+}
+
+/** The label of a form field together with its control. */
+function findField(panel: HTMLElement, name: string): HTMLElement | null {
+  const label = Array.from(panel.querySelectorAll<HTMLElement>("label, legend, p")).find((element) =>
+    (element.textContent ?? "").trim().startsWith(name),
+  );
+  if (!label) {
+    return null;
+  }
+  const control = label instanceof HTMLLabelElement && label.htmlFor ? document.getElementById(label.htmlFor) : null;
+  let field = label.parentElement;
+  while (field && control && !field.contains(control)) {
+    field = field.parentElement;
+  }
+  return field && panel.contains(field) ? field : label;
+}
+
+/** The element a guide step points at, or null when it is not on the page.
+ *  With `inPanel` it is looked for in the open form, and stands for the whole
+ *  form when that field is not there (it may depend on what is filled in). */
+export function findSpot(spot: Spot, inPanel = false): HTMLElement | null {
   if (typeof spot === "string") {
     return firstOnScreen(document.querySelectorAll<HTMLElement>(spot));
+  }
+  if (inPanel) {
+    const panel = openPanel();
+    if (!panel) {
+      return null;
+    }
+    if ("field" in spot) {
+      return findField(panel, spot.field) ?? panel;
+    }
+    if ("button" in spot) {
+      return (
+        Array.from(panel.querySelectorAll<HTMLElement>("button")).find((element) =>
+          (element.textContent ?? "").trim().startsWith(spot.button),
+        ) ?? panel
+      );
+    }
+    return panel;
   }
   if ("button" in spot) {
     return firstOnScreen(startsWith(`${CONTENT} button, ${CONTENT} a`, spot.button));
   }
-  const heading = firstOnScreen(startsWith(`${CONTENT} h2, ${CONTENT} h3`, spot.heading));
-  return heading?.closest<HTMLElement>(`[data-card], section:not(${CONTENT})`) ?? heading?.parentElement ?? null;
+  if ("heading" in spot) {
+    const heading = firstOnScreen(startsWith(`${CONTENT} h2, ${CONTENT} h3`, spot.heading));
+    return heading?.closest<HTMLElement>(`[data-card], section:not(${CONTENT})`) ?? heading?.parentElement ?? null;
+  }
+  return null;
 }
 
-/** Scrolls the page just enough to show the element. */
-export function revealSpot(element: HTMLElement) {
+/** The box that scrolls the element: the page, or the body of a form. */
+function scrollBox(element: HTMLElement): HTMLElement | null {
   const page = element.closest<HTMLElement>(CONTENT);
+  if (page) {
+    return page;
+  }
+  for (let box = element.parentElement; box; box = box.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(box).overflowY)) {
+      return box;
+    }
+  }
+  return null;
+}
+
+/** Scrolls the page, or the form, just enough to show the element. */
+export function revealSpot(element: HTMLElement) {
+  const page = scrollBox(element);
   if (!page) {
-    element.scrollIntoView({ block: "nearest" });
     return;
   }
   const margin = 16;
@@ -62,7 +124,7 @@ export interface SpotRect {
 export function spotRect(element: HTMLElement): SpotRect {
   const padding = 4;
   const box = element.getBoundingClientRect();
-  const view = element.closest(CONTENT)?.getBoundingClientRect();
+  const view = scrollBox(element)?.getBoundingClientRect();
   const left = Math.max(box.left - padding, view?.left ?? 0);
   const top = Math.max(box.top - padding, view?.top ?? 0);
   const right = Math.min(box.right + padding, view?.right ?? window.innerWidth);

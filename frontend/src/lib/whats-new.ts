@@ -18,17 +18,17 @@ const pagePoints: { page: string; title: string; body: string }[] = [
   {
     page: "/operational/projects",
     title: "Kontrak dan timeline project",
-    body: "Buka satu project, lalu lihat tab Timeline dan Kontrak. Revisi klien yang lewat jatah langsung ditandai.",
+    body: "Buka satu project, intip tab Timeline dan Kontrak. Revisi yang lewat jatah langsung ketahuan.",
   },
   {
     page: "/operational/invoices",
     title: "Invoice klien",
-    body: "Buat dari milestone SOW, kirim lewat email, lalu pantau sampai lunas.",
+    body: "Buat dari SOW, kirim lewat email, pantau sampai uangnya masuk.",
   },
   {
     page: "/marketing/leads",
     title: "Lead yang perlu follow-up",
-    body: "Lead yang sudah lama didiamkan ditandai di sini, supaya tidak ada yang terlewat.",
+    body: "Yang kelamaan didiamkan ditandai, biar nggak ada yang kelewat.",
   },
 ];
 
@@ -44,19 +44,19 @@ export function whatsNewPoints(sections: NavSection[]): WhatsNewPoint[] {
       target: "guide",
       icon: CircleHelp,
       title: "Bingung? Klik Panduan",
-      body: "Tombol ini ada di semua halaman. Sekali klik, kamu langsung dipandu langkah demi langkah di halaman yang sedang dibuka.",
+      body: "Ada di semua halaman. Sekali klik, kamu ditemani sampai bisa sendiri.",
     },
     {
       target: { page: todayNavItem.to, label: todayNavItem.label },
       icon: todayNavItem.icon,
       title: "Mulai dari Hari ini",
-      body: "Task, persetujuan, dan deadline milikmu ada di satu layar. Ini halaman pertama setelah login.",
+      body: "Task, persetujuan, dan deadline-mu di satu layar. Muncul pertama tiap habis login.",
     },
     {
       target: "search",
       icon: Search,
       title: "Cari dari mana saja",
-      body: "Buka halaman atau data tanpa lewat menu.",
+      body: "Lompat ke halaman atau data tanpa buka menu.",
     },
   ];
 

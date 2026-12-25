@@ -3,24 +3,49 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, 
 import { findSpot, revealSpot, spotRect, type SpotRect } from "@/lib/find-spot";
 import type { Spot } from "@/lib/guides";
 
-/** Follows the element on screen: the page may scroll or be resized. */
-export function useSpotRect(spot: Spot, fallback?: Spot): SpotRect | null {
+// Long enough for a menu group or a form to open and stop moving.
+const SETTLE_TIME = 700;
+
+interface SpotOptions {
+  fallback?: Spot;
+  /** Look in the form that is open on top of the page. */
+  inPanel?: boolean;
+}
+
+/** Follows the element on screen: the page may scroll or be resized, and a form
+ *  slides in. */
+export function useSpotRect(spot: Spot, { fallback, inPanel = false }: SpotOptions = {}): SpotRect | null {
   const [rect, setRect] = useState<SpotRect | null>(null);
 
   useLayoutEffect(() => {
-    const find = () => findSpot(spot) ?? (fallback ? findSpot(fallback) : null);
+    const startedAt = performance.now();
+    let frame = 0;
+    let revealed: HTMLElement | null = null;
+
     const measure = () => {
-      const element = find();
-      setRect(element ? spotRect(element) : null);
-    };
-    // One frame later a menu group that opened for this step is laid out.
-    const frame = window.requestAnimationFrame(() => {
-      const element = find();
-      if (element) {
+      const element = findSpot(spot, inPanel) ?? (fallback ? findSpot(fallback) : null);
+      const isSettling = performance.now() - startedAt < SETTLE_TIME;
+      if (element && isSettling && element !== revealed) {
+        revealed = element;
         revealSpot(element);
       }
-      measure();
-    });
+      const next = element ? spotRect(element) : null;
+      setRect((current) => {
+        // While a form opens, the light waits where it was.
+        if (!next) {
+          return isSettling ? current : null;
+        }
+        return current && isSameRect(current, next) ? current : next;
+      });
+      return isSettling;
+    };
+    const follow = () => {
+      if (measure()) {
+        frame = window.requestAnimationFrame(follow);
+      }
+    };
+
+    frame = window.requestAnimationFrame(follow);
     window.addEventListener("resize", measure);
     document.addEventListener("scroll", measure, true);
     return () => {
@@ -28,9 +53,13 @@ export function useSpotRect(spot: Spot, fallback?: Spot): SpotRect | null {
       window.removeEventListener("resize", measure);
       document.removeEventListener("scroll", measure, true);
     };
-  }, [spot, fallback]);
+  }, [spot, fallback, inPanel]);
 
   return rect;
+}
+
+function isSameRect(a: SpotRect, b: SpotRect) {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
 interface SpotlightDialogProps {
@@ -77,7 +106,11 @@ export function SpotlightDialog({
         event.preventDefault();
         onClose();
       }}
-      onKeyDown={onKeyDown}
+      onKeyDown={(event) => {
+        // A form under the guide, or the page's shortcuts, must not react.
+        event.stopPropagation();
+        onKeyDown?.(event);
+      }}
       ref={dialogRef}
     >
       {rect ? (

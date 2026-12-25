@@ -33,7 +33,7 @@ export function WhatsNewPanel({
   const index = Math.min(activeIndex, points.length - 1);
   const { target } = points[index]!;
   const page = typeof target === "string" ? null : target.page;
-  const rect = useSpotRect(`[data-spot="${page ?? target}"]`, page ? MENU_BUTTON : undefined);
+  const rect = useSpotRect(`[data-spot="${page ?? target}"]`, { fallback: page ? MENU_BUTTON : undefined });
   const isLast = index === points.length - 1;
 
   // The page's menu group opens while the page is lit.

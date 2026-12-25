@@ -4,12 +4,28 @@ import { ChartNoAxesGantt, Handshake, ReceiptText, SquareKanban, User } from "lu
 import { navSections, todayNavItem, type NavSection } from "@/lib/navigation";
 
 /** The part of the page a step lights up: a CSS selector, a button by the start
- *  of its text, or the card or section under a heading. */
-export type Spot = string | { button: string } | { heading: string };
+ *  of its text, the card or section under a heading, or a field of the open
+ *  form by the start of its label. */
+export type Spot = string | { button: string } | { heading: string } | { field: string };
 
 export interface GuideStep {
   spot: Spot;
   title: string;
+  /** One or two short sentences: people do not read more. */
+  body: string;
+  /** What to do, in order. */
+  order?: string[];
+  /** What the words on screen mean. */
+  points?: [term: string, meaning: string][];
+  example?: string;
+  /** The button or card that opens the form this step is about. The guide opens
+   *  it and closes it again, without filling in or saving anything. */
+  opens?: Spot;
+}
+
+/** The last step: the person does it themselves, in the real form. */
+export interface GuidePractice {
+  opens: Spot;
   body: string;
 }
 
@@ -23,199 +39,303 @@ export interface Guide {
   /** The page it opens on; without it, it only runs where it was started. */
   page?: string;
   steps: GuideStep[];
+  practice?: GuidePractice;
+}
+
+interface PageGuide {
+  steps: GuideStep[];
+  practice?: GuidePractice;
 }
 
 const HEADER = '#konten [data-spot="header"]';
 const TABS = '#konten [data-spot="tabs"]';
 const BOARD = '#konten [data-spot="board"]';
+const FIRST_CARD = `${BOARD} [data-card]`;
+const FIRST_CAMPAIGN = `${BOARD} [id^="campaign-card-"]`;
 const STATS = "#konten .stat-strip";
 const FILTERS = "#konten .filter-bar";
 const TABLE = "#konten .table-shell";
+const INVOICE_ITEMS = '[data-modal-root="open"] section[aria-label="Item invoice"]';
 
-const filterStep: GuideStep = {
-  spot: FILTERS,
-  title: "Cari dan saring",
-  body: "Persempit daftar di bawahnya. Kosongkan lagi untuk melihat semuanya.",
-};
+const newProject: Spot = { button: "Buat project" };
+const newVps: Spot = { button: "Tambah VPS" };
+const newDomain: Spot = { button: "Tambah Domain" };
+const newInvoice: Spot = { button: "Invoice baru" };
+const newLegalDocument: Spot = { button: "Dokumen baru" };
+const newDepartment: Spot = { button: "Tambah departemen" };
+const newTransaction: Spot = { button: "Transaksi baru" };
+const newClaim: Spot = { button: "Ajukan reimbursement" };
+const askLoan: Spot = { button: "Ajukan kasbon" };
+const recordLoan: Spot = { button: "Kasbon baru" };
+const newSubscription: Spot = { button: "Tambah langganan" };
+const newCampaign: Spot = { button: "Campaign baru" };
+const newMetric: Spot = { button: "Metrik baru" };
+const newLead: Spot = { button: "Lead baru" };
+const websiteForm: Spot = { button: "Form website" };
+const setContract: Spot = { button: "Atur kontrak" };
+const newRevision: Spot = { button: "Catat revisi" };
+const recordPayment: Spot = { button: "Catat pembayaran" };
 
-/** Steps by menu page. */
-const pageSteps: Record<string, GuideStep[]> = {
-  "/today": [
-    { spot: HEADER, title: "Hari ini", body: "Halaman pertama setelah login. Isinya hanya yang perlu kamu kerjakan." },
-    { spot: { heading: "Task saya" }, title: "Task saya", body: "Task yang telat, jatuh tempo hari ini, dan 7 hari ke depan. Klik satu task untuk langsung membukanya." },
-    { spot: { heading: "Menunggu keputusanmu" }, title: "Menunggu keputusanmu", body: "Pengajuan yang menunggu kamu setujui atau bayar. Klik untuk melihat detail dan memutuskan." },
-    { spot: { heading: "Lead perlu follow-up" }, title: "Lead perlu follow-up", body: "Lead yang sudah beberapa hari tidak ada kabarnya. Hubungi, lalu catat hasilnya di lead itu." },
-    { spot: { heading: "Deadline terdekat" }, title: "Deadline terdekat", body: "Yang jatuh temponya sudah dekat atau terlewat." },
-  ],
+/** Guides by menu page. */
+const pageGuides: Record<string, PageGuide> = {
+  "/today": {
+    steps: [
+      { spot: HEADER, title: "Mulai dari sini, tiap pagi", body: "Semua yang nunggu kamu sudah dikumpulin. Nggak perlu keliling menu." },
+      { spot: { heading: "Task saya" }, title: "Kerjaanmu", body: "Yang telat paling atas, beresin itu dulu. Klik buat langsung buka task-nya." },
+      { spot: { heading: "Menunggu keputusanmu" }, title: "Ada yang nungguin kamu", body: "Pengajuan teman-teman berhenti di sini sampai kamu putuskan. Jangan lama-lama, ya." },
+      { spot: { heading: "Lead perlu follow-up" }, title: "Jangan di-ghosting", body: "Calon klien ini sudah beberapa hari tanpa kabar. Hubungi, lalu catat hasilnya." },
+      { spot: { heading: "Deadline terdekat" }, title: "Sebentar lagi jatuh tempo", body: "Project, invoice, dan langganan yang tanggalnya sudah dekat." },
+    ],
+  },
 
-  "/operational/overview": [
-    { spot: HEADER, title: "Ringkasan operasional", body: "Gambaran cepat semua project tanpa membuka satu per satu." },
-    { spot: STATS, title: "Angka utama", body: "Project aktif, task berjalan, dan yang terlambat saat ini." },
-    { spot: { heading: "Task selesai per minggu" }, title: "Task selesai per minggu", body: "Task terhitung selesai saat dipindah ke kolom Done." },
-    { spot: { heading: "Update terkini" }, title: "Update terkini", body: "Perubahan terakhir di project yang kamu ikuti. Klik untuk membuka task-nya." },
-  ],
-  "/operational/projects": [
-    { spot: HEADER, title: "Project", body: "Semua project beserta status, deadline, dan jatah revisinya." },
-    { spot: { button: "Buat project" }, title: "Buat project", body: "Isi nama, deadline, dan anggotanya. Board task langsung siap dipakai." },
-    filterStep,
-    { spot: TABLE, title: "Buka satu project", body: "Klik Buka untuk masuk ke board. Di dalamnya ada tab Timeline dan Kontrak, dan tiap tab punya panduannya sendiri." },
-  ],
-  "/operational/tracker": [
-    { spot: HEADER, title: "Activity Tracker", body: "Mencatat jam kerja di browser lewat extension KANTOR." },
-    { spot: TABS, title: "Pilih tampilan", body: "Setup Tracker untuk memasang, Aktivitas saya untuk melihat jam kerjamu." },
-    { spot: { button: "Download (Chrome)" }, title: "1. Unduh extension", body: "Pilih sesuai browser yang kamu pakai, lalu pasang. Cukup sekali." },
-    { spot: { button: "Hubungkan & Aktifkan" }, title: "2. Hubungkan", body: "Setelah terpasang, klik ini supaya extension tersambung ke akunmu dan mulai mencatat." },
-  ],
-  "/operational/wa-broadcast": [
-    { spot: HEADER, title: "WA Broadcast", body: "Kirim pesan WhatsApp satuan atau otomatis dari nomor kantor." },
-    { spot: TABS, title: "Bagian-bagiannya", body: "Template untuk isi pesan, Jadwal untuk pengiriman otomatis, dan Log untuk riwayatnya." },
-    { spot: { heading: "Koneksi WhatsApp" }, title: "Cek koneksi dulu", body: "Pesan baru bisa terkirim kalau nomor pengirimnya tersambung." },
-    { spot: { heading: "Kirim cepat" }, title: "Kirim cepat", body: "Untuk satu pesan langsung ke satu nomor." },
-  ],
-  "/operational/vps": [
-    { spot: HEADER, title: "VPS Monitor", body: "Daftar server beserta kondisi dan masa sewanya." },
-    { spot: { button: "Tambah VPS" }, title: "Tambah VPS", body: "Isi data server. Setelah itu buka detailnya untuk menambah pengecekan otomatis." },
-    { spot: STATS, title: "Kondisi sekarang", body: "Lihat di sini dulu untuk tahu apakah ada server yang bermasalah." },
-    filterStep,
-  ],
-  "/operational/domains": [
-    { spot: HEADER, title: "Domain", body: "Semua domain beserta tanggal perpanjangannya." },
-    { spot: { button: "Tambah Domain" }, title: "Tambah domain", body: "Isi nama domainnya, lalu pantau perpanjangan dan DNS-nya dari sini." },
-    { spot: STATS, title: "Yang perlu diperhatikan", body: "Domain yang akan atau sudah lewat masa berlakunya terlihat di sini." },
-    filterStep,
-  ],
-  "/operational/invoices": [
-    { spot: HEADER, title: "Invoice klien", body: "Urutannya: buat draf, terbitkan, kirim, lalu catat pembayaran sampai lunas." },
-    { spot: { button: "Invoice baru" }, title: "Buat draf", body: "Pilih SOW supaya klien, project, dan milestone terisi sendiri. Bisa juga diisi manual." },
-    { spot: STATS, title: "Uang yang ditunggu", body: "Total yang belum dibayar, yang lewat jatuh tempo, dan yang masuk bulan ini." },
-    filterStep,
-    { spot: TABLE, title: "Buka satu invoice", body: "Klik barisnya untuk menerbitkan, mengirim, atau mencatat pembayaran." },
-  ],
-  "/operational/legal-documents": [
-    { spot: HEADER, title: "Dokumen Legal", body: "Buat perjanjian, SOW, SLA, dan BAST dari template perusahaan." },
-    { spot: TABS, title: "Dokumen dan pihak", body: "Daftar pihak menyimpan data klien dan mitra, jadi tidak perlu diketik ulang di tiap dokumen." },
-    { spot: { button: "Dokumen baru" }, title: "Buat dokumen", body: "Pilih jenisnya dan isi formulirnya. Dari detail dokumen kamu bisa membuat PDF, mengirimnya, lalu menyimpan salinan bertanda tangan." },
-    filterStep,
-  ],
+  "/operational/overview": {
+    steps: [
+      { spot: STATS, title: "Sehat nggak project kita?", body: "Lihat angka terlambat dulu. Naik terus? Ada tim yang butuh bantuan." },
+      { spot: { heading: "Task selesai per minggu" }, title: "Seberapa ngebut tim ini", body: "Task baru dihitung kalau kartunya sudah di kolom Done. Jadi, rajin geser ya." },
+      { spot: { heading: "Update terkini" }, title: "Siapa habis ngapain", body: "Perubahan terakhir di project kamu. Klik buat buka task-nya." },
+    ],
+  },
+  "/operational/projects": {
+    steps: [
+      { spot: HEADER, title: "Satu kerjaan, satu project", body: "Task, jadwal, sampai jatah revisi klien, semuanya ngumpul di dalamnya." },
+      { opens: newProject, spot: { field: "Nama project" }, title: "Kasih nama yang jelas", body: "Biar gampang dicari nanti.", example: "“Aplikasi Kopi Senja”, bukan “Project baru”." },
+      { opens: newProject, spot: { field: "Deadline" }, title: "Kapan harus kelar?", body: "Kalau sudah dekat, project ini nongol sendiri di Hari ini." },
+      { opens: newProject, spot: { field: "Anggota project" }, title: "Ajak timnya", body: "Cuma anggota yang bisa dikasih task. Nambah orang nanti juga bisa." },
+      { spot: TABLE, title: "Masuk ke board", body: "Klik Buka. Di dalam, klik Panduan lagi kalau bingung." },
+    ],
+    practice: { opens: newProject, body: "Bikin satu project. Board-nya langsung jadi, tinggal isi task." },
+  },
+  "/operational/tracker": {
+    steps: [
+      { spot: HEADER, title: "Jam kerja, dicatat otomatis", body: "Yang dicatat cuma alamat dan judul halaman. Ketikan dan kata sandimu aman." },
+      {
+        spot: { button: "Download (Chrome)" },
+        title: "Pasang dulu, sekali aja",
+        body: "Cuma tiga langkah:",
+        order: ["Unduh, lalu extract ZIP-nya.", "Buka chrome://extensions, nyalakan Developer mode.", "Klik Load unpacked, pilih foldernya."],
+      },
+      { spot: { button: "Cek Extension" }, title: "Sudah kebaca belum?", body: "Klik ini buat mastiin. Belum? Muat ulang halamannya, coba lagi." },
+      { spot: { button: "Hubungkan & Aktifkan" }, title: "Nyalakan", body: "Satu klik, langsung jalan. Bisa kamu matikan kapan aja." },
+      { spot: TABS, title: "Intip hasilnya", body: "Buka Aktivitas saya buat lihat jam aktif dan situs favoritmu." },
+    ],
+  },
+  "/operational/wa-broadcast": {
+    steps: [
+      { spot: { heading: "Koneksi WhatsApp" }, title: "Nyambung dulu, baru kirim", body: "Belum tersambung? Minta admin nyalakan lewat tab Pengaturan." },
+      { spot: { heading: "Kirim cepat" }, title: "Kirim satu pesan", body: "Isi nomor, tulis pesan, kirim. Beres." },
+      { spot: TABS, title: "Biar jalan sendiri", body: "Tulis pesannya di Template, atur waktunya di Jadwal, cek hasilnya di Log." },
+    ],
+  },
+  "/operational/vps": {
+    steps: [
+      { spot: HEADER, title: "Server dijagain di sini", body: "Biar kita tahu server mati sebelum klien yang ngasih tahu." },
+      { opens: newVps, spot: { field: "Label" }, title: "Kasih nama yang jelas", body: "Nama ini yang muncul di notifikasi.", example: "“Produksi Kopi Senja”, bukan “server-3”." },
+      { opens: newVps, spot: { field: "Tanggal perpanjangan" }, title: "Ini jangan sampai kosong", body: "Diingatkan 7 hari sebelumnya, jadi nggak ada server mati gara-gara lupa bayar." },
+      { spot: STATS, title: "Situs nggak bisa dibuka?", body: "Cek sini dulu. Down berarti server-nya memang nggak jawab." },
+    ],
+    practice: { opens: newVps, body: "Tambahkan satu server, lalu buka detailnya buat pasang pengecekan otomatis." },
+  },
+  "/operational/domains": {
+    steps: [
+      { spot: HEADER, title: "Domain lewat = situs hilang", body: "Catat semua di sini, nanti diingatkan mulai 30 hari sebelumnya." },
+      { opens: newDomain, spot: { field: "Nama domain" }, title: "Tulis domainnya aja", body: "Tanpa https:// dan tanpa www.", example: "namaperusahaan.com" },
+      { opens: newDomain, spot: { field: "Sinkron WHOIS" }, title: "Malas cari tanggalnya?", body: "Nyalakan ini, tanggal berakhirnya diisi otomatis." },
+      { spot: STATS, title: "Yang merah duluan", body: "Domain yang hampir habis atau DNS-nya bermasalah kelihatan di sini." },
+    ],
+    practice: { opens: newDomain, body: "Tambahkan satu domain, nyalakan sinkron WHOIS, lalu lupakan." },
+  },
+  "/operational/invoices": {
+    steps: [
+      { spot: HEADER, title: "Dari nagih sampai cair", body: "Buat draf, terbitkan, kirim, catat uangnya. Gitu aja." },
+      { opens: newInvoice, spot: { field: "Ambil dari SOW" }, title: "Jalan pintas", body: "Punya SOW? Pilih di sini, klien dan milestone-nya langsung keisi." },
+      { opens: newInvoice, spot: { field: "Klien" }, title: "Nggak punya SOW? Santai", body: "Pilih kliennya di sini. Belum ada? Klik Klien baru." },
+      { opens: newInvoice, spot: { field: "Jatuh tempo" }, title: "Kapan harus dibayar?", body: "Kita diingatkan sehari sebelumnya, lalu tiap minggu sampai lunas." },
+      { opens: newInvoice, spot: INVOICE_ITEMS, title: "Isi rinciannya", body: "Satu baris satu kerjaan. Pajak dan total dihitungkan." },
+      { spot: STATS, title: "Uang yang belum masuk", body: "Mulai dari yang lewat jatuh tempo. Itu yang perlu ditagih hari ini." },
+    ],
+    practice: { opens: newInvoice, body: "Bikin satu draf. Aman kok, draf nggak terkirim ke siapa-siapa dan bisa dihapus." },
+  },
+  "/operational/legal-documents": {
+    steps: [
+      { spot: HEADER, title: "Perjanjian tanpa ngetik ulang", body: "Isi form, dokumennya jadi. Tinggal generate, kirim, tanda tangan." },
+      {
+        opens: newLegalDocument,
+        spot: { field: "Jenis dokumen" },
+        title: "Yang mana, ya?",
+        body: "Paling sering dipakai:",
+        points: [
+          ["SOW", "lingkup kerja dan harga."],
+          ["Freelance", "kontrak talent lepas."],
+          ["BAST", "bukti serah terima."],
+        ],
+      },
+      { spot: TABS, title: "Isi data klien sekali aja", body: "Simpan di Daftar pihak, lalu pakai terus di dokumen dan invoice." },
+    ],
+    practice: { opens: newLegalDocument, body: "Bikin satu draf. Nomornya baru kepakai saat di-generate, jadi bebas coba-coba." },
+  },
 
-  "/hris/overview": [
-    { spot: HEADER, title: "Ringkasan HRIS", body: "Kondisi karyawan, langganan, dan kas dalam satu layar." },
-    { spot: STATS, title: "Angka utama", body: "Jumlah karyawan aktif, langganan berjalan, dan arus kas bulan ini." },
-    { spot: { heading: "Perpanjangan 30 hari" }, title: "Perpanjangan terdekat", body: "Langganan yang akan ditagih dalam 30 hari ke depan." },
-    { spot: { heading: "Reimbursement terbaru" }, title: "Reimbursement terbaru", body: "Pengajuan terakhir dari tim." },
-  ],
-  "/hris/employees": [
-    { spot: HEADER, title: "Karyawan", body: "Karyawan terdaftar otomatis saat membuat akun. Di sini kamu melengkapi datanya." },
-    { spot: TABS, title: "Pilih tampilan", body: "Detail untuk profil, Jam kerja untuk hasil tracker, Gaji untuk angka gajinya." },
-    filterStep,
-    { spot: TABLE, title: "Buka satu karyawan", body: "Klik Buka untuk melihat atau mengubah profil dan datanya." },
-  ],
-  "/hris/departments": [
-    { spot: HEADER, title: "Departemen", body: "Pembagian tim di kantor." },
-    { spot: { button: "Tambah departemen" }, title: "Tambah departemen", body: "Isi nama, fungsi, dan kepala departemennya." },
-    { spot: TABLE, title: "Daftar departemen", body: "Ubah atau hapus dari baris masing-masing." },
-  ],
-  "/hris/finance": [
-    { spot: HEADER, title: "Keuangan", body: "Catatan pemasukan dan pengeluaran kantor." },
-    { spot: { button: "Transaksi baru" }, title: "Catat transaksi", body: "Isi jenis, kategori, dan jumlahnya. Transaksi baru masih berupa draf." },
-    { spot: TABS, title: "Transaksi dan Dashboard", body: "Transaksi untuk mencatat, Dashboard untuk melihat tren setahun." },
-    filterStep,
-    { spot: TABLE, title: "Ajukan dan setujui", body: "Klik Ajukan di baris transaksi. Setelah disetujui, angkanya ikut dihitung." },
-  ],
-  "/hris/reimbursements": [
-    { spot: HEADER, title: "Reimbursement", body: "Ganti uang yang kamu pakai untuk keperluan kantor." },
-    { spot: { button: "Ajukan reimbursement" }, title: "Ajukan klaim", body: "Isi jumlah dan keperluannya, lalu lampirkan foto struk." },
-    { spot: STATS, title: "Pantau statusnya", body: "Klaim menunggu review, disetujui, lalu dibayar." },
-    filterStep,
-    { spot: TABLE, title: "Buka satu klaim", body: "Bukti dan riwayat persetujuannya ada di dalam." },
-  ],
-  "/hris/kasbon": [
-    { spot: HEADER, title: "Kasbon", body: "Pinjaman dari kantor: diajukan, disetujui, dicairkan, lalu dicicil." },
-    { spot: { button: "Ajukan kasbon" }, title: "Ajukan kasbon", body: "Isi jumlah, keperluan, dan rencana cicilannya. HR akan meninjau pengajuanmu." },
-    { spot: { button: "Kasbon baru" }, title: "Kasbon baru", body: "Catat kasbon untuk karyawan beserta rencana cicilannya." },
-    { spot: { button: "Catat utang kantor" }, title: "Utang kantor", body: "Untuk pinjaman kantor ke pihak luar. Cicilannya dipantau dengan cara yang sama." },
-    { spot: STATS, title: "Sisa pinjaman", body: "Sisa yang belum lunas dan pengajuan yang masih menunggu." },
-    { spot: TABLE, title: "Buka satu kasbon", body: "Di dalamnya ada riwayat cicilan dan bukti pembayarannya." },
-  ],
-  "/hris/subscriptions": [
-    { spot: HEADER, title: "Langganan", body: "Biaya software dan layanan yang dibayar rutin." },
-    { spot: { button: "Tambah langganan" }, title: "Tambah langganan", body: "Isi biaya, tanggal perpanjangan, dan penanggung jawabnya." },
-    { spot: STATS, title: "Total biaya", body: "Perkiraan biaya per bulan dan yang sebentar lagi diperpanjang." },
-    { spot: TABLE, title: "Daftar langganan", body: "Ubah data atau hapus langganan dari barisnya." },
-  ],
-  "/hris/payslips": [
-    { spot: HEADER, title: "Slip Gaji", body: "Urutannya: pilih bulan, buat draf, periksa PDF-nya, lalu kirim ke email karyawan." },
-    { spot: STATS, title: "Kondisi bulan ini", body: "Berapa slip yang belum dibuat, masih draf, dan sudah terkirim." },
-    { spot: { button: "Generate draf" }, title: "Buat draf", body: "Centang karyawannya, lalu klik ini. Angkanya diambil dari gaji, bonus yang disetujui, dan reimbursement yang sudah dibayar." },
-    { spot: { button: "Kirim Terpilih" }, title: "Kirim", body: "Periksa pratinjaunya dulu. Setelah yakin, centang slipnya dan kirim lewat email." },
-  ],
-  "/hris/contracts": [
-    { spot: HEADER, title: "Kontrak Kerja", body: "Buat PKWT beserta NDA dan HKI dari data karyawan." },
-    { spot: { button: "Buat Kontrak" }, title: "Buat kontrak", body: "Pilih karyawan dan jenisnya, lengkapi data legal, simpan draf, lalu Generate untuk mendapat nomor dan PDF." },
-    { spot: STATS, title: "Yang perlu ditindaklanjuti", body: "Kontrak aktif, yang masih diproses, dan yang mendekati akhir masa berlaku." },
-    { spot: TABLE, title: "Buka satu kontrak", body: "Kirim, tandai sudah ditandatangani, atau perpanjang dari dalam detailnya." },
-  ],
+  "/hris/overview": {
+    steps: [
+      { spot: STATS, title: "Kabar kantor bulan ini", body: "Orang, langganan, dan uang keluar-masuk dalam satu lirikan." },
+      { spot: { heading: "Perpanjangan 30 hari" }, title: "Sebentar lagi ketagih", body: "Ada yang sudah nggak dipakai? Stop sebelum kepotong." },
+      { spot: { heading: "Reimbursement terbaru" }, title: "Klaim terbaru", body: "Klik buat lihat bukti dan statusnya." },
+    ],
+  },
+  "/hris/employees": {
+    steps: [
+      { spot: HEADER, title: "Karyawan daftar sendiri", body: "Begitu bikin akun, namanya langsung muncul. Kamu tinggal lengkapi datanya." },
+      { spot: TABS, title: "Tiga kacamata", body: "Detail buat profil, Jam kerja buat hasil tracker, Gaji ya buat gaji." },
+      { spot: TABLE, title: "Buka satu orang", body: "Pastikan nama dan rekeningnya benar, soalnya dipakai di slip gaji.", example: "Ada yang resign? Ubah statusnya, jangan dihapus." },
+    ],
+  },
+  "/hris/departments": {
+    steps: [
+      { spot: HEADER, title: "Siapa masuk tim mana", body: "Departemen muncul di profil dan kontrak kerja." },
+      { opens: newDepartment, spot: { field: "Kepala departemen" }, title: "Siapa kaptennya?", body: "Belum ada? Kosongkan dulu, isi nanti." },
+      { spot: TABLE, title: "Mau hapus?", body: "Pindahkan dulu orang-orangnya ke tim lain." },
+    ],
+    practice: { opens: newDepartment, body: "Tambahkan tim yang belum ada di daftar." },
+  },
+  "/hris/finance": {
+    steps: [
+      { spot: HEADER, title: "Uang masuk, uang keluar", body: "Catat, ajukan, disetujui, baru masuk hitungan." },
+      { opens: newTransaction, spot: { field: "Tipe" }, title: "Masuk atau keluar?", body: "Pilih ini dulu, kategorinya ngikut." },
+      { opens: newTransaction, spot: { field: "Tanggal" }, title: "Tanggal uangnya pindah", body: "Bukan tanggal kamu nyatat, biar laporan bulanannya pas." },
+      { opens: newTransaction, spot: { field: "Deskripsi" }, title: "Bikin orang lain paham", body: "Yang memeriksa cuma baca tulisan ini.", example: "“Sewa kantor Desember 2026”." },
+      { spot: TABLE, title: "Jangan lupa Ajukan", body: "Tombolnya di tiap baris. Selama masih draf, angkanya belum dihitung." },
+      { spot: TABS, title: "Suka grafik?", body: "Buka Dashboard buat lihat tren 12 bulan." },
+    ],
+    practice: { opens: newTransaction, body: "Catat satu transaksi. Masih draf, jadi salah pun bisa diubah." },
+  },
+  "/hris/reimbursements": {
+    steps: [
+      { spot: HEADER, title: "Nombok? Kantor ganti", body: "Ajukan, disetujui, dibayar. Kamu dikabari sampai uangnya cair." },
+      { opens: newClaim, spot: { field: "Judul" }, title: "Buat apa?", body: "Ini yang pertama dibaca atasanmu.", example: "“Ojek ke kantor Kopi Senja”." },
+      { opens: newClaim, spot: { field: "Jumlah" }, title: "Samakan dengan struk", body: "Angka dan tanggalnya harus cocok, biar nggak bolak-balik." },
+      { opens: newClaim, spot: { field: "Lampiran reimbursement" }, title: "No struk, no cuan", body: "Foto struknya sampai terbaca jelas. Maksimal 5 file." },
+      { spot: STATS, title: "Sudah sampai mana?", body: "Diajukan, Disetujui, Dibayar. Kalau ditolak, buka klaimnya buat baca alasannya." },
+    ],
+    practice: { opens: newClaim, body: "Siapkan fotonya, lalu ajukan klaim pertamamu." },
+  },
+  "/hris/kasbon": {
+    steps: [
+      { spot: HEADER, title: "Pinjam, cicil, lunas", body: "Semua tercatat, jadi nggak ada drama siapa utang berapa." },
+      { opens: askLoan, spot: { field: "Keperluan" }, title: "Buat apa?", body: "Singkat dan jujur aja, HR yang baca.", example: "“Servis motor”." },
+      { opens: askLoan, spot: { field: "Nominal pinjaman" }, title: "Pinjam berapa?", body: "Pilih cicilan yang sanggup kamu bayar.", example: "Rp 2.400.000 dicicil 4 kali = Rp 600.000 sebulan." },
+      { opens: recordLoan, spot: { field: "Karyawan" }, title: "Catat buat karyawan", body: "Buat yang minta lewat kamu. Tetap perlu disetujui dulu." },
+      { opens: recordLoan, spot: { field: "Nominal pinjaman" }, title: "Berapa dan berapa kali?", body: "Rencana cicilan boleh kosong kalau belum sepakat.", example: "Rp 6.000.000 dicicil 6 kali = Rp 1.000.000 sebulan." },
+      { spot: { button: "Catat utang kantor" }, title: "Kalau kantor yang ngutang", body: "Pinjaman ke bank atau pihak luar dicatat lewat sini." },
+      { spot: TABLE, title: "Bayar cicilan", body: "Buka kasbonnya, kirim bukti transfer. Sisanya berkurang setelah dicek HR." },
+    ],
+    practice: { opens: askLoan, body: "Isi pengajuanmu. HR langsung dikabari, jadi kirim kalau memang butuh, ya." },
+  },
+  "/hris/subscriptions": {
+    steps: [
+      { spot: HEADER, title: "Langganan yang suka kelupaan", body: "Catat semua, biar nggak bayar software yang nggak dipakai." },
+      { opens: newSubscription, spot: { field: "Biaya" }, title: "Sekali tagih berapa?", body: "Yang tahunan otomatis dirata-rata per bulan." },
+      { opens: newSubscription, spot: { field: "Tanggal perpanjangan" }, title: "Kapan ditagih lagi?", body: "Diingatkan 30, 7, dan 1 hari sebelumnya." },
+      { opens: newSubscription, spot: { field: "Kredensial login" }, title: "Akun bersama? Taruh sini", body: "Terenkripsi. Jauh lebih aman daripada di chat." },
+      { spot: STATS, title: "Total per bulan", body: "Lirik sebulan sekali, cari yang bisa distop." },
+    ],
+    practice: { opens: newSubscription, body: "Tambahkan satu layanan yang masih dibayar kantor." },
+  },
+  "/hris/payslips": {
+    steps: [
+      { spot: HEADER, title: "Slip gaji, sebulan sekali", body: "Pilih bulan, buat draf, cek, kirim." },
+      { spot: { button: "Generate draf" }, title: "Biar sistem yang ngitung", body: "Gaji, bonus, dan reimbursement digabung otomatis. Belum terkirim kok." },
+      { spot: TABLE, title: "Cek dulu, serius", body: "Buka PDF-nya satu per satu. Salah angka? Betulkan datanya, generate lagi." },
+      { spot: { button: "Kirim Terpilih" }, title: "Kirim ke email", body: "Cuma yang dicentang yang dikirim, dan kamu lihat daftarnya dulu." },
+    ],
+  },
+  "/hris/contracts": {
+    steps: [
+      { spot: HEADER, title: "Kontrak kerja, tinggal isi", body: "PKWT, NDA, dan HKI jadi sekaligus. Generate, kirim, tanda tangan." },
+      { spot: { button: "Buat Kontrak" }, title: "Siapkan KTP-nya", body: "NIK, alamat, dan tanggal lahir wajib ada. Gajinya diambil dari data gaji." },
+      { spot: STATS, title: "Siapa yang mau habis?", body: "Putuskan perpanjang atau tidak sebelum masanya lewat." },
+    ],
+  },
 
-  "/marketing/overview": [
-    { spot: HEADER, title: "Ringkasan marketing", body: "Campaign, belanja iklan, dan lead dalam satu layar." },
-    { spot: STATS, title: "Angka bulan ini", body: "Campaign aktif, belanja iklan, dan hasilnya." },
-    { spot: { heading: "ROAS 6 bulan terakhir" }, title: "Tren ROAS", body: "Hasil iklan dibanding biayanya. Angkanya diisi di halaman Metrik Iklan." },
-    { spot: { heading: "Lead per tahap" }, title: "Lead per tahap", body: "Di tahap mana lead paling banyak berhenti." },
-  ],
-  "/marketing/campaigns": [
-    { spot: HEADER, title: "Campaign", body: "Semua campaign dari rencana sampai selesai." },
-    { spot: { button: "Campaign baru" }, title: "Campaign baru", body: "Isi nama, kanal, PIC, dan jadwalnya." },
-    { spot: TABS, title: "Kanban atau tabel", body: "Kanban untuk melihat tahapnya, Tabel untuk membandingkan datanya." },
-    { spot: BOARD, title: "Geser kartunya", body: "Pindahkan kartu ke tahap berikutnya saat campaign berjalan. Klik kartu untuk melihat brief, lampiran, dan metriknya." },
-  ],
-  "/marketing/ads-metrics": [
-    { spot: HEADER, title: "Metrik Iklan", body: "Catat belanja dan hasil iklan, lalu bandingkan antar campaign." },
-    { spot: { button: "Metrik baru" }, title: "Catat satu metrik", body: "Pilih campaign, lalu isi biaya dan hasilnya." },
-    { spot: { button: "Input massal" }, title: "Input massal", body: "Isi banyak baris sekaligus, cocok untuk rekap mingguan." },
-    { spot: TABS, title: "Input dan Dashboard", body: "Dashboard menampilkan grafik dari angka yang sudah diisi." },
-    filterStep,
-  ],
-  "/marketing/leads": [
-    { spot: HEADER, title: "Leads", body: "Calon klien dari kontak pertama sampai menang atau gagal." },
-    { spot: { button: "Lead baru" }, title: "Tambah lead", body: "Isi manual, atau pakai Import CSV untuk banyak lead sekaligus." },
-    { spot: { button: "Form website" }, title: "Lead dari website", body: "Petunjuk menyambungkan formulir website, supaya lead masuk otomatis ke sini." },
-    { spot: TABS, title: "Pipeline atau tabel", body: "Di Pipeline, geser kartu saat statusnya berubah." },
-    { spot: { button: "Perlu follow-up" }, title: "Perlu follow-up", body: "Tampilkan hanya lead yang sudah lama didiamkan. Catat follow-up di lead-nya supaya tandanya hilang." },
-  ],
+  "/marketing/overview": {
+    steps: [
+      { spot: STATS, title: "Iklannya jalan nggak?", body: "Belanja naik tapi lead segitu-gitu aja? Ada campaign yang perlu dicek." },
+      { spot: { heading: "ROAS 6 bulan terakhir" }, title: "ROAS itu apa?", body: "Pendapatan dibagi belanja iklan. Di bawah 1x artinya rugi.", example: "belanja 5 juta, hasil 15 juta = 3x." },
+      { spot: { heading: "Lead per tahap" }, title: "Macetnya di mana?", body: "Numpuk di Baru? Berarti belum pada dihubungi." },
+    ],
+  },
+  "/marketing/campaigns": {
+    steps: [
+      { spot: HEADER, title: "Satu campaign, satu kartu", body: "Brief, file, metrik, dan lead-nya ngumpul di situ." },
+      { opens: newCampaign, spot: { field: "Kanal" }, title: "Tayang di mana?", body: "Pilih kanalnya, lalu tahapnya. Tahap menentukan kolom kartunya." },
+      { opens: newCampaign, spot: { field: "Teks brief" }, title: "Brief yang nggak bikin nanya lagi", body: "Buat siapa, pesannya apa, gayanya gimana.", example: "“Buat pemilik UMKM, santai, tombol ke WhatsApp.”" },
+      { spot: BOARD, title: "Geser, geser, geser", body: "Tarik kartu ke tahap berikutnya. Tersimpan sendiri." },
+      { opens: FIRST_CAMPAIGN, spot: { button: "Ringkasan" }, title: "Klik kartunya", body: "File di Lampiran, hasil iklan di Metrik iklan, calon klien di Leads." },
+    ],
+    practice: { opens: newCampaign, body: "Bikin satu campaign, lalu coba geser kartunya." },
+  },
+  "/marketing/ads-metrics": {
+    steps: [
+      { spot: HEADER, title: "Kalkulatornya sudah di sini", body: "Salin angka dari Meta atau Google Ads, sisanya dihitungkan." },
+      { opens: newMetric, spot: { field: "Tanggal mulai" }, title: "Periode yang mana?", body: "Samakan dengan laporan di platform iklannya.", example: "1 sampai 7 Desember." },
+      { opens: newMetric, spot: { field: "Belanja" }, title: "Keluar berapa, dapat berapa", body: "Dari dua angka ini ketahuan ROAS-nya.", example: "3 juta jadi 9 juta = 3x." },
+      { spot: { button: "Input massal" }, title: "Rekap banyak sekaligus", body: "Beberapa campaign, satu form." },
+      { spot: TABS, title: "Cari juaranya", body: "Buka Dashboard buat lihat campaign mana yang layak ditambah budget." },
+    ],
+    practice: { opens: newMetric, body: "Isi angka minggu lalu, lalu intip ROAS-nya di Dashboard." },
+  },
+  "/marketing/leads": {
+    steps: [
+      { spot: HEADER, title: "Rumahnya calon klien", body: "Semua yang tanya-tanya jasa kita dicatat di sini, biar nggak ada yang hilang." },
+      { opens: newLead, spot: { field: "Sumber kanal" }, title: "Tahu kita dari mana?", body: "Penting, biar ketahuan promosi mana yang manjur." },
+      { opens: websiteForm, spot: { field: "Alamat form" }, title: "Lead masuk sendiri", body: "Kasih alamat ini ke developer website. Isian form langsung mendarat di sini." },
+      { spot: BOARD, title: "Geser sampai Menang", body: "Statusnya berubah? Pindahkan kartunya." },
+      { opens: FIRST_CARD, spot: { button: "Tambah follow-up" }, title: "Habis ngobrol, catat", body: "Biar yang lanjutin nggak nanya dari awal.", example: "“Minta contoh kerjaan, kirim Senin.”" },
+      { spot: { button: "Perlu follow-up" }, title: "Yang kelamaan dicuekin", body: "Klik buat lihat siapa yang perlu dihubungi hari ini." },
+    ],
+    practice: { opens: newLead, body: "Catat satu orang yang terakhir tanya-tanya ke kantor." },
+  },
 
-  "/admin/audit-logs": [
-    { spot: HEADER, title: "Log Audit", body: "Siapa mengubah apa, dan kapan." },
-    { spot: STATS, title: "Ringkasan aktivitas", body: "Jumlah perubahan dan modul yang paling ramai." },
-    { spot: FILTERS, title: "Cari kejadian", body: "Saring menurut orang, modul, atau tanggal, lalu klik Tampilkan." },
-    { spot: TABLE, title: "Lihat detailnya", body: "Buka satu baris untuk melihat data sebelum dan sesudah diubah." },
-  ],
-  "/admin/roles": [
-    { spot: HEADER, title: "Role", body: "Role menentukan menu dan tombol yang bisa dipakai seseorang." },
-    { spot: { button: "Buat Role" }, title: "Buat role", body: "Beri nama, lalu centang izin yang dibutuhkan saja." },
-    { spot: TABLE, title: "Ubah izin", body: "Buka satu role untuk mengubah izinnya. Berlaku untuk semua orang yang memakai role itu." },
-  ],
-  "/admin/users": [
-    { spot: HEADER, title: "Pengguna", body: "Semua akun beserta role-nya." },
-    { spot: TABLE, title: "Atur akses", body: "Ubah role dari baris orangnya. Akses bisa dicabut tanpa menghapus akunnya." },
-  ],
-  "/admin/settings": [
-    { spot: HEADER, title: "Pengaturan", body: "Berlaku untuk seluruh kantor. Tiap bagian disimpan sendiri-sendiri." },
-    { spot: { heading: "Role awal pengguna baru" }, title: "Akses pengguna baru", body: "Role yang otomatis didapat orang saat pertama mendaftar." },
-    { spot: { heading: "Email Dokumen" }, title: "Email dokumen", body: "Email pengirim untuk slip gaji, kontrak, dokumen legal, dan invoice." },
-    { spot: { heading: "Profil Perusahaan" }, title: "Profil perusahaan", body: "Nama, alamat, dan logo yang dicetak di semua dokumen." },
-    { spot: { heading: "Pengingat follow-up lead" }, title: "Pengingat lead", body: "Setelah berapa hari lead dianggap didiamkan, dan lewat apa sales diingatkan." },
-  ],
-  "/admin/registration": [
-    { spot: HEADER, title: "Registrasi", body: "Siapa saja yang boleh membuat akun sendiri." },
-    { spot: { heading: "Aktivasi" }, title: "Aktivasi", body: "Nyalakan pendaftaran dan batasi ke domain email kantor." },
-    { spot: { heading: "Kode Registrasi" }, title: "Kode registrasi", body: "Bagikan kode ini ke orang baru. Ganti kodenya kalau sudah tersebar." },
-  ],
-  "/profile": [
-    { spot: HEADER, title: "Profil saya", body: "Data dan keamanan akunmu." },
-    { spot: { button: "Edit Profil" }, title: "Lengkapi data", body: "Pastikan data dan nomormu benar, karena dipakai untuk notifikasi dan dokumen." },
-    { spot: { heading: "Keamanan akun" }, title: "Keamanan akun", body: "Ganti kata sandi di sini. Setelah itu kamu diminta login ulang." },
-    { spot: { heading: "Access Token" }, title: "Hubungkan ke AI", body: "Buat token supaya Claude bisa membaca dan mengerjakan data KANTOR atas namamu." },
-  ],
+  "/admin/audit-logs": {
+    steps: [
+      { spot: HEADER, title: "CCTV-nya KANTOR", body: "Data berubah tapi nggak ada yang ngaku? Jawabannya di sini." },
+      { spot: FILTERS, title: "Persempit dulu", body: "Pilih orang, modul, atau tanggal, lalu klik Tampilkan." },
+      { spot: TABLE, title: "Sebelum vs sesudah", body: "Buka satu baris buat lihat bedanya. Angka gaji tetap disamarkan." },
+    ],
+  },
+  "/admin/roles": {
+    steps: [
+      { spot: HEADER, title: "Siapa boleh ngapain", body: "Menu dan tombol tiap orang ngikut role-nya." },
+      { spot: { button: "Buat Role" }, title: "Secukupnya aja", body: "Kasih izin sesedikit mungkin. Kurang? Tambah nanti." },
+      { spot: TABLE, title: "Hati-hati di sini", body: "Ubah satu role, semua yang memakainya ikut berubah. Cek jumlah penggunanya dulu." },
+    ],
+  },
+  "/admin/users": {
+    steps: [
+      { spot: HEADER, title: "Semua akun ada di sini", body: "Yang baru daftar langsung muncul." },
+      { spot: TABLE, title: "Atur aksesnya", body: "Cukup pilih satu role. Mau cabut semua akses? Kosongkan role-nya." },
+    ],
+  },
+  "/admin/settings": {
+    steps: [
+      { spot: HEADER, title: "Berlaku buat satu kantor", body: "Tiap bagian punya tombol simpan sendiri. Jangan lupa diklik." },
+      { spot: { heading: "Role awal pengguna baru" }, title: "Akses anak baru", body: "Pilih yang paling terbatas dulu, naikkan belakangan." },
+      { spot: { heading: "Email Dokumen" }, title: "Wajib, biar bisa kirim", body: "Slip gaji, kontrak, dan invoice berangkat dari sini. Pakai App Password Gmail, bukan kata sandi biasa." },
+      { spot: { heading: "Profil Perusahaan" }, title: "Kop surat kita", body: "Nama, alamat, dan logo ini tercetak di semua dokumen. Cek typo, ya." },
+      { spot: { heading: "Pengingat follow-up lead" }, title: "Batas sabar nunggu lead", body: "Berapa hari didiamkan sebelum sales diingatkan." },
+    ],
+  },
+  "/admin/registration": {
+    steps: [
+      { spot: { heading: "Aktivasi" }, title: "Buka pintunya", body: "Batasi ke email kantor, biar orang luar nggak ikut masuk." },
+      { spot: { heading: "Kode Registrasi" }, title: "Kode rahasia", body: "Bagikan ke yang mau daftar aja. Bocor? Ganti di sini." },
+    ],
+  },
+  "/profile": {
+    steps: [
+      { spot: { button: "Edit Profil" }, title: "Ini kamu", body: "Cek telepon dan rekeningmu, HR pakai data ini." },
+      { spot: { heading: "Keamanan akun" }, title: "Ganti kata sandi", body: "Jangan samakan dengan akun lain. Habis ini login ulang." },
+      { spot: { heading: "Access Token" }, title: "Suruh AI kerja", body: "Buat token, tempel di Claude, lalu tanya.", example: "“Task apa yang harus kelar minggu ini?”" },
+    ],
+  },
 };
 
 const profileItem = { to: "/profile", label: "Profil Saya", icon: User };
@@ -230,9 +350,9 @@ const detailGuides: { path: RegExp; view?: string; guide: Guide }[] = [
       label: "Timeline project",
       icon: ChartNoAxesGantt,
       steps: [
-        { spot: TABS, title: "Timeline", body: "Jadwal project, diambil langsung dari task di board." },
-        { spot: TABLE, title: "Cara membacanya", body: "Satu baris satu task, dari tanggal mulai sampai deadline. Garis merah pucat berarti deadline lewat dan task belum selesai. Klik task untuk mengubah tanggalnya." },
-        { spot: { heading: "Belum dijadwalkan" }, title: "Belum dijadwalkan", body: "Task tanpa deadline belum masuk timeline. Klik untuk mengisi tanggalnya." },
+        { spot: TABS, title: "Jadwal yang jadi sendiri", body: "Diambil dari tanggal task di board. Nggak perlu bikin dua kali." },
+        { spot: TABLE, title: "Baca garisnya", body: "Satu garis satu task. Merah pucat? Lewat deadline. Klik buat ganti tanggalnya." },
+        { spot: { heading: "Belum dijadwalkan" }, title: "Yang belum punya tanggal", body: "Klik, isi deadline-nya, langsung masuk timeline." },
       ],
     },
   },
@@ -244,12 +364,13 @@ const detailGuides: { path: RegExp; view?: string; guide: Guide }[] = [
       label: "Kontrak project",
       icon: Handshake,
       steps: [
-        { spot: TABS, title: "Kontrak", body: "Batas waktu dan jatah revisi yang disepakati dengan klien." },
-        { spot: { button: "Atur kontrak" }, title: "Isi kontraknya dulu", body: "Pilih SOW supaya tanggalnya terisi, lalu tulis berapa kali revisi yang disepakati." },
-        { spot: STATS, title: "Sisa jatah", body: "Sisa waktu, revisi yang terpakai, dan biaya tambahan dari revisi." },
-        { spot: { button: "Ubah kontrak" }, title: "Ubah kesepakatan", body: "Kalau klien setuju memperpanjang atau menambah revisi, ubah di sini." },
-        { spot: { button: "Catat revisi" }, title: "Catat tiap permintaan", body: "Setiap klien minta revisi, catat di sini. Kalau jatahnya habis, revisi otomatis ditandai di luar kontrak." },
+        { spot: TABS, title: "Anti revisi tanpa ujung", body: "Catat jatahnya, catat tiap permintaan. Lewat jatah? Kamu punya bukti." },
+        { opens: setContract, spot: { field: "Jatah revisi" }, title: "Sepakat berapa kali?", body: "Isi sesuai perjanjian. Kosongkan kalau nggak dibatasi." },
+        { spot: STATS, title: "Lirik ini sebelum bilang iya", body: "Sisa waktu, revisi yang terpakai, dan biaya tambahannya." },
+        { opens: newRevision, spot: { field: "Yang diminta" }, title: "Klien minta apa lagi?", body: "Sekecil apa pun, catat.", example: "“Ganti warna tombol bayar”." },
+        { opens: newRevision, spot: { field: "Biaya tambahan" }, title: "Di luar jatah? Boleh nagih", body: "Isi biayanya, nanti dijumlahkan." },
       ],
+      practice: { opens: newRevision, body: "Catat permintaan terakhir klien. Yang ditolak nggak ngurangin jatah." },
     },
   },
   {
@@ -260,10 +381,13 @@ const detailGuides: { path: RegExp; view?: string; guide: Guide }[] = [
       label: "Board project",
       icon: SquareKanban,
       steps: [
-        { spot: TABS, title: "Isi project", body: "Board untuk kerja harian, Timeline untuk jadwal, Kontrak untuk jatah revisi, Pengaturan untuk data project dan anggota." },
-        { spot: FILTERS, title: "Saring task", body: "Cari judul, atau tampilkan task milik satu orang saja." },
-        { spot: BOARD, title: "Geser kartunya", body: "Pindahkan kartu saat statusnya berubah. Klik kartu untuk mengisi PIC, tanggal mulai, dan deadline." },
+        { spot: BOARD, title: "Satu kartu, satu kerjaan", body: "Pegang titik-titik di pojok kartu, tarik ke kanan sampai Done. Puas, kan?" },
+        { opens: { button: "Form lengkap" }, spot: { field: "Judul" }, title: "Mulai dengan kata kerja", body: "Biar jelas harus ngapain.", example: "“Buat halaman menu”, bukan “menu”." },
+        { opens: { button: "Form lengkap" }, spot: { field: "PIC" }, title: "Siapa yang ngerjain?", body: "Satu orang aja. Task-nya langsung muncul di Hari ini miliknya." },
+        { opens: { button: "Form lengkap" }, spot: { field: "Deadline" }, title: "Kasih deadline", body: "Tanpa ini, task nggak masuk Timeline dan nggak ada yang ngingetin." },
+        { spot: TABS, title: "Masih ada tab lain", body: "Timeline buat jadwal, Kontrak buat jatah revisi klien." },
       ],
+      practice: { opens: { button: "Form lengkap" }, body: "Bikin task buat dirimu, deadline besok. Lalu cek Hari ini, pasti nongol." },
     },
   },
   {
@@ -273,19 +397,21 @@ const detailGuides: { path: RegExp; view?: string; guide: Guide }[] = [
       label: "Isi invoice",
       icon: ReceiptText,
       steps: [
-        { spot: HEADER, title: "Satu invoice", body: "Statusnya selalu terlihat di sini. Nomor dibuat saat invoice diterbitkan." },
-        { spot: { button: "Terbitkan" }, title: "Terbitkan", body: "Periksa rinciannya dulu. Setelah terbit, invoice mendapat nomor dan bisa dikirim." },
-        { spot: { button: "Kirim email" }, title: "Kirim ke klien", body: "PDF-nya ikut terlampir otomatis." },
-        { spot: { button: "Catat pembayaran" }, title: "Catat pembayaran", body: "Boleh bertahap. Invoice jadi lunas begitu sisanya nol." },
-        { spot: { heading: "PDF" }, title: "Pratinjau", body: "Persis seperti yang diterima klien. Bisa diunduh juga." },
+        { spot: HEADER, title: "Ikuti tombolnya", body: "Yang muncul di sini selalu langkah berikutnya." },
+        { spot: { button: "Terbitkan" }, title: "Sudah yakin? Terbitkan", body: "Cek rinciannya dulu, karena habis ini invoice dapat nomor resmi." },
+        { spot: { heading: "PDF" }, title: "Yang klien lihat", body: "Persis begini. Bisa diunduh buat dikirim lewat WhatsApp." },
+        { spot: { button: "Kirim email" }, title: "Kirim", body: "PDF-nya nempel otomatis." },
+        { opens: recordPayment, spot: { field: "Jumlah" }, title: "Uangnya masuk!", body: "Boleh nyicil. Sisa nol, langsung lunas." },
+        { opens: recordPayment, spot: { field: "Cara bayar" }, title: "Klien motong PPh?", body: "Catat potongannya terpisah sebagai Potongan pajak, biar tetap bisa lunas." },
+        { spot: { heading: "Pembayaran" }, title: "Satu lagi", body: "Ini belum otomatis masuk Keuangan. Catat juga di sana, ya." },
       ],
     },
   },
 ];
 
 function pageGuide(item: { to: string; label: string; icon: LucideIcon }): Guide | null {
-  const steps = pageSteps[item.to];
-  return steps ? { id: item.to, label: item.label, icon: item.icon, page: item.to, steps } : null;
+  const guide = pageGuides[item.to];
+  return guide ? { id: item.to, label: item.label, icon: item.icon, page: item.to, ...guide } : null;
 }
 
 /** The guide of the page a person is on. */
