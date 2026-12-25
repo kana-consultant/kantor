@@ -57,7 +57,7 @@ The first page after sign-in collects your tasks, the approvals waiting for you 
 ### Activity Tracker
 
 <div align="center">
-  <img src="assets/demo-tracker.gif" alt="Active hours, categories and top domains for one person and for the team" width="860" />
+  <img src="assets/demo-tracker.gif" alt="Tracker status and active hours for one person, the team overview, and site categories" width="860" />
 </div>
 
 ---

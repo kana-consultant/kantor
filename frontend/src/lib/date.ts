@@ -98,3 +98,36 @@ export function getCalendarDayDifference(value: string, baseDate: Date = new Dat
   const startOfBaseDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
   return Math.round((parsed.getTime() - startOfBaseDate.getTime()) / (1000 * 60 * 60 * 24));
 }
+
+/** How long something took, e.g. "7 jam 20 mnt". */
+export function formatDuration(totalSeconds: number) {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  if (seconds < 60) {
+    return `${seconds} dtk`;
+  }
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  if (hours === 0) {
+    return `${minutes} mnt`;
+  }
+  return minutes % 60 === 0 ? `${hours} jam` : `${hours} jam ${minutes % 60} mnt`;
+}
+
+/** How long ago a timestamp was, e.g. "5 menit lalu". */
+export function formatTimeAgo(value: string | null | undefined, now = Date.now()) {
+  const parsed = value ? new Date(value).getTime() : Number.NaN;
+  if (Number.isNaN(parsed)) {
+    return "-";
+  }
+  const minutes = Math.floor((now - parsed) / 60_000);
+  if (minutes < 1) {
+    return "baru saja";
+  }
+  if (minutes < 60) {
+    return `${minutes} menit lalu`;
+  }
+  if (minutes < 24 * 60) {
+    return `${Math.floor(minutes / 60)} jam lalu`;
+  }
+  return `${Math.floor(minutes / (24 * 60))} hari lalu`;
+}

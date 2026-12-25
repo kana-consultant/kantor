@@ -33,15 +33,17 @@ export const trackerKeys = {
   consent: () => ["operational", "tracker", "consent"] as const,
   myActivity: (dateFrom: string, dateTo: string) =>
     ["operational", "tracker", "my-activity", dateFrom, dateTo] as const,
-  teamActivity: (dateFrom: string, dateTo: string, userId?: string) =>
-    ["operational", "tracker", "team-activity", dateFrom, dateTo, userId ?? "all"] as const,
+  teamActivity: (dateFrom: string, dateTo: string) =>
+    ["operational", "tracker", "team-activity", dateFrom, dateTo] as const,
   userActivity: (userId: string, dateFrom: string, dateTo: string) =>
     ["operational", "tracker", "user-activity", userId, dateFrom, dateTo] as const,
-  summary: (date: string) => ["operational", "tracker", "summary", date] as const,
+  summary: (dateFrom: string, dateTo: string) =>
+    ["operational", "tracker", "summary", dateFrom, dateTo] as const,
   consents: () => ["operational", "tracker", "consents"] as const,
   domains: () => ["operational", "tracker", "domains"] as const,
   observedDomains: () => ["operational", "tracker", "observed-domains"] as const,
   extensionStatus: () => ["operational", "tracker", "extension-status"] as const,
+  extensionTokens: () => ["operational", "tracker", "extension-tokens"] as const,
 };
 
 export type ExtensionStatus = {
@@ -58,10 +60,6 @@ export async function getTrackerConsent() {
   return authGetJSON<ActivityConsent>("/tracker/consent");
 }
 
-export async function giveTrackerConsent() {
-  return authPostJSON<ActivityConsent, Record<string, never>>("/tracker/consent", {});
-}
-
 export async function revokeTrackerConsent() {
   return authRequestJSON<ActivityConsent>("/tracker/consent", {
     method: "DELETE",
@@ -72,20 +70,16 @@ export async function getMyTrackerActivity(dateFrom: string, dateTo: string) {
   return authGetJSON<TrackerActivityOverview>(`/tracker/my-activity?${createDateParams(dateFrom, dateTo)}`);
 }
 
-export async function getTeamTrackerActivity(dateFrom: string, dateTo: string, userId?: string) {
-  const params = new URLSearchParams(createDateParams(dateFrom, dateTo));
-  if (userId) {
-    params.set("user_id", userId);
-  }
-  return authGetJSON<TrackerTeamOverview>(`/tracker/team-activity?${params.toString()}`);
+export async function getTeamTrackerActivity(dateFrom: string, dateTo: string) {
+  return authGetJSON<TrackerTeamOverview>(`/tracker/team-activity?${createDateParams(dateFrom, dateTo)}`);
 }
 
 export async function getTrackerUserActivity(userId: string, dateFrom: string, dateTo: string) {
   return authGetJSON<TrackerActivityOverview>(`/tracker/activity/${userId}?${createDateParams(dateFrom, dateTo)}`);
 }
 
-export async function getTrackerSummary(date: string) {
-  return authGetJSON<TrackerDailySummary>(`/tracker/summary?date=${date}`);
+export async function getTrackerSummary(dateFrom: string, dateTo: string) {
+  return authGetJSON<TrackerDailySummary>(`/tracker/summary?${createDateParams(dateFrom, dateTo)}`);
 }
 
 export async function listTrackerConsents() {

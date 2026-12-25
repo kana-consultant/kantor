@@ -92,8 +92,8 @@ func TestTrackerConsentAndReports(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if summary.TotalUsers != 1 || len(summary.TopUnproductiveDomains) != 1 || summary.TopUnproductiveDomains[0].DurationSeconds != test.seconds {
-			t.Errorf("summary %s to %s = %+v, want %d seconds on one site", test.from, test.to, summary, test.seconds)
+		if summary.TotalUsers != 1 || len(summary.TopUnproductiveDomains) != 1 || summary.TopUnproductiveDomains[0].DurationSeconds != test.seconds || summary.TopUnproductiveDomains[0].IsRated {
+			t.Errorf("summary %s to %s = %+v, want %d seconds on one site without a rule", test.from, test.to, summary, test.seconds)
 		}
 	}
 
@@ -107,7 +107,7 @@ func TestTrackerConsentAndReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(mine.CategoryBreakdown) != 1 || mine.CategoryBreakdown[0].Category != "design" || mine.ProductivityScore != 100 {
+	if len(mine.CategoryBreakdown) != 1 || mine.CategoryBreakdown[0].Category != "design" || mine.ProductivityScore != 100 || len(mine.TopDomains) != 1 || !mine.TopDomains[0].IsRated {
 		t.Errorf("own activity after classifying = %+v, want everything under design", mine)
 	}
 	team, err := repo.GetTeamActivity(ctx, both, nil)
