@@ -31,6 +31,12 @@ import {
 } from "@/services/hris-subscriptions";
 import type { Subscription, SubscriptionFormValues } from "@/types/hris";
 
+const billingCycleLabels: Record<Subscription["billing_cycle"], string> = {
+  monthly: "per bulan",
+  quarterly: "per 3 bulan",
+  yearly: "per tahun",
+};
+
 export const Route = createFileRoute("/_authenticated/hris/subscriptions")({
   beforeLoad: async () => {
     await ensureModuleAccess("hris");
@@ -133,7 +139,7 @@ function SubscriptionsPage() {
       cell: (subscription) => (
         <div className="space-y-1 text-right tabular-nums">
           <p>{formatIDR(subscription.cost_amount)}</p>
-          <p className="text-xs text-text-secondary">{subscription.billing_cycle}</p>
+          <p className="text-xs text-text-secondary">{billingCycleLabels[subscription.billing_cycle]}</p>
         </div>
       ),
     },

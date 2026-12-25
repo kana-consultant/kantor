@@ -47,7 +47,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { useRBAC } from "@/hooks/use-rbac";
-import { chartAxis, chartBarSize, chartGrid, chartSeries, chartTooltip } from "@/lib/chart-theme";
+import { chartAxis, chartBarCursor, chartBarSize, chartGrid, chartSeries, chartTooltip } from "@/lib/chart-theme";
 import { env } from "@/lib/env";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
@@ -501,6 +501,7 @@ function OperationalTrackerPage() {
       header: "Kategori",
       accessor: "category",
       sortable: true,
+      cell: (row) => formatDomainCategoryLabel(row.category),
     },
     {
       id: "productive",
@@ -579,6 +580,7 @@ function OperationalTrackerPage() {
       header: "Kategori",
       accessor: "category",
       sortable: true,
+      cell: (row) => formatDomainCategoryLabel(row.category),
     },
     {
       id: "is_productive",
@@ -1541,8 +1543,8 @@ function MyActivityContent({ data, topDomainColumns }: { data: TrackerActivityOv
                 <CartesianGrid {...chartGrid} vertical={false} />
                 <XAxis dataKey="label" {...chartAxis} interval={1} angle={-45} textAnchor="end" height={70} />
                 <YAxis {...chartAxis} tickFormatter={(value) => formatHourTick(value)} />
-                <Tooltip formatter={formatTooltipDuration} {...chartTooltip} />
-                <Bar dataKey="duration_seconds" fill="var(--module-primary)" maxBarSize={chartBarSize} radius={[4, 4, 0, 0]} />
+                <Tooltip {...chartTooltip} cursor={chartBarCursor} formatter={formatTooltipDuration} />
+                <Bar dataKey="duration_seconds" fill="var(--module-primary)" maxBarSize={chartBarSize} name="Waktu aktif" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -1640,10 +1642,10 @@ function TeamActivityTab({
                 <CartesianGrid {...chartGrid} vertical={false} />
                 <XAxis dataKey="user_name" {...chartAxis} />
                 <YAxis {...chartAxis} tickFormatter={(value) => formatHourTick(value)} />
-                <Tooltip formatter={formatTooltipDuration} {...chartTooltip} />
+                <Tooltip {...chartTooltip} cursor={chartBarCursor} formatter={formatTooltipDuration} />
                 <Legend />
                 {stackedCategoryKeys.map((key, index) => (
-                  <Bar key={key} dataKey={key} stackId="categories" fill={chartSeries[Math.min(index, chartSeries.length - 1)]} maxBarSize={chartBarSize} stroke="hsl(var(--surface))" strokeWidth={1} radius={index === stackedCategoryKeys.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
+                  <Bar key={key} dataKey={key} name={formatDomainCategoryLabel(key)} stackId="categories" fill={chartSeries[Math.min(index, chartSeries.length - 1)]} maxBarSize={chartBarSize} stroke="hsl(var(--surface))" strokeWidth={1} radius={index === stackedCategoryKeys.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
                 ))}
               </BarChart>
             </ResponsiveContainer>

@@ -4,7 +4,6 @@ import {
 	DndContext,
 	DragOverlay,
 	PointerSensor,
-	closestCorners,
 	useSensor,
 	useSensors,
 } from "@dnd-kit/core";
@@ -33,6 +32,7 @@ import { TaskModal } from "@/components/shared/task-modal";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { extractDateInputValue } from "@/lib/date";
+import { cardCollision } from "@/lib/kanban-collision";
 import {
 	getKanbanTask,
 	kanbanKeys,
@@ -377,7 +377,7 @@ export function KanbanBoard({ projectId, members, initialTaskId, onInitialTaskCl
 			) : null}
 
 			<DndContext
-				collisionDetection={closestCorners}
+				collisionDetection={cardCollision}
 				onDragEnd={handleDragEnd}
 				onDragStart={handleDragStart}
 				sensors={sensors}>

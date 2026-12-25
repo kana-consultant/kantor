@@ -3,7 +3,6 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
-  closestCorners,
   useDroppable,
   useSensor,
   useSensors,
@@ -19,6 +18,7 @@ import { ChannelBadge } from "@/components/shared/channel-badge";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { Button } from "@/components/ui/button";
 import { formatIDR } from "@/lib/currency";
+import { cardCollision } from "@/lib/kanban-collision";
 import { channelMeta, formatShortPeriod, initials } from "@/lib/marketing";
 import { cn } from "@/lib/utils";
 import type { Campaign, CampaignColumn, CampaignStatus } from "@/types/marketing";
@@ -156,7 +156,7 @@ export function MarketingCampaignBoard({
   return (
     <DndContext
       accessibility={{ announcements: dragAnnouncements, screenReaderInstructions: { draggable: "" } }}
-      collisionDetection={closestCorners}
+      collisionDetection={cardCollision}
       onDragEnd={handleDragEnd}
       onDragStart={handleDragStart}
       sensors={sensors}

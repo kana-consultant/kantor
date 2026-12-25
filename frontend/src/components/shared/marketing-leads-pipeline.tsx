@@ -3,7 +3,6 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
-  closestCorners,
   useDroppable,
   useSensor,
   useSensors,
@@ -18,6 +17,7 @@ import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
 import { formatIDR } from "@/lib/currency";
+import { cardCollision } from "@/lib/kanban-collision";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/date";
 import { statusLabel } from "@/lib/status-label";
@@ -100,7 +100,7 @@ export function MarketingLeadsPipeline({
 
   return (
     <DndContext
-      collisionDetection={closestCorners}
+      collisionDetection={cardCollision}
       onDragEnd={handleDragEnd}
       onDragStart={handleDragStart}
       sensors={sensors}
