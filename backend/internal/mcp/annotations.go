@@ -550,8 +550,12 @@ var endpointAnnotations = map[string]EndpointMeta{
 		Query:       []QueryParam{qs("date_from", "Start date (YYYY-MM-DD)."), qs("date_to", "End date (YYYY-MM-DD).")},
 	},
 	"GET /api/v1/tracker/summary": {
-		Description: "Daily tracker summary",
-		Query:       []QueryParam{qs("date", "Day (YYYY-MM-DD, default today).")},
+		Description: "Tracker summary of the team: people tracked and the top productive and unproductive sites",
+		Query: []QueryParam{
+			qs("date_from", "Start date (YYYY-MM-DD, default today)."),
+			qs("date_to", "End date (YYYY-MM-DD, default today)."),
+			qs("date", "A single day (YYYY-MM-DD); overrides the range."),
+		},
 	},
 
 	// ---- WhatsApp ----

@@ -26,7 +26,7 @@ type trackerRepository interface {
 	RecordOfflineBeats(ctx context.Context, params operationalrepo.TrackerOfflineParams) (int, error)
 	GetActivityOverview(ctx context.Context, userID string, activityRange operationalrepo.TrackerActivityRange) (model.TrackerActivityOverview, error)
 	GetTeamActivity(ctx context.Context, activityRange operationalrepo.TrackerActivityRange, userID *string) (model.TrackerTeamOverview, error)
-	GetDailySummary(ctx context.Context, date time.Time) (model.TrackerDailySummary, error)
+	GetSummary(ctx context.Context, activityRange operationalrepo.TrackerActivityRange) (model.TrackerDailySummary, error)
 	ListDomainCategories(ctx context.Context) ([]model.DomainCategory, error)
 	ListObservedDomains(ctx context.Context) ([]model.TrackerObservedDomain, error)
 	ListConsentAudit(ctx context.Context) ([]model.TrackerConsentAudit, error)
@@ -155,9 +155,9 @@ func (s *TrackerService) RecordBatch(ctx context.Context, userID string, entries
 		return TrackerBatchResult{}, ErrConsentRequired
 	}
 
-	notBefore := now.Add(-min(trackerOfflineMaxAge, time.Duration(s.retentionDays)*24*time.Hour))
-	if consent.ConsentedAt != nil && consent.ConsentedAt.After(notBefore) {
-		notBefore = *consent.ConsentedAt
+	consentedAt := now
+	if consent.ConsentedAt != nil {
+		consentedAt = *consent.ConsentedAt
 	}
 	beats := make([]operationalrepo.TrackerOfflineBeat, 0, len(entries))
 	for _, entry := range entries {
@@ -172,10 +172,11 @@ func (s *TrackerService) RecordBatch(ctx context.Context, userID string, entries
 		})
 	}
 	processed, err := s.repo.RecordOfflineBeats(ctx, operationalrepo.TrackerOfflineParams{
-		UserID:    userID,
-		Beats:     beats,
-		NotBefore: notBefore,
-		Now:       now,
+		UserID:      userID,
+		Beats:       beats,
+		NotBefore:   now.Add(-min(trackerOfflineMaxAge, time.Duration(s.retentionDays)*24*time.Hour)),
+		ConsentedAt: consentedAt,
+		Now:         now,
 	})
 	if err != nil {
 		return TrackerBatchResult{}, err
@@ -195,9 +196,8 @@ func (s *TrackerService) GetTeamActivity(ctx context.Context, dateFrom time.Time
 	return s.repo.GetTeamActivity(ctx, normalizedRange(dateFrom, dateTo), userID)
 }
 
-func (s *TrackerService) GetDailySummary(ctx context.Context, date time.Time) (model.TrackerDailySummary, error) {
-	normalized := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
-	return s.repo.GetDailySummary(ctx, normalized)
+func (s *TrackerService) GetSummary(ctx context.Context, dateFrom time.Time, dateTo time.Time) (model.TrackerDailySummary, error) {
+	return s.repo.GetSummary(ctx, normalizedRange(dateFrom, dateTo))
 }
 
 func (s *TrackerService) ListDomainCategories(ctx context.Context) ([]model.DomainCategory, error) {

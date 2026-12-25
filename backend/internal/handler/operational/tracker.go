@@ -299,18 +299,22 @@ func (h *TrackerHandler) getUserActivity(w http.ResponseWriter, r *http.Request)
 	response.WriteJSON(w, http.StatusOK, activity, nil)
 }
 
+// getSummary takes date_from and date_to, or date for a single day.
 func (h *TrackerHandler) getSummary(w http.ResponseWriter, r *http.Request) {
-	date := time.Now()
+	dateFrom, dateTo, ok := parseDateRange(w, r)
+	if !ok {
+		return
+	}
 	if raw := strings.TrimSpace(r.URL.Query().Get("date")); raw != "" {
 		parsed, err := time.Parse("2006-01-02", raw)
 		if err != nil {
 			response.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "date must use YYYY-MM-DD format", map[string]string{"date": "invalid_date"})
 			return
 		}
-		date = parsed
+		dateFrom, dateTo = parsed, parsed
 	}
 
-	summary, err := h.service.GetDailySummary(r.Context(), date)
+	summary, err := h.service.GetSummary(r.Context(), dateFrom, dateTo)
 	if err != nil {
 		response.WriteInternalError(r.Context(), w, err, "Failed to load tracker summary")
 		return
