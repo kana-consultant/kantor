@@ -35,6 +35,15 @@ const statusLabels: Record<string, string> = {
   "7_days": "7 hari",
   "1_day": "1 hari",
 
+  // Client revisions
+  in_progress: "Dikerjakan",
+  done: "Selesai",
+
+  // Client invoices
+  issued: "Terbit",
+  partial: "Dibayar sebagian",
+  overdue: "Lewat jatuh tempo",
+
   // Leads
   contacted: "Dihubungi",
   qualified: "Potensial",

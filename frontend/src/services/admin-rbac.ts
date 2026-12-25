@@ -6,6 +6,7 @@ import type {
   AdminUserDetail,
   AdminUserFilters,
   AdminUserSummary,
+  LeadFollowUpSetting,
   ListAdminUsersResponse,
   ListRolesFilters,
   ModuleItem,
@@ -247,6 +248,14 @@ export function updateReimbursementReminder(payload: {
   };
 }) {
   return authRequestJSON<AdminSettings>("/admin/settings/reimbursement-reminder", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateLeadFollowUp(payload: LeadFollowUpSetting) {
+  return authRequestJSON<AdminSettings>("/admin/settings/lead-follow-up", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

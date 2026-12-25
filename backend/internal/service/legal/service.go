@@ -54,17 +54,18 @@ var (
 	ErrSignedDateInvalid   = errors.New("tanggal tanda tangan tidak valid")
 
 	// Send rules of MCP calls (an AI client acting for the user).
-	ErrMCPRecipientRestricted    = errors.New("lewat MCP, dokumen legal hanya dapat dikirim ke email pihak yang tersimpan di Daftar Pihak; kirim ke alamat lain dari aplikasi web")
+	ErrMCPRecipientRestricted    = errors.New("lewat MCP, dokumen hanya dapat dikirim ke email pihak yang tersimpan di Daftar Pihak; kirim ke alamat lain dari aplikasi web")
 	ErrExpectedRecipientRequired = errors.New("expected_recipient wajib diisi dengan alamat penerima yang sudah diperlihatkan kepada dan disetujui pengguna (default_recipient di detail dokumen)")
 	ErrRecipientMismatch         = errors.New("alamat penerima tidak sama dengan yang disetujui pengguna; periksa lagi penerimanya dan minta persetujuan ulang")
 )
 
-// checkSendRecipient applies the recipient rules. A given expected address
+// CheckSendRecipient applies the recipient rules (client invoices follow them
+// too). A given expected address
 // must match the recipient. An MCP call must name the approved address and
 // may only send to the party's stored e-mail: an AI client cannot redirect a
 // document that prints identity and account numbers to an address of its
 // choosing.
-func checkSendRecipient(partyEmail string, recipient string, expected string, viaMCP bool) error {
+func CheckSendRecipient(partyEmail string, recipient string, expected string, viaMCP bool) error {
 	recipient = strings.ToLower(strings.TrimSpace(recipient))
 	expected = strings.ToLower(strings.TrimSpace(expected))
 	if expected != "" && expected != recipient {
@@ -980,7 +981,7 @@ func (s *Service) Send(ctx context.Context, actorID string, id string, recipient
 	if err != nil {
 		return SendResult{}, err
 	}
-	if err := checkSendRecipient(party.Email, address, expected, viaMCP); err != nil {
+	if err := CheckSendRecipient(party.Email, address, expected, viaMCP); err != nil {
 		return SendResult{}, err
 	}
 	attachment, format, err := s.attachment(ctx, doc)

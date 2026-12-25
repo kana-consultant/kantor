@@ -94,6 +94,7 @@ type authRepository interface {
 	UpdateAutoCreateEmployee(ctx context.Context, updatedBy string, setting authrepo.AutoCreateEmployeeSetting) error
 	UpdateMailDelivery(ctx context.Context, updatedBy string, setting authrepo.MailDeliverySettingRecord) error
 	UpdateReimbursementReminder(ctx context.Context, updatedBy string, setting model.ReimbursementReminderSetting) error
+	UpdateLeadFollowUp(ctx context.Context, updatedBy string, setting model.LeadFollowUpSetting) error
 	ListModules(ctx context.Context) ([]authrepo.ModuleItem, error)
 	ListSettingsDepartments(ctx context.Context) ([]model.Department, error)
 	EnsureEmployeeProfileForUser(ctx context.Context, userID string) (model.Employee, error)
@@ -875,6 +876,14 @@ func (s *Service) UpdateReimbursementReminder(ctx context.Context, updatedBy str
 	}
 
 	return s.repo.UpdateReimbursementReminder(ctx, updatedBy, setting)
+}
+
+func (s *Service) UpdateLeadFollowUp(ctx context.Context, updatedBy string, input dto.UpdateLeadFollowUpRequest) error {
+	return s.repo.UpdateLeadFollowUp(ctx, updatedBy, model.LeadFollowUpSetting{
+		Enabled:  input.Enabled,
+		IdleDays: input.IdleDays,
+		Channels: model.LeadFollowUpChannels{InApp: input.Channels.InApp, WhatsApp: input.Channels.WhatsApp},
+	})
 }
 
 func (s *Service) ListModules(ctx context.Context) ([]authrepo.ModuleItem, error) {

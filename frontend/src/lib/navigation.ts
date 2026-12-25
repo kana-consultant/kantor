@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   Building2,
+  CalendarCheck,
   CreditCard,
   FileSignature,
   FileText,
@@ -12,6 +13,7 @@ import {
   Megaphone,
   MessageCircle,
   Receipt,
+  ReceiptText,
   Scale,
   ScrollText,
   Server,
@@ -49,7 +51,17 @@ export interface NavSection {
   items: NavItem[];
 }
 
-/** Every page of the menu, in menu order. The sidebar, the breadcrumb and the
+/** The first page of the menu. It belongs to no module and needs no permission:
+ *  everyone sees their own work there. */
+export const todayNavItem: NavItem = {
+  to: "/today",
+  label: "Hari ini",
+  icon: CalendarCheck,
+  permission: "",
+  keywords: "today beranda home task tugas saya persetujuan deadline",
+};
+
+/** Every other page of the menu, in menu order. The sidebar, the breadcrumb and the
  *  quick search all read this one list. */
 export const navSections: NavSection[] = [
   {
@@ -63,6 +75,7 @@ export const navSections: NavSection[] = [
       { to: "/operational/wa-broadcast", label: "WA Broadcast", icon: MessageCircle, permission: permissions.operationalWAView, keywords: "whatsapp pesan jadwal template" },
       { to: "/operational/vps", label: "VPS Monitor", icon: Server, permission: permissions.operationalVPSView, keywords: "server uptime hosting" },
       { to: "/operational/domains", label: "Domain", icon: Globe, permission: permissions.operationalDomainView, keywords: "domains dns whois renewal perpanjangan" },
+      { to: "/operational/invoices", label: "Invoice", icon: ReceiptText, permission: permissions.operationalInvoiceView, keywords: "invoice tagihan klien piutang penagihan bayar" },
       { to: "/operational/legal-documents", label: "Dokumen Legal", icon: Scale, permission: permissions.operationalLegalView, keywords: "perjanjian sow sla bast mou" },
     ],
   },

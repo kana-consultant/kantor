@@ -28,6 +28,7 @@ import { toast } from "@/stores/toast-store";
 import { PolicySettingsCard } from "@/components/compensation-policy/policy-settings-card";
 import { DocumentMailCard } from "@/components/document-mail/document-mail-card";
 import { CompanyProfileCard } from "@/components/company-profile/company-profile-card";
+import { LeadFollowUpCard } from "@/components/marketing/lead-follow-up-card";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   beforeLoad: async () => {
@@ -1050,6 +1051,8 @@ function AdminSettingsPage() {
             </Button>
           </div>
         </Card>
+
+        {settingsQuery.data ? <LeadFollowUpCard canManage={canManageSettings} setting={settingsQuery.data.lead_follow_up} /> : null}
 
         {hasPermission(permissions.hrisCompensationPolicyView) ? (
           <PolicySettingsCard />

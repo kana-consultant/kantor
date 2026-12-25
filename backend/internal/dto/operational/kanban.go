@@ -22,6 +22,7 @@ type CreateKanbanTaskRequest struct {
 	Title       string                 `json:"title" validate:"required,min=2,max=160"`
 	Description *string                `json:"description"`
 	AssigneeID  *string                `json:"assignee_id" validate:"omitempty,uuid4"`
+	StartDate   *string                `json:"start_date" validate:"omitempty,max=10"` // YYYY-MM-DD
 	DueDate     *time.Time             `json:"due_date"`
 	Priority    string                 `json:"priority" validate:"required,oneof=low medium high critical"`
 	Label       *string                `json:"label"`
@@ -29,13 +30,15 @@ type CreateKanbanTaskRequest struct {
 }
 
 type UpdateKanbanTaskRequest struct {
-	Title       string                 `json:"title" validate:"required,min=2,max=160"`
-	Description *string                `json:"description"`
-	AssigneeID  *string                `json:"assignee_id" validate:"omitempty,uuid4"`
-	DueDate     *time.Time             `json:"due_date"`
-	Priority    string                 `json:"priority" validate:"required,oneof=low medium high critical"`
-	Label       *string                `json:"label"`
-	Fields      []KanbanTaskFieldInput `json:"fields" validate:"omitempty,max=50,dive"`
+	Title       string  `json:"title" validate:"required,min=2,max=160"`
+	Description *string `json:"description"`
+	AssigneeID  *string `json:"assignee_id" validate:"omitempty,uuid4"`
+	// StartDate is YYYY-MM-DD. Leaving it out keeps the stored date; "" clears it.
+	StartDate *string                `json:"start_date" validate:"omitempty,max=10"`
+	DueDate   *time.Time             `json:"due_date"`
+	Priority  string                 `json:"priority" validate:"required,oneof=low medium high critical"`
+	Label     *string                `json:"label"`
+	Fields    []KanbanTaskFieldInput `json:"fields" validate:"omitempty,max=50,dive"`
 }
 
 type MoveKanbanTaskRequest struct {
@@ -51,6 +54,7 @@ type MyTaskItem struct {
 	ProjectName string `json:"project_name"`
 	ColumnName  string `json:"column_name"`
 	Status      string `json:"status"`
+	StartDate   string `json:"start_date"`
 	DueDate     string `json:"due_date"`
 	Priority    string `json:"priority"`
 }

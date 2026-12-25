@@ -18,6 +18,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { formatCalendarDate } from "@/lib/date";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 import {
   createProject,
   deleteProject,
@@ -112,6 +113,26 @@ function ProjectsListPage() {
           {project.deadline ? formatCalendarDate(project.deadline) : "-"}
         </span>
       ),
+    },
+    {
+      id: "revisions",
+      header: "Revisi",
+      hideOnMobile: true,
+      cell: (project) => {
+        const used = project.revisions_used ?? 0;
+        const quota = project.revision_quota;
+        if (typeof quota !== "number") {
+          return <span className="text-sm text-text-secondary">{used > 0 ? used : "-"}</span>;
+        }
+        return (
+          <span
+            className={cn("whitespace-nowrap text-sm tabular-nums", used > quota ? "font-medium text-error-strong" : "text-text-secondary")}
+            title={used > quota ? `${used - quota} revisi di luar kontrak` : undefined}
+          >
+            {used}/{quota}
+          </span>
+        );
+      },
     },
     {
       id: "members",

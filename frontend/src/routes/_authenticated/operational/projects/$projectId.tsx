@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { ArrowLeft, Plus, Settings2, SquareKanban, UserMinus, X } from "lucide-react";
+import { ArrowLeft, ChartNoAxesGantt, Handshake, Plus, Settings2, SquareKanban, UserMinus, X } from "lucide-react";
 
+import { ProjectContractPanel } from "@/components/projects/project-contract-panel";
+import { ProjectTimeline } from "@/components/projects/project-timeline";
 import { KanbanBoard } from "@/components/shared/kanban-board";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { backLinkClass, DetailItem, DetailList, SectionHeading } from "@/components/shared/detail-list";
@@ -34,7 +36,9 @@ import {
 import type { AutoAssignMode, ProjectFormValues } from "@/types/project";
 
 const searchSchema = z.object({
-  view: z.enum(["board", "settings"]).optional().catch("board"),
+  view: z.enum(["board", "timeline", "contract", "settings"]).optional().catch("board"),
+  /** Task to open on the board. */
+  task: z.string().uuid().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authenticated/operational/projects/$projectId")({
@@ -148,6 +152,9 @@ function ProjectWorkspacePage() {
     );
   }
 
+  const openView = (view: NonNullable<typeof search.view>, task?: string) =>
+    void navigate({ to: "/operational/projects/$projectId", params: { projectId }, search: { view, task } });
+
   const autoAssignLabels: Record<AutoAssignMode, string> = {
     off: "Nonaktif",
     round_robin: "Round Robin",
@@ -171,6 +178,19 @@ function ProjectWorkspacePage() {
             <span className="text-sm text-text-secondary">
               {project.deadline ? `Deadline ${formatCalendarDate(project.deadline)}` : "Tanpa deadline"}
             </span>
+            {typeof project.revision_quota === "number" ? (
+              <Link
+                className={cn(
+                  "rounded-md text-sm hover:underline focus-visible:shadow-focus focus-visible:outline-none",
+                  (project.revisions_used ?? 0) > project.revision_quota ? "font-medium text-error-strong" : "text-text-secondary",
+                )}
+                params={{ projectId }}
+                search={{ view: "contract" }}
+                to="/operational/projects/$projectId"
+              >
+                Revisi {project.revisions_used ?? 0}/{project.revision_quota}
+              </Link>
+            ) : null}
             <Link
               className="flex items-center gap-2 rounded-md text-sm text-text-secondary hover:text-text-primary focus-visible:shadow-focus focus-visible:outline-none"
               params={{ projectId }}
@@ -206,15 +226,11 @@ function ProjectWorkspacePage() {
 
       <ViewTabs
         label="Tampilan project"
-        onChange={(view) =>
-          void navigate({
-            to: "/operational/projects/$projectId",
-            params: { projectId },
-            search: { view },
-          })
-        }
+        onChange={(view) => openView(view)}
         options={[
           { value: "board", label: "Board", icon: SquareKanban },
+          { value: "timeline", label: "Timeline", icon: ChartNoAxesGantt },
+          { value: "contract", label: "Kontrak", icon: Handshake },
           { value: "settings", label: "Pengaturan", icon: Settings2 },
         ]}
         value={activeView}
@@ -225,9 +241,26 @@ function ProjectWorkspacePage() {
           fallback={<p className="text-sm text-text-secondary">Anda tidak punya akses untuk melihat board ini.</p>}
           permission={permissions.operationalTaskView}
         >
-          <KanbanBoard members={members} projectId={projectId} />
+          <KanbanBoard
+            initialTaskId={search.task}
+            key={search.task ?? "board"}
+            members={members}
+            onInitialTaskClosed={search.task ? () => openView("board") : undefined}
+            projectId={projectId}
+          />
         </PermissionGate>
       ) : null}
+
+      {activeView === "timeline" ? (
+        <PermissionGate
+          fallback={<p className="text-sm text-text-secondary">Anda tidak punya akses untuk melihat task project ini.</p>}
+          permission={permissions.operationalTaskView}
+        >
+          <ProjectTimeline onOpenTask={(task) => openView("board", task)} projectId={projectId} />
+        </PermissionGate>
+      ) : null}
+
+      {activeView === "contract" ? <ProjectContractPanel projectId={projectId} /> : null}
 
       {activeView === "settings" ? (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">

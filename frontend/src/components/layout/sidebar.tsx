@@ -5,7 +5,7 @@ import { KantorLogo } from "@/components/layout/kantor-logo";
 import { LitWindows } from "@/components/layout/lit-windows";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useNavigation } from "@/hooks/use-navigation";
-import { isNavItemActive, type NavItem, type NavSection, type NavSectionId } from "@/lib/navigation";
+import { isNavItemActive, todayNavItem, type NavItem, type NavSection, type NavSectionId } from "@/lib/navigation";
 import { shortcutLabel } from "@/lib/shortcut";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores/sidebar-store";
@@ -105,14 +105,26 @@ export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggl
           collapsed ? "space-y-2 px-2" : "space-y-1 px-1.5 pt-1",
         )}
       >
-        {sections.map((section, index) => {
+        {sections.length > 0 ? (
+          <Tooltip content={todayNavItem.label} disabled={!collapsed} wrapperClassName={collapsed ? "justify-center" : "w-full"}>
+            <SidebarLink
+              active={isNavItemActive(pathname, todayNavItem.to)}
+              collapsed={collapsed}
+              item={todayNavItem}
+              mobile={mobile}
+              onNavigate={onNavigate}
+              sectionId="admin"
+            />
+          </Tooltip>
+        ) : null}
+        {sections.map((section) => {
           const sectionActive = section.items.some((item) => isNavItemActive(pathname, item.to));
 
           if (collapsed) {
             return (
               <div
                 aria-label={section.label}
-                className={cn("space-y-0.5", index > 0 && "border-t border-border pt-2")}
+                className="space-y-0.5 border-t border-border pt-2"
                 key={section.id}
                 role="group"
               >
@@ -247,7 +259,7 @@ function SidebarLink({
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? item.label : undefined}
       className={cn(
-        "flex items-center rounded-lg border border-transparent transition-colors duration-100 focus-visible:shadow-focus focus-visible:outline-none",
+        "flex w-full items-center rounded-lg border border-transparent transition-colors duration-100 focus-visible:shadow-focus focus-visible:outline-none",
         collapsed
           ? "h-10 w-10 justify-center"
           : mobile

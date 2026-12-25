@@ -82,6 +82,17 @@ type UpdateReimbursementReminderRequest struct {
 	Payment ReimbursementReminderRuleRequest `json:"payment"`
 }
 
+// UpdateLeadFollowUpRequest: idle_days is how many days without any activity
+// make an open lead need a follow-up.
+type UpdateLeadFollowUpRequest struct {
+	Enabled  bool `json:"enabled"`
+	IdleDays int  `json:"idle_days" validate:"required,min=1,max=60"`
+	Channels struct {
+		InApp    bool `json:"in_app"`
+		WhatsApp bool `json:"whatsapp"`
+	} `json:"channels"`
+}
+
 // UpdateDocumentMailRequest edits the documents-only Gmail settings. The host
 // is fixed (smtp.gmail.com); only the account, app password, port and display
 // name are configurable. Changing smtp_username or smtp_port while an app

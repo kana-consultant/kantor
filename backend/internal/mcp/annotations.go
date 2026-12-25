@@ -6,8 +6,8 @@ import (
 	marketingdto "github.com/kana-consultant/kantor/backend/internal/dto/marketing"
 )
 
-// Body hints of the marketing write tools. The allowed values come from the
-// lists the request validators use, so the hints cannot drift from the API.
+// Body hints shared by create and update tools. The marketing values come from
+// the lists the request validators use, so the hints cannot drift from the API.
 var (
 	campaignBodyHint = "{name: string (3-180), channel: " + quotedChoice(marketingdto.CampaignChannels) +
 		", status: " + quotedChoice(marketingdto.CampaignStages) +
@@ -15,6 +15,8 @@ var (
 		", pic_employee_id?: employee uuid from the pic-options tool (null = no PIC), description?: string (max 5000), brief_text?: string (max 20000), budget_currency?: string (default IDR)}"
 	adsMetricBodyHint = "{campaign_id: campaign uuid, platform: " + quotedChoice(marketingdto.AdsMetricPlatforms) +
 		", period_start: \"YYYY-MM-DD\", period_end: \"YYYY-MM-DD\", amount_spent: integer rupiah >= 0, impressions: integer >= 0, clicks: integer >= 0, conversions: integer >= 0, revenue: integer rupiah >= 0, notes?: string}"
+	projectRevisionBodyHint = "{title: string (2-200), requested_on: \"YYYY-MM-DD\" (the day the client asked), status: \"new\" | \"in_progress\" | \"done\" | \"rejected\", description?: string, requested_by?: string (who at the client), extra_fee?: integer rupiah >= 0 (agreed extra cost)}"
+	clientInvoiceBodyHint   = "{party_id: client uuid from the options tool, title: string, currency: \"IDR\" | \"USD\" | \"SGD\", items: [{description: string, quantity: integer >= 1, unit_price: integer >= 0 in whole units of the currency, milestone?: string from the sow-prefill tool}] (max 50), tax_rate_bp: integer (1100 = 11%, 0 = no tax; ask the human), sow_document_id?: uuid, project_id?: uuid, issue_date?: \"YYYY-MM-DD\", due_date?: \"YYYY-MM-DD\" (default 14 days after the issue date), payment_bank?: string, payment_account_number?: string, payment_account_name?: string (all three are needed to issue), notes?: string}"
 )
 
 // quotedChoice renders values as "a" | "b" | "c".
@@ -391,9 +393,10 @@ var endpointAnnotations = map[string]EndpointMeta{
 		},
 	},
 	"GET /api/v1/marketing/leads": {
-		Description: "List leads with pipeline filters",
+		Description: "List leads with pipeline filters. idle_days counts the days without any activity (status change, note, call); needs_follow_up is true for an open lead that has been idle longer than the company's follow-up setting",
 		Paginated:   true, PerPageDefault: 20, PerPageMax: 100,
 		Query: []QueryParam{
+			qb("needs_follow_up", "true lists only the open leads that need a follow-up."),
 			qs("pipeline_status", "Pipeline stage filter."),
 			qs("source_channel", "Acquisition channel filter."),
 			qs("campaign_id", "Filter by campaign (UUID)."),
@@ -414,6 +417,93 @@ var endpointAnnotations = map[string]EndpointMeta{
 			qs("priority", "Priority filter."),
 		},
 	},
+	"GET /api/v1/operational/projects/{projectID}/contract": {
+		Description: "The contract of a project: start and end date, linked SOW, agreed number of client revisions (revision_quota), revisions_used, and every revision with out_of_contract (true for the ones after the agreed number was used up). state is not_set, upcoming, active, ending_soon, overdue or finished; days_left is negative once the end date has passed",
+	},
+	"PUT /api/v1/operational/projects/{projectID}/contract": {
+		Description: "Set the contract dates and the revision quota of a project. FULL replacement of the dates and the quota: read the contract first and send them again (null clears). Leaving sow_document_id out keeps the linked SOW",
+		Body:        "{start_date: \"YYYY-MM-DD\" | null, end_date: \"YYYY-MM-DD\" | null (not before start_date), revision_quota: integer 0-100 | null (null = no limit agreed), sow_document_id?: uuid of a legal document of type sow (\"\" unlinks; changing it needs access to legal documents)}",
+	},
+	"POST /api/v1/operational/projects/{projectID}/revisions": {
+		Description: "Record a revision the client asked for. It counts against the project's revision quota unless its status is rejected; the response is the whole contract with the new counts",
+		Body:        projectRevisionBodyHint,
+	},
+	"PUT /api/v1/operational/projects/{projectID}/revisions/{revisionID}": {
+		Description: "Edit a client revision. FULL replacement: read the contract first and send every field again",
+		Body:        projectRevisionBodyHint,
+	},
+	"DELETE /api/v1/operational/projects/{projectID}/revisions/{revisionID}": {
+		Description: "Delete a client revision that was recorded by mistake. To keep the history of a refused revision, set its status to rejected instead",
+	},
+	"GET /api/v1/operational/projects/{projectID}/timeline": {
+		Description: "The tasks of a project as a timeline (gantt): start_date, due_date, status (open, done, overdue), column and assignee per task, plus the contract dates. start_estimated true means the task has no start date and the day it was made is shown instead; tasks with due_date null are not scheduled",
+	},
+	"POST /api/v1/operational/projects/{projectID}/tasks": {
+		Description: "Create a kanban task in a project",
+		Body:        "{column_id: column uuid from the columns tool, title: string (2-160), priority: \"low\" | \"medium\" | \"high\" | \"critical\", description?: string, assignee_id?: user uuid, start_date?: \"YYYY-MM-DD\" (not after due_date), due_date?: \"YYYY-MM-DDT00:00:00Z\", label?: string}",
+	},
+	"PUT /api/v1/operational/projects/{projectID}/tasks/{taskID}": {
+		Description: "Update a kanban task. FULL replacement: read the task first and send every field again. Only start_date may be left out (keeps the stored date). Use the move tool to change its column",
+		Body:        "{title: string (2-160), priority: \"low\" | \"medium\" | \"high\" | \"critical\", description?: string, assignee_id?: user uuid, start_date?: \"YYYY-MM-DD\" (\"\" clears it; not after due_date), due_date?: \"YYYY-MM-DDT00:00:00Z\", label?: string}",
+	},
+
+	// ---- Client invoices (Operasional) ----
+	"GET /api/v1/operational/client-invoices": {
+		Description: "List client invoices with number, client, project, SOW, due date, total, paid_amount and outstanding_amount. Amounts are whole units of the invoice's currency; never add up different currencies",
+		Query: []QueryParam{
+			qe("state", "State filter. partial = partly paid, overdue = past the due date with money still owed.", "draft", "issued", "partial", "overdue", "paid", "cancelled"),
+			qs("party_id", "Restrict to one client (UUID of a legal party)."),
+			qs("project_id", "Restrict to one project (UUID)."),
+			qs("search", "Free-text search on title, client name and number."),
+		},
+	},
+	"GET /api/v1/operational/client-invoices/summary": {
+		Description: "Outstanding, overdue and received-this-month totals of client invoices, per currency",
+	},
+	"GET /api/v1/operational/client-invoices/options": {
+		Description: "What an invoice can be made for: clients (party_id), SOW documents (sow_document_id) and projects (project_id), and the payment account and tax rate of the last invoice as a starting point",
+	},
+	"GET /api/v1/operational/client-invoices/sow-prefill/{documentID}": {
+		Description: "Suggested invoice content from a SOW: client, title, currency and one item per payment milestone, with the milestones that an earlier invoice already bills marked. tax_note is the SOW's own tax wording: read it to the human, the tax rate is never derived from it",
+	},
+	"POST /api/v1/operational/client-invoices": {
+		Description: "Create a client invoice DRAFT. Nothing is numbered or sent yet: use the issue tool next, then the send tool",
+		Body:        clientInvoiceBodyHint,
+	},
+	"GET /api/v1/operational/client-invoices/{invoiceID}": {
+		Description: "One client invoice: items, tax, totals, payments, bill_to, missing (what must be filled in before it can be issued), actions (what its state allows), deliveries, document_mail_ready and default_recipient (the client's stored e-mail, the only address the send tool accepts)",
+	},
+	"PUT /api/v1/operational/client-invoices/{invoiceID}": {
+		Description: "Edit a draft, or an issued invoice without payments (it keeps its number). FULL replacement: read it first and send every field again, all items included",
+		Body:        clientInvoiceBodyHint,
+	},
+	"DELETE /api/v1/operational/client-invoices/{invoiceID}": {
+		Description: "Delete a draft invoice (use the cancel tool for an issued one)",
+	},
+	"POST /api/v1/operational/client-invoices/{invoiceID}/issue": {
+		Description: "Issue a draft: checks it is complete, gives it its number and starts the due date reminders. Nothing is sent to the client. An issued invoice can be cancelled but not deleted, so ask the human first",
+		Body:        "{} (no fields)",
+	},
+	"POST /api/v1/operational/client-invoices/{invoiceID}/cancel": {
+		Description: "Cancel an issued invoice that has no payments. It can no longer be edited, paid or sent; the number stays recorded",
+		Body:        "{} (no fields)",
+		Destructive: true,
+	},
+	"POST /api/v1/operational/client-invoices/{invoiceID}/payments": {
+		Description: "Record a payment received from the client. The invoice becomes paid once the payments reach its total. This does not create a finance record",
+		Body:        "{paid_on: \"YYYY-MM-DD\" (not in the future), amount: integer >= 1 in the invoice's currency (at most the outstanding amount), method: \"transfer\" | \"cash\" | \"withholding\" (tax the client withheld) | \"other\", notes?: string}",
+	},
+	"DELETE /api/v1/operational/client-invoices/{invoiceID}/payments/{paymentID}": {
+		Description: "Remove a payment that was recorded by mistake; a paid invoice goes back to issued",
+	},
+	"POST /api/v1/operational/client-invoices/{invoiceID}/send": {
+		Description:    "SENDS E-MAIL to a client outside the company and cannot be undone: attaches the invoice PDF. Before calling: get the invoice, tell the human its default_recipient, number and total, and get an explicit yes; then pass confirm=true with recipient and expected_recipient both set to that address. Through MCP only the client's stored e-mail is accepted (another address is web-only). The response says whether it was sent (sent, error_category, error_message)",
+		Body:           "{recipient: the client's stored e-mail (default_recipient), expected_recipient: the same address, approved by the human}",
+		Destructive:    true,
+		OpenWorld:      true,
+		RequireConfirm: true,
+	},
+
 	"GET /api/v1/operational/vps": {
 		Description: "List VPS inventory (returns all matching rows)",
 		Query: []QueryParam{
@@ -435,6 +525,11 @@ var endpointAnnotations = map[string]EndpointMeta{
 	"GET /api/v1/operational/tasks/mine": {
 		Description: "Your assigned tasks across all projects (status: open/done/overdue). Self-scoped to the caller.",
 		Query:       []QueryParam{qe("status", "Computed status filter.", "open", "done", "overdue", "all")},
+	},
+
+	// ---- Today ----
+	"GET /api/v1/today": {
+		Description: "What needs the caller's attention today, in one call: their tasks (overdue, due_today, upcoming), the approvals waiting for them, leads to follow up, and deadlines of projects, client invoices and subscriptions (days_left is negative when late). Each part is limited to what the caller may see; null means no access to that module",
 	},
 
 	// ---- Tracker ----
@@ -486,6 +581,10 @@ var endpointAnnotations = map[string]EndpointMeta{
 	},
 
 	// ---- Admin ----
+	"PUT /api/v1/admin/settings/lead-follow-up": {
+		Description: "Set the lead follow-up reminder: a weekday digest to each salesperson about their open leads without activity for idle_days days. Leads nobody is assigned to go to everyone who can edit leads. Read the settings first; all fields are replaced",
+		Body:        "{enabled: bool, idle_days: integer 1-60, channels: {in_app: bool, whatsapp: bool}}",
+	},
 	"GET /api/v1/admin/audit-logs": {
 		Description: "Search the audit log",
 		Paginated:   true, PerPageDefault: 20,

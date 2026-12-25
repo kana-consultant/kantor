@@ -203,6 +203,37 @@ own `operational:legal_document:*` permissions:
   (`MCP_RECIPIENT_NOT_ALLOWED`) is web-only. Audit rows of these sends carry
   `via: "mcp"`.
 
+### Client invoices
+
+The client invoices of Operasional (`/operational/client-invoices`) are tools
+under the caller's own `operational:invoice:*` permissions (Admin by default):
+- `get_operational_client_invoices_sow_prefill_documentid` reads the client,
+  currency and payment milestones out of a SOW and marks the milestones an
+  earlier invoice already bills. The tax rate is never derived from the SOW.
+- Invoices can be listed, created, edited, issued (this gives the number),
+  cancelled, and payments recorded or removed. Only drafts can be deleted, and
+  an invoice with payments can no longer be edited or cancelled.
+- Recording a payment does not create a finance record.
+- `post_operational_client_invoices_invoiceid_send` e-mails the PDF to the
+  client and follows the same rules as the legal documents: `confirm: true`,
+  and only the client's stored e-mail (`default_recipient`) as both
+  `recipient` and `expected_recipient`. The PDF itself stays off the surface.
+
+### Project contracts and "Hari ini"
+
+- `get_operational_projects_projectid_contract` returns the contract dates,
+  the linked SOW, the revision quota and every client revision; revisions
+  after the agreed number carry `out_of_contract: true`. The `put` tool
+  replaces the dates and the quota, the `revisions` tools record what the
+  client asked for.
+- `get_operational_projects_projectid_timeline` returns the tasks with their
+  start and due dates (the gantt chart). Tasks take a `start_date`
+  (`YYYY-MM-DD`); leaving it out of an update keeps the stored one.
+- `get_today` returns the caller's tasks, approvals, lead follow-ups and
+  deadlines in one call, each part limited to what the caller may see.
+- `get_marketing_leads` takes `needs_follow_up: true`; the reminder behind it
+  is set with `put_admin_settings_lead_follow_up`.
+
 ### Kasbon
 
 Employee loans and the company's debts to outside parties (`/hris/debts`) are

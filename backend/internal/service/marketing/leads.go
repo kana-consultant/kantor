@@ -8,6 +8,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	marketingdto "github.com/kana-consultant/kantor/backend/internal/dto/marketing"
 	"github.com/kana-consultant/kantor/backend/internal/model"
@@ -57,10 +58,16 @@ type leadsRepository interface {
 	CreateActivity(ctx context.Context, params marketingrepo.CreateLeadActivityParams) (model.LeadActivity, error)
 	Summary(ctx context.Context) (model.LeadSummary, error)
 	ResolveIntakeOwnerID(ctx context.Context) (string, error)
+	ListLeadsToRemind(ctx context.Context, idleBefore time.Time) ([]marketingrepo.IdleLead, error)
+	MarkLeadsReminded(ctx context.Context, leadIDs []string, at time.Time) error
+	ListIdleLeadsOf(ctx context.Context, userID string, idleBefore time.Time, limit int) ([]marketingrepo.IdleLead, int, error)
+	CountUnassignedIdleLeads(ctx context.Context, idleBefore time.Time) (int, error)
 }
 
 type leadsAuthRepository interface {
 	ListUserIDsByPermission(ctx context.Context, permissionID string) ([]string, error)
+	ListUserReminderRecipients(ctx context.Context, userIDs []string) ([]model.ReimbursementReminderRecipient, error)
+	GetLeadFollowUpSetting(ctx context.Context) (model.LeadFollowUpSetting, error)
 }
 
 type leadsNotificationsService interface {
@@ -71,6 +78,8 @@ type LeadsService struct {
 	repo                 leadsRepository
 	authRepo             leadsAuthRepository
 	notificationsService leadsNotificationsService
+	whatsapp             leadsWhatsApp
+	now                  func() time.Time
 }
 
 func NewLeadsService(
@@ -82,6 +91,7 @@ func NewLeadsService(
 		repo:                 repo,
 		authRepo:             authRepo,
 		notificationsService: notificationsService,
+		now:                  time.Now,
 	}
 }
 
@@ -92,7 +102,7 @@ func (s *LeadsService) CreateLead(ctx context.Context, request marketingdto.Crea
 	}
 
 	item, repoErr := s.repo.CreateLead(ctx, params)
-	return item, mapLeadError(repoErr)
+	return s.withFollowUp(ctx, item, repoErr)
 }
 
 func (s *LeadsService) ListLeads(ctx context.Context, query marketingdto.ListLeadsQuery) ([]model.Lead, int64, int, int, error) {
@@ -106,6 +116,14 @@ func (s *LeadsService) ListLeads(ctx context.Context, query marketingdto.ListLea
 		perPage = 20
 	}
 
+	idleDays := s.followUpIdleDays(ctx)
+	today := s.today()
+	var idleBefore *time.Time
+	if query.NeedsFollowUp {
+		cutoff := followUpCutoff(today, idleDays)
+		idleBefore = &cutoff
+	}
+
 	items, total, err := s.repo.ListLeads(ctx, marketingrepo.ListLeadsParams{
 		Page:           page,
 		PerPage:        perPage,
@@ -116,13 +134,17 @@ func (s *LeadsService) ListLeads(ctx context.Context, query marketingdto.ListLea
 		DateFrom:       strings.TrimSpace(query.DateFrom),
 		DateTo:         strings.TrimSpace(query.DateTo),
 		Search:         strings.TrimSpace(query.Search),
+		IdleBefore:     idleBefore,
 	})
+	for index := range items {
+		markFollowUp(&items[index], today, idleDays)
+	}
 	return items, total, page, perPage, mapLeadError(err)
 }
 
 func (s *LeadsService) GetLead(ctx context.Context, leadID string) (model.Lead, error) {
 	item, err := s.repo.GetLeadByID(ctx, strings.TrimSpace(leadID))
-	return item, mapLeadError(err)
+	return s.withFollowUp(ctx, item, err)
 }
 
 func (s *LeadsService) UpdateLead(ctx context.Context, leadID string, request marketingdto.UpdateLeadRequest, actorID string) (model.Lead, error) {
@@ -132,7 +154,7 @@ func (s *LeadsService) UpdateLead(ctx context.Context, leadID string, request ma
 	}
 
 	item, repoErr := s.repo.UpdateLead(ctx, strings.TrimSpace(leadID), params)
-	return item, mapLeadError(repoErr)
+	return s.withFollowUp(ctx, item, repoErr)
 }
 
 func (s *LeadsService) DeleteLead(ctx context.Context, leadID string) error {
@@ -140,8 +162,17 @@ func (s *LeadsService) DeleteLead(ctx context.Context, leadID string) error {
 }
 
 func (s *LeadsService) Pipeline(ctx context.Context) ([]model.LeadPipelineColumn, error) {
-	items, err := s.repo.ListPipeline(ctx)
-	return items, mapLeadError(err)
+	columns, err := s.repo.ListPipeline(ctx)
+	if err != nil {
+		return nil, mapLeadError(err)
+	}
+	idleDays, today := s.followUpIdleDays(ctx), s.today()
+	for _, column := range columns {
+		for index := range column.Leads {
+			markFollowUp(&column.Leads[index], today, idleDays)
+		}
+	}
+	return columns, nil
 }
 
 func (s *LeadsService) MoveStatus(ctx context.Context, leadID string, request marketingdto.MoveLeadStatusRequest, actorID string) (model.Lead, error) {
@@ -161,7 +192,7 @@ func (s *LeadsService) MoveStatus(ctx context.Context, leadID string, request ma
 		}
 	}
 
-	return item, nil
+	return s.withFollowUp(ctx, item, nil)
 }
 
 func (s *LeadsService) ListActivities(ctx context.Context, leadID string) ([]model.LeadActivity, error) {

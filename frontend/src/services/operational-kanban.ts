@@ -197,6 +197,8 @@ function serializeTaskForm(input: Partial<{ column_id: string }> & TaskFormValue
     title: input.title.trim(),
     description: input.description.trim() || null,
     assignee_id: input.assignee_id.trim() || null,
+    // "" clears the stored date; leaving it out would keep it.
+    start_date: input.start_date,
     due_date: input.due_date ? toUTCDateOnlyISOString(input.due_date) : null,
     priority: input.priority,
     label: input.label.trim() || null,

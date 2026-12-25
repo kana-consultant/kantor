@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import Papa from "papaparse";
 import { Controller, useForm } from "react-hook-form";
-import { Download, FolderKanban, Globe, LayoutList, MessageSquarePlus, Plus } from "lucide-react";
+import { AlarmClock, Download, FolderKanban, Globe, LayoutList, MessageSquarePlus, Plus } from "lucide-react";
 import { z } from "zod";
 
 import { ViewTabs } from "@/components/shared/view-tabs";
@@ -39,7 +39,7 @@ import { formatIDR } from "@/lib/currency";
 import { leadSourceOptions, leadStatusOptions } from "@/lib/marketing";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
-import { formatDate, formatDateTime } from "@/lib/date";
+import { formatDate, formatDateInputValue, formatDateTime } from "@/lib/date";
 import { campaignsKeys, listCampaigns } from "@/services/marketing-campaigns";
 import {
   createLead,
@@ -57,7 +57,7 @@ import {
 } from "@/services/marketing-leads";
 import { employeesKeys, listEmployees } from "@/services/hris-employees";
 import type { EmployeeFilters } from "@/types/hris";
-import type { Lead, LeadFilters, LeadFormValues, LeadImportSummary } from "@/types/marketing";
+import type { Lead, LeadFilters, LeadFormValues, LeadImportSummary, LeadPipelineColumn } from "@/types/marketing";
 
 const LEAD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -139,7 +139,13 @@ type LeadImportPreviewRow = {
   errors: string[];
 };
 
+const searchSchema = z.object({
+  /** Only open leads that have been quiet for too long. */
+  follow_up: z.boolean().optional().catch(undefined),
+});
+
 export const Route = createFileRoute("/_authenticated/marketing/leads")({
+  validateSearch: searchSchema,
   beforeLoad: async () => {
     await ensureModuleAccess("marketing");
     await ensurePermission(permissions.marketingLeadsView);
@@ -150,10 +156,13 @@ export const Route = createFileRoute("/_authenticated/marketing/leads")({
 function MarketingLeadsPage() {
   const queryClient = useQueryClient();
   const { hasPermission } = useRBAC();
+  const navigate = Route.useNavigate();
+  const needsFollowUp = Route.useSearch().follow_up ?? false;
   const [activeView, setActiveView] = useState<"pipeline" | "table">(() =>
-    typeof window !== "undefined" && window.innerWidth < 768 ? "table" : "pipeline",
+    needsFollowUp || (typeof window !== "undefined" && window.innerWidth < 768) ? "table" : "pipeline",
   );
-  const [filters, setFilters] = useState<LeadFilters>(defaultFilters);
+  const [baseFilters, setFilters] = useState<LeadFilters>(defaultFilters);
+  const filters = useMemo<LeadFilters>(() => ({ ...baseFilters, needsFollowUp }), [baseFilters, needsFollowUp]);
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showWebsiteForm, setShowWebsiteForm] = useState(false);
@@ -322,7 +331,11 @@ function MarketingLeadsPage() {
   const employees = employeesQuery.data?.items ?? [];
   const campaigns = campaignsQuery.data?.items ?? [];
   const tableItems = leadsQuery.data?.items ?? [];
-  const pipelineColumns = pipelineQuery.data ?? [];
+  const pipelineColumns = useMemo(() => filterPipeline(pipelineQuery.data ?? [], filters), [pipelineQuery.data, filters]);
+  const followUpCount = (pipelineQuery.data ?? []).reduce(
+    (total, column) => total + column.leads.filter((lead) => lead.needs_follow_up).length,
+    0,
+  );
   const selectedLead = leadDetailQuery.data ?? null;
   const leadActivities = activitiesQuery.data ?? [];
   const meta = leadsQuery.data?.meta;
@@ -380,14 +393,15 @@ function MarketingLeadsPage() {
       cell: (lead) => <StatusBadge status={lead.pipeline_status} variant="lead-status" />,
     },
     {
-      id: "updated",
-      header: "Diperbarui",
-      accessor: "updated_at",
+      id: "activity",
+      header: "Aktivitas terakhir",
+      accessor: "last_activity_at",
       sortable: true,
       cell: (lead) => (
-        <span className="text-sm text-text-secondary">
-          {formatDate(lead.updated_at)}
-        </span>
+        <div className="space-y-0.5 whitespace-nowrap text-sm text-text-secondary">
+          <p>{formatDate(lead.last_activity_at)}</p>
+          {lead.needs_follow_up ? <p className="text-xs font-medium text-warning">Diam {lead.idle_days} hari</p> : null}
+        </div>
       ),
     },
     {
@@ -576,6 +590,20 @@ function MarketingLeadsPage() {
       />
 
       <div className="filter-bar">
+        <Button
+          aria-pressed={needsFollowUp}
+          className={needsFollowUp ? "border-warning-vivid bg-warning-light text-warning hover:bg-warning-light" : undefined}
+          onClick={() => {
+            setFilters((current) => ({ ...current, page: 1 }));
+            void navigate({ search: { follow_up: needsFollowUp ? undefined : true }, replace: true });
+          }}
+          type="button"
+          variant="outline"
+        >
+          <AlarmClock className="h-4 w-4" />
+          Perlu follow-up
+          {followUpCount > 0 ? <span className="tabular-nums">{followUpCount}</span> : null}
+        </Button>
         <Input
           onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value, page: 1 }))}
           placeholder="Cari nama, telepon, atau email"
@@ -654,8 +682,8 @@ function MarketingLeadsPage() {
           columns={leadColumns}
           data={tableItems}
           emptyActionLabel={hasPermission(permissions.marketingLeadsCreate) ? "Lead baru" : undefined}
-          emptyDescription="Tidak ada lead yang cocok dengan filter ini."
-          emptyTitle="Lead tidak ditemukan"
+          emptyDescription={needsFollowUp ? "Semua lead yang masih berjalan sudah dihubungi belum lama ini." : "Tidak ada lead yang cocok dengan filter ini."}
+          emptyTitle={needsFollowUp ? "Tidak ada yang perlu di-follow up" : "Lead tidak ditemukan"}
           getRowId={(lead) => lead.id}
           loading={leadsQuery.isLoading}
           loadingRows={6}
@@ -1029,6 +1057,15 @@ function LeadDetailDrawer({
                 <DetailItem label="Campaign" value={lead.campaign_name ?? "Belum terhubung"} />
                 <DetailItem label="Penanggung jawab" value={lead.assigned_to_name ?? "Belum ada sales"} />
                 <DetailItem label="Estimasi nilai" value={formatIDR(lead.estimated_value)} />
+                <DetailItem
+                  label="Aktivitas terakhir"
+                  value={
+                    <>
+                      {formatDate(lead.last_activity_at)}
+                      {lead.needs_follow_up ? <span className="text-warning"> · diam {lead.idle_days} hari</span> : null}
+                    </>
+                  }
+                />
               </DetailList>
 
               <section>
@@ -1075,6 +1112,24 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** The board loads every lead at once, so its filters run here. They follow the
+ *  same rules as the table's, which the server applies. */
+function filterPipeline(columns: LeadPipelineColumn[], filters: LeadFilters): LeadPipelineColumn[] {
+  const words = filters.search.trim().toLowerCase();
+  const matches = (lead: Lead) =>
+    (!filters.needsFollowUp || lead.needs_follow_up) &&
+    (!filters.sourceChannel || lead.source_channel === filters.sourceChannel) &&
+    (!filters.campaignId || lead.campaign_id === filters.campaignId) &&
+    (!filters.assignedTo || lead.assigned_to === filters.assignedTo) &&
+    (!filters.dateFrom || formatDateInputValue(new Date(lead.created_at)) >= filters.dateFrom) &&
+    (!filters.dateTo || formatDateInputValue(new Date(lead.created_at)) <= filters.dateTo) &&
+    (!words || [lead.name, lead.phone, lead.email].some((value) => value?.toLowerCase().includes(words)));
+
+  return columns
+    .filter((column) => !filters.pipelineStatus || column.status === filters.pipelineStatus)
+    .map((column) => ({ ...column, leads: column.leads.filter(matches) }));
+}
+
 function resetLeadForm(form: ReturnType<typeof useForm<LeadFormValues>>) {
   form.reset({ ...defaultLeadForm });
 }
@@ -1117,16 +1172,16 @@ function buildLeadImportPreviewRow(row: Record<string, string>, index: number): 
   };
 
   if (!previewRow.name) {
-    previewRow.errors.push("Name is required");
+    previewRow.errors.push("Nama wajib diisi");
   }
   if (previewRow.phone && !/^(\+62|08)\d{8,13}$/.test(previewRow.phone)) {
-    previewRow.errors.push("Phone must use +62 or 08xx format");
+    previewRow.errors.push("Telepon harus diawali +62 atau 08");
   }
   if (previewRow.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(previewRow.email)) {
-    previewRow.errors.push("Email format is invalid");
+    previewRow.errors.push("Format email tidak valid");
   }
   if (!previewRow.phone && !previewRow.email) {
-    previewRow.errors.push("Phone or email is required");
+    previewRow.errors.push("Isi telepon atau email");
   }
 
   return previewRow;

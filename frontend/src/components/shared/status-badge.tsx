@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 type StatusVariant =
   | "semantic"
   | "project-status"
+  | "revision-status"
+  | "invoice-state"
   | "priority"
   | "employee-status"
   | "finance-status"
@@ -132,6 +134,36 @@ function resolveTone(status: string, variant: StatusVariant): Tone {
         return tones.archived;
       default:
         return tones.neutral;
+    }
+  }
+
+  if (variant === "revision-status") {
+    switch (normalized) {
+      case "new":
+        return tones.info;
+      case "in_progress":
+        return tones.warning;
+      case "done":
+        return tones.success;
+      default:
+        return tones.neutral;
+    }
+  }
+
+  if (variant === "invoice-state") {
+    switch (normalized) {
+      case "issued":
+        return tones.info;
+      case "partial":
+        return tones.warning;
+      case "overdue":
+        return tones.error;
+      case "paid":
+        return tones.success;
+      case "cancelled":
+        return tones.archived;
+      default:
+        return tones.draft;
     }
   }
 

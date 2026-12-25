@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -48,6 +49,8 @@ type ListLeadsParams struct {
 	DateFrom       string
 	DateTo         string
 	Search         string
+	// IdleBefore keeps only open leads nobody touched since that moment.
+	IdleBefore *time.Time
 }
 
 type CreateLeadActivityParams struct {
@@ -58,6 +61,12 @@ type CreateLeadActivityParams struct {
 	NewStatus    *string
 	CreatedBy    string
 }
+
+// leadLastActivitySQL is the last time anyone touched a lead: edited it, moved
+// it, or logged a call, an e-mail, a meeting or a note.
+const leadLastActivitySQL = `GREATEST(leads.updated_at, COALESCE((SELECT MAX(la.created_at) FROM lead_activities la WHERE la.lead_id = leads.id), leads.updated_at))`
+
+const leadOpenSQL = `leads.pipeline_status NOT IN ('won', 'lost')`
 
 func NewLeadsRepository(db repository.DBTX) *LeadsRepository {
 	return &LeadsRepository{db: db}
@@ -147,6 +156,12 @@ func (r *LeadsRepository) ListLeads(ctx context.Context, params ListLeadsParams)
 		index++
 	}
 
+	if params.IdleBefore != nil {
+		filters = append(filters, fmt.Sprintf("%s AND %s < $%d", leadOpenSQL, leadLastActivitySQL, index))
+		args = append(args, *params.IdleBefore)
+		index++
+	}
+
 	whereClause := strings.Join(filters, " AND ")
 
 	var total int64
@@ -174,7 +189,8 @@ func (r *LeadsRepository) ListLeads(ctx context.Context, params ListLeadsParams)
 			leads.created_by::text,
 			users.full_name,
 			leads.created_at,
-			leads.updated_at
+			leads.updated_at,
+			`+leadLastActivitySQL+`
 		FROM leads
 		LEFT JOIN campaigns ON campaigns.id = leads.campaign_id
 		LEFT JOIN employees ON employees.id = leads.assigned_to
@@ -226,7 +242,8 @@ func (r *LeadsRepository) GetLeadByID(ctx context.Context, leadID string) (model
 			leads.created_by::text,
 			users.full_name,
 			leads.created_at,
-			leads.updated_at
+			leads.updated_at,
+			`+leadLastActivitySQL+`
 		FROM leads
 		LEFT JOIN campaigns ON campaigns.id = leads.campaign_id
 		LEFT JOIN employees ON employees.id = leads.assigned_to
@@ -331,7 +348,8 @@ func (r *LeadsRepository) ListPipeline(ctx context.Context) ([]model.LeadPipelin
 			leads.created_by::text,
 			users.full_name,
 			leads.created_at,
-			leads.updated_at
+			leads.updated_at,
+			`+leadLastActivitySQL+`
 		FROM leads
 		LEFT JOIN campaigns ON campaigns.id = leads.campaign_id
 		LEFT JOIN employees ON employees.id = leads.assigned_to
@@ -638,6 +656,7 @@ func scanLead(rows pgx.Rows, item *model.Lead) error {
 		&item.CreatedByName,
 		&item.CreatedAt,
 		&item.UpdatedAt,
+		&item.LastActivityAt,
 	)
 }
 
@@ -661,6 +680,7 @@ func scanLeadRow(row pgx.Row, item *model.Lead) error {
 		&item.CreatedByName,
 		&item.CreatedAt,
 		&item.UpdatedAt,
+		&item.LastActivityAt,
 	)
 }
 
@@ -739,4 +759,107 @@ func (r *LeadsRepository) ResolveIntakeOwnerID(ctx context.Context) (string, err
 		return "", nil
 	}
 	return userID, err
+}
+
+// IdleLead is an open lead nobody touched for a while.
+type IdleLead struct {
+	ID             string
+	Name           string
+	CompanyName    *string
+	LastActivityAt time.Time
+	// OwnerUserID is the account of the assigned employee, when there is one.
+	OwnerUserID *string
+	Status      string
+}
+
+// ListLeadsToRemind returns open leads untouched since idleBefore that had no
+// reminder since then, the longest idle first.
+func (r *LeadsRepository) ListLeadsToRemind(ctx context.Context, idleBefore time.Time) ([]IdleLead, error) {
+	ctx, cancel := repository.QueryContext(ctx)
+	defer cancel()
+
+	rows, err := repository.DB(ctx, r.db).Query(ctx, `
+		SELECT id, name, company_name, last_activity_at, owner_user_id
+		FROM (
+			SELECT leads.id::text AS id, leads.name, leads.company_name, `+leadLastActivitySQL+` AS last_activity_at,
+				users.id::text AS owner_user_id, leads.follow_up_reminded_at
+			FROM leads
+			LEFT JOIN employees ON employees.id = leads.assigned_to
+			LEFT JOIN users ON users.id = employees.user_id AND users.is_active
+			WHERE `+leadOpenSQL+`
+		) AS open_leads
+		WHERE last_activity_at < $1
+			AND (follow_up_reminded_at IS NULL OR follow_up_reminded_at < $1)
+		ORDER BY last_activity_at, id
+	`, idleBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	items := make([]IdleLead, 0)
+	for rows.Next() {
+		var item IdleLead
+		if err := rows.Scan(&item.ID, &item.Name, &item.CompanyName, &item.LastActivityAt, &item.OwnerUserID); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+// ListIdleLeadsOf returns a person's open leads untouched since idleBefore,
+// the longest idle first, with how many there are in all.
+func (r *LeadsRepository) ListIdleLeadsOf(ctx context.Context, userID string, idleBefore time.Time, limit int) ([]IdleLead, int, error) {
+	ctx, cancel := repository.QueryContext(ctx)
+	defer cancel()
+
+	rows, err := repository.DB(ctx, r.db).Query(ctx, `
+		SELECT id, name, company_name, pipeline_status, last_activity_at, COUNT(*) OVER ()
+		FROM (
+			SELECT leads.id::text AS id, leads.name, leads.company_name, leads.pipeline_status, `+leadLastActivitySQL+` AS last_activity_at
+			FROM leads
+			JOIN employees ON employees.id = leads.assigned_to
+			WHERE employees.user_id = $1::uuid AND `+leadOpenSQL+`
+		) AS own_leads
+		WHERE last_activity_at < $2
+		ORDER BY last_activity_at, id
+		LIMIT $3
+	`, userID, idleBefore, limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	total := 0
+	items := make([]IdleLead, 0, limit)
+	for rows.Next() {
+		item := IdleLead{OwnerUserID: &userID}
+		if err := rows.Scan(&item.ID, &item.Name, &item.CompanyName, &item.Status, &item.LastActivityAt, &total); err != nil {
+			return nil, 0, err
+		}
+		items = append(items, item)
+	}
+	return items, total, rows.Err()
+}
+
+func (r *LeadsRepository) CountUnassignedIdleLeads(ctx context.Context, idleBefore time.Time) (int, error) {
+	ctx, cancel := repository.QueryContext(ctx)
+	defer cancel()
+
+	var count int
+	err := repository.DB(ctx, r.db).QueryRow(ctx, `
+		SELECT COUNT(*) FROM leads
+		WHERE leads.assigned_to IS NULL AND `+leadOpenSQL+` AND `+leadLastActivitySQL+` < $1
+	`, idleBefore).Scan(&count)
+	return count, err
+}
+
+// MarkLeadsReminded leaves updated_at alone: a reminder is not a follow-up.
+func (r *LeadsRepository) MarkLeadsReminded(ctx context.Context, leadIDs []string, at time.Time) error {
+	ctx, cancel := repository.QueryContext(ctx)
+	defer cancel()
+
+	_, err := repository.DB(ctx, r.db).Exec(ctx, `UPDATE leads SET follow_up_reminded_at = $2 WHERE id = ANY($1::uuid[])`, leadIDs, at)
+	return err
 }

@@ -209,7 +209,7 @@ func TestPlainToolDescriptorUnchanged(t *testing.T) {
 	}
 }
 
-// Among the curated annotations, exactly the four document send tools are
+// Among the curated annotations, exactly the five document send tools are
 // gated (the real-router test checks the same on the built catalog).
 func TestOnlyDocumentSendToolsRequireConfirm(t *testing.T) {
 	want := map[string]bool{
@@ -217,6 +217,7 @@ func TestOnlyDocumentSendToolsRequireConfirm(t *testing.T) {
 		"POST /api/v1/hris/payslips/{payslipID}/send":                true,
 		"POST /api/v1/hris/contracts/{contractID}/send":              true,
 		"POST /api/v1/operational/legal-documents/{documentID}/send": true,
+		"POST /api/v1/operational/client-invoices/{invoiceID}/send":  true,
 	}
 	for key, meta := range endpointAnnotations {
 		if meta.RequireConfirm != want[key] {

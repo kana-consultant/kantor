@@ -6,6 +6,15 @@ export function formatIDR(value: number) {
   }).format(value);
 }
 
+/** Whole amounts in the currency of a client invoice. */
+export function formatMoney(value: number, currency: string) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
 export function formatRupiahInput(value: number) {
   if (!Number.isFinite(value) || value <= 0) {
     return "";

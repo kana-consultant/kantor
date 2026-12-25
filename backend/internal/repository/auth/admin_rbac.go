@@ -102,6 +102,7 @@ type SettingsResponse struct {
 	AutoCreateEmployee    AutoCreateEmployeeSetting          `json:"auto_create_employee"`
 	MailDelivery          MailDeliverySetting                `json:"mail_delivery"`
 	ReimbursementReminder model.ReimbursementReminderSetting `json:"reimbursement_reminder"`
+	LeadFollowUp          model.LeadFollowUpSetting          `json:"lead_follow_up"`
 }
 
 type RoleReference struct {
@@ -759,6 +760,12 @@ func (r *Repository) GetSettings(ctx context.Context) (SettingsResponse, error) 
 		return SettingsResponse{}, err
 	}
 	settings.ReimbursementReminder = reimbursementReminder
+
+	leadFollowUp, err := r.GetLeadFollowUpSetting(ctx)
+	if err != nil {
+		return SettingsResponse{}, err
+	}
+	settings.LeadFollowUp = leadFollowUp
 
 	return settings, nil
 }

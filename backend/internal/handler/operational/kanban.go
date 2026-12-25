@@ -352,6 +352,8 @@ func (h *KanbanHandler) writeError(ctx context.Context, w http.ResponseWriter, e
 		response.WriteError(w, http.StatusNotFound, "KANBAN_TASK_NOT_FOUND", err.Error(), nil)
 	case errors.Is(err, operationalservice.ErrKanbanTaskAssigneeNotMember):
 		response.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error(), map[string]string{"assignee_id": "must belong to the project"})
+	case errors.Is(err, operationalservice.ErrInvalidTaskStartDate), errors.Is(err, operationalservice.ErrTaskStartAfterDue):
+		response.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error(), map[string]string{"start_date": err.Error()})
 	default:
 		slog.ErrorContext(ctx, "unexpected kanban handler error", "error", err)
 		response.WriteInternalError(ctx, w, err, "An unexpected error occurred")

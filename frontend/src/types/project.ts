@@ -13,10 +13,14 @@ export interface Project {
   id: string;
   name: string;
   description?: string | null;
+  start_date?: string | null;
   deadline?: string | null;
   status: ProjectStatus;
   priority: ProjectPriority;
   auto_assign_mode: AutoAssignMode;
+  /** Agreed number of client revisions; missing or null when none was agreed. */
+  revision_quota?: number | null;
+  revisions_used?: number;
   created_by: string;
   created_at: string;
   updated_at: string;

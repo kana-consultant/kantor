@@ -206,9 +206,15 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
             />
             <span className="truncate">{lead.assigned_to_name ?? "Belum ada sales"}</span>
           </div>
-          <span className="shrink-0" title={formatDateTime(lead.updated_at)}>
-            {formatShortUpdate(lead.updated_at)}
-          </span>
+          {lead.needs_follow_up ? (
+            <span className="shrink-0 font-medium text-warning" title={`Aktivitas terakhir ${formatDateTime(lead.last_activity_at)}`}>
+              Diam {lead.idle_days} hari
+            </span>
+          ) : (
+            <span className="shrink-0" title={formatDateTime(lead.last_activity_at)}>
+              {formatShortUpdate(lead.last_activity_at)}
+            </span>
+          )}
         </div>
       </Card>
     </div>

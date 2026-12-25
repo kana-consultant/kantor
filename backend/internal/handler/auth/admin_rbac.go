@@ -357,6 +357,44 @@ func (h *Handler) UpdateReimbursementReminder(w http.ResponseWriter, r *http.Req
 	response.WriteJSON(w, http.StatusOK, settings, nil)
 }
 
+func (h *Handler) UpdateLeadFollowUp(w http.ResponseWriter, r *http.Request) {
+	principal, ok := platformmiddleware.PrincipalFromContext(r.Context())
+	if !ok {
+		response.WriteError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Authenticated principal is missing", nil)
+		return
+	}
+
+	previous, err := h.service.GetSettings(r.Context())
+	if err != nil {
+		response.WriteInternalError(r.Context(), w, err, "Failed to load current settings")
+		return
+	}
+
+	var input dto.UpdateLeadFollowUpRequest
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_JSON", "Request body must be valid JSON", nil)
+		return
+	}
+	if err := h.validator.Struct(input); err != nil {
+		response.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Request validation failed", validationDetails(err))
+		return
+	}
+
+	if err := h.service.UpdateLeadFollowUp(r.Context(), principal.UserID, input); err != nil {
+		response.WriteInternalError(r.Context(), w, err, "Failed to update lead follow-up setting")
+		return
+	}
+
+	settings, err := h.service.GetSettings(r.Context())
+	if err != nil {
+		response.WriteInternalError(r.Context(), w, err, "Setting updated but failed to fetch settings")
+		return
+	}
+
+	platformmiddleware.AuditLog(r.Context(), "update", "admin", "system_setting", "lead_follow_up_reminder", previous.LeadFollowUp, settings.LeadFollowUp)
+	response.WriteJSON(w, http.StatusOK, settings, nil)
+}
+
 func (h *Handler) GetDocumentMail(w http.ResponseWriter, r *http.Request) {
 	if !h.requireDocumentMail(w) {
 		return

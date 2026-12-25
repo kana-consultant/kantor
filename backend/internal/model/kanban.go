@@ -30,6 +30,7 @@ type KanbanTaskListItem struct {
 	AssigneeID   *string    `json:"assignee_id,omitempty"`
 	AssigneeName *string    `json:"assignee_name,omitempty"`
 	AvatarURL    *string    `json:"avatar_url,omitempty"`
+	StartDate    *string    `json:"start_date,omitempty"`
 	DueDate      *time.Time `json:"due_date,omitempty"`
 	Priority     string     `json:"priority"`
 	Label        *string    `json:"label,omitempty"`
@@ -46,6 +47,7 @@ func (t KanbanTask) ToListItem() KanbanTaskListItem {
 		AssigneeID:   t.AssigneeID,
 		AssigneeName: t.AssigneeName,
 		AvatarURL:    t.AvatarURL,
+		StartDate:    t.StartDate,
 		DueDate:      t.DueDate,
 		Priority:     t.Priority,
 		Label:        t.Label,
@@ -63,6 +65,7 @@ type KanbanTask struct {
 	AssigneeID   *string    `json:"assignee_id,omitempty"`
 	AssigneeName *string    `json:"assignee_name,omitempty"`
 	AvatarURL    *string    `json:"avatar_url,omitempty"`
+	StartDate    *string    `json:"start_date,omitempty"`
 	DueDate      *time.Time `json:"due_date,omitempty"`
 	Priority     string     `json:"priority"`
 	Label        *string    `json:"label,omitempty"`

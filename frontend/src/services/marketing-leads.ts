@@ -45,6 +45,9 @@ export async function listLeads(filters: LeadFilters): Promise<LeadsListResponse
   if (filters.search) {
     params.set("search", filters.search);
   }
+  if (filters.needsFollowUp) {
+    params.set("needs_follow_up", "true");
+  }
 
   const payload = await authRequestEnvelope<LeadsListResponse["items"]>(
     `/marketing/leads?${params.toString()}`,

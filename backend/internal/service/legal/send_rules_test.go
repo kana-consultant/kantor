@@ -24,7 +24,7 @@ func TestCheckSendRecipient(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := checkSendRecipient(tc.party, tc.recipient, tc.expected, tc.viaMCP); !errors.Is(got, tc.want) {
+			if got := CheckSendRecipient(tc.party, tc.recipient, tc.expected, tc.viaMCP); !errors.Is(got, tc.want) {
 				t.Fatalf("got %v, want %v", got, tc.want)
 			}
 		})

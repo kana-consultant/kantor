@@ -1,6 +1,6 @@
 import { LayoutDashboard, User, type LucideIcon } from "lucide-react";
 
-import { findNavLocation, type NavSectionId } from "@/lib/navigation";
+import { findNavLocation, isNavItemActive, todayNavItem, type NavSectionId } from "@/lib/navigation";
 
 export type ModuleThemeKey = "ops" | "hr" | "mkt" | "base";
 
@@ -43,6 +43,10 @@ export function resolveBreadcrumb(pathname: string): BreadcrumbMeta {
       icon: location.item.icon,
       to: location.item.to,
     };
+  }
+
+  if (isNavItemActive(pathname, todayNavItem.to)) {
+    return { module: baseModule, title: todayNavItem.label, icon: todayNavItem.icon, to: todayNavItem.to };
   }
 
   return {

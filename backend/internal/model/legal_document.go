@@ -34,6 +34,10 @@ const (
 	EmailDeliveryKindLegal     = "legal"
 	EmailRecipientSourceParty  = "party"
 	LegalDocumentReferenceType = "legal_document"
+
+	// Client invoices are mailed the same way.
+	EmailDeliveryKindInvoice   = "invoice"
+	ClientInvoiceReferenceType = "client_invoice"
 )
 
 // LegalParty is a freelancer, subcontractor or client. The encrypted columns

@@ -52,7 +52,10 @@ export function TaskMetaFields({
 	className?: string;
 	idPrefix?: string;
 }) {
-	const { register } = form;
+	const {
+		register,
+		formState: { errors },
+	} = form;
 
 	return (
 		<div className={cn("grid gap-5 md:grid-cols-2", className)}>
@@ -80,20 +83,6 @@ export function TaskMetaFields({
 			<div className="grid gap-2">
 				<label
 					className="text-sm font-semibold text-text-primary"
-					htmlFor={`${idPrefix}-due-date`}>
-					Deadline
-				</label>
-				<Input
-					className="focus-visible:border-ops focus-visible:ring-ops/10"
-					id={`${idPrefix}-due-date`}
-					type="date"
-					{...register("due_date")}
-				/>
-			</div>
-
-			<div className="grid gap-2">
-				<label
-					className="text-sm font-semibold text-text-primary"
 					htmlFor={`${idPrefix}-priority`}>
 					Prioritas
 				</label>
@@ -109,6 +98,39 @@ export function TaskMetaFields({
 			</div>
 
 			<div className="grid gap-2">
+				<label
+					className="text-sm font-semibold text-text-primary"
+					htmlFor={`${idPrefix}-start-date`}>
+					Mulai
+				</label>
+				<Input
+					className="focus-visible:border-ops focus-visible:ring-ops/10"
+					id={`${idPrefix}-start-date`}
+					type="date"
+					{...register("start_date")}
+				/>
+				{errors.start_date ? (
+					<p className="text-sm font-medium text-priority-high">
+						{errors.start_date.message}
+					</p>
+				) : null}
+			</div>
+
+			<div className="grid gap-2">
+				<label
+					className="text-sm font-semibold text-text-primary"
+					htmlFor={`${idPrefix}-due-date`}>
+					Deadline
+				</label>
+				<Input
+					className="focus-visible:border-ops focus-visible:ring-ops/10"
+					id={`${idPrefix}-due-date`}
+					type="date"
+					{...register("due_date")}
+				/>
+			</div>
+
+			<div className="grid gap-2 md:col-span-2">
 				<label
 					className="text-sm font-semibold text-text-primary"
 					htmlFor={`${idPrefix}-label`}>

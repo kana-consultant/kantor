@@ -19,7 +19,7 @@ function ForbiddenPage() {
       actionLabel="Kembali ke halaman utama"
       description="Akun kamu belum punya izin untuk halaman ini. Kalau memang butuh, minta admin menambahkan aksesnya."
       icon={Lock}
-      onAction={() => void navigate({ to: home === "/forbidden" ? "/profile" : home })}
+      onAction={() => void navigate({ to: home })}
       title="Kamu belum punya akses ke halaman ini"
     />
   );

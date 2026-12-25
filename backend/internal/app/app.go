@@ -32,10 +32,12 @@ import (
 	authhandler "github.com/kana-consultant/kantor/backend/internal/handler/auth"
 	fileshandler "github.com/kana-consultant/kantor/backend/internal/handler/files"
 	hrishandler "github.com/kana-consultant/kantor/backend/internal/handler/hris"
+	invoicehandler "github.com/kana-consultant/kantor/backend/internal/handler/invoice"
 	legalhandler "github.com/kana-consultant/kantor/backend/internal/handler/legal"
 	marketinghandler "github.com/kana-consultant/kantor/backend/internal/handler/marketing"
 	notificationshandler "github.com/kana-consultant/kantor/backend/internal/handler/notifications"
 	operationalhandler "github.com/kana-consultant/kantor/backend/internal/handler/operational"
+	todayhandler "github.com/kana-consultant/kantor/backend/internal/handler/today"
 	wahandler "github.com/kana-consultant/kantor/backend/internal/handler/whatsapp"
 	"github.com/kana-consultant/kantor/backend/internal/mail"
 	"github.com/kana-consultant/kantor/backend/internal/mcp"
@@ -45,10 +47,12 @@ import (
 	auditrepo "github.com/kana-consultant/kantor/backend/internal/repository/audit"
 	authrepo "github.com/kana-consultant/kantor/backend/internal/repository/auth"
 	hrisrepo "github.com/kana-consultant/kantor/backend/internal/repository/hris"
+	invoicerepo "github.com/kana-consultant/kantor/backend/internal/repository/invoice"
 	legalrepo "github.com/kana-consultant/kantor/backend/internal/repository/legal"
 	marketingrepo "github.com/kana-consultant/kantor/backend/internal/repository/marketing"
 	notificationsrepo "github.com/kana-consultant/kantor/backend/internal/repository/notifications"
 	operationalrepo "github.com/kana-consultant/kantor/backend/internal/repository/operational"
+	todayrepo "github.com/kana-consultant/kantor/backend/internal/repository/today"
 	warepo "github.com/kana-consultant/kantor/backend/internal/repository/whatsapp"
 	"github.com/kana-consultant/kantor/backend/internal/response"
 	"github.com/kana-consultant/kantor/backend/internal/security"
@@ -56,10 +60,12 @@ import (
 	authservice "github.com/kana-consultant/kantor/backend/internal/service/auth"
 	filesservice "github.com/kana-consultant/kantor/backend/internal/service/files"
 	hrisservice "github.com/kana-consultant/kantor/backend/internal/service/hris"
+	invoiceservice "github.com/kana-consultant/kantor/backend/internal/service/invoice"
 	legalservice "github.com/kana-consultant/kantor/backend/internal/service/legal"
 	marketingservice "github.com/kana-consultant/kantor/backend/internal/service/marketing"
 	notificationsservice "github.com/kana-consultant/kantor/backend/internal/service/notifications"
 	operationalservice "github.com/kana-consultant/kantor/backend/internal/service/operational"
+	todayservice "github.com/kana-consultant/kantor/backend/internal/service/today"
 	waservice "github.com/kana-consultant/kantor/backend/internal/service/whatsapp"
 	"github.com/kana-consultant/kantor/backend/internal/tenant"
 )
@@ -80,6 +86,13 @@ type App struct {
 	legalHandler *legalhandler.Handler
 	// debtsHandler serves /hris/debts (Kasbon).
 	debtsHandler *hrishandler.DebtsHandler
+	// projectContractsHandler serves the contract, revisions and timeline of a
+	// project under /operational/projects/{projectID}.
+	projectContractsHandler *operationalhandler.ProjectContractsHandler
+	// todayHandler serves /today, one person's work across the modules.
+	todayHandler *todayhandler.Handler
+	// invoicesHandler serves /operational/client-invoices.
+	invoicesHandler *invoicehandler.Handler
 	// publicLeadsHandler serves /public/leads: the website contact form intake.
 	publicLeadsHandler *marketinghandler.PublicLeadsHandler
 }
@@ -324,6 +337,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	// Dokumen Legal (Operasional): agreements with outside parties, on the
 	// same worker, encrypted storage, numbering and document mailer.
 	legalService := legalservice.NewService(legalrepo.NewPartiesRepository(pool), legalrepo.NewDocumentsRepository(pool), documentSequencesRepository, companyProfileService, emailDeliveriesRepository, documentWorker, documentStore, documentMailer, encrypter)
+	invoicesService := invoiceservice.NewService(invoicerepo.New(pool), documentSequencesRepository, companyProfileService, emailDeliveriesRepository, documentMailer, authRepository, notificationsService)
 	if err := documentWorker.Register(legalservice.NewRenderHandler(legalService)); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("register legal document renderer: %w", err)
@@ -331,6 +345,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 
 	// Wire event triggers
 	kanbanService.SetTaskAssignNotifier(whatsappService)
+	leadsService.SetWhatsApp(whatsappService)
 	kanbanService.SetTaskAssignNotifier(emailDeliveryService)
 	reimbursementsService.SetWANotifier(whatsappService)
 	reimbursementsService.SetWANotifier(emailDeliveryService)
@@ -347,7 +362,11 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		auditRepository:      auditRepository,
 		legalHandler:         legalhandler.NewHandler(legalService),
 		debtsHandler:         hrishandler.NewDebtsHandler(debtsService, cfg.UploadsDir),
-		publicLeadsHandler:   marketinghandler.NewPublicLeadsHandler(leadsService, cfg.JWTSecret),
+		projectContractsHandler: operationalhandler.NewProjectContractsHandler(
+			operationalservice.NewProjectContractsService(projectsRepository, notificationsService)),
+		invoicesHandler:    invoicehandler.NewHandler(invoicesService),
+		todayHandler:       todayhandler.New(todayservice.New(todayrepo.New(pool), leadsService)),
+		publicLeadsHandler: marketinghandler.NewPublicLeadsHandler(leadsService, cfg.JWTSecret),
 	}
 	router, err := application.buildRouter(
 		auditService,
@@ -390,7 +409,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		return nil, fmt.Errorf("build router: %w", err)
 	}
 	application.router = router
-	application.startBackgroundJobs(authService, subscriptionsService, trackerService, trackerReminderService, discordReminderService, reimbursementsService, whatsappService, emailDeliveryService, vpsMonitorService, domainMonitorService, documentWorker, documentMailer)
+	application.startBackgroundJobs(authService, subscriptionsService, trackerService, trackerReminderService, discordReminderService, reimbursementsService, whatsappService, emailDeliveryService, vpsMonitorService, domainMonitorService, documentWorker, documentMailer, leadsService, invoicesService)
 
 	return application, nil
 }
@@ -566,6 +585,9 @@ func (a *App) buildRouter(
 					"Terlalu banyak request. Coba lagi sebentar.",
 				))
 				protected.Get("/auth/me", authHandler.Me)
+				if a.todayHandler != nil {
+					protected.Get("/today", a.todayHandler.Get)
+				}
 				protected.Put("/auth/client-context", authHandler.UpdateClientContext)
 				protected.Get("/auth/profile", authHandler.GetProfile)
 				protected.Put("/auth/profile", authHandler.UpdateProfile)
@@ -614,6 +636,7 @@ func (a *App) buildRouter(
 					admin.With(platformmiddleware.RequirePermission("admin:settings:manage")).Put("/settings/auto-create-employee", authHandler.UpdateAutoCreateEmployee)
 					admin.With(platformmiddleware.RequirePermission("admin:settings:manage")).Put("/settings/mail-delivery", authHandler.UpdateMailDelivery)
 					admin.With(platformmiddleware.RequirePermission("admin:settings:manage")).Put("/settings/reimbursement-reminder", authHandler.UpdateReimbursementReminder)
+					admin.With(platformmiddleware.RequirePermission("admin:settings:manage")).Put("/settings/lead-follow-up", authHandler.UpdateLeadFollowUp)
 					admin.With(platformmiddleware.RequirePermission("admin:settings:view")).Get("/settings/document-mail", authHandler.GetDocumentMail)
 					admin.With(platformmiddleware.RequirePermission("admin:settings:manage")).Put("/settings/document-mail", authHandler.UpdateDocumentMail)
 					admin.With(
@@ -641,9 +664,15 @@ func (a *App) buildRouter(
 					module.Route("/projects", projectsHandler.RegisterRoutes)
 					module.With(projectsHandler.RequireProjectAccess).Route("/projects/{projectID}/columns", kanbanHandler.RegisterColumnRoutes)
 					module.With(projectsHandler.RequireProjectAccess).Route("/projects/{projectID}/tasks", kanbanHandler.RegisterTaskRoutes)
+					if a.projectContractsHandler != nil {
+						module.With(projectsHandler.RequireProjectAccess).Group(a.projectContractsHandler.RegisterRoutes)
+					}
 					module.With(platformmiddleware.RequirePermission("operational:task:view")).Get("/tasks/mine", kanbanHandler.ListMyTasks)
 					module.Route("/vps", vpsHandler.RegisterRoutes)
 					module.Route("/domains", domainHandler.RegisterRoutes)
+					if a.invoicesHandler != nil {
+						module.Route("/client-invoices", a.invoicesHandler.RegisterRoutes)
+					}
 					if a.legalHandler != nil {
 						module.Route("/legal-documents", a.legalHandler.RegisterDocumentRoutes)
 						module.Route("/legal-parties", a.legalHandler.RegisterPartyRoutes)
@@ -724,7 +753,7 @@ func (a *App) buildRouter(
 	return router, nil
 }
 
-func (a *App) startBackgroundJobs(authService *authservice.Service, subscriptionsService *hrisservice.SubscriptionsService, trackerService *operationalservice.TrackerService, trackerReminderService *operationalservice.TrackerReminderService, discordReminderService *operationalservice.DiscordReminderService, reimbursementsService *hrisservice.ReimbursementsService, whatsappService *waservice.Service, emailDeliveryService *notificationsservice.EmailDeliveryService, vpsMonitorService *operationalservice.VPSMonitorService, domainMonitorService *operationalservice.DomainMonitorService, documentWorker *hrisservice.DocumentWorker, documentMailer *hrisservice.DocumentMailer) {
+func (a *App) startBackgroundJobs(authService *authservice.Service, subscriptionsService *hrisservice.SubscriptionsService, trackerService *operationalservice.TrackerService, trackerReminderService *operationalservice.TrackerReminderService, discordReminderService *operationalservice.DiscordReminderService, reimbursementsService *hrisservice.ReimbursementsService, whatsappService *waservice.Service, emailDeliveryService *notificationsservice.EmailDeliveryService, vpsMonitorService *operationalservice.VPSMonitorService, domainMonitorService *operationalservice.DomainMonitorService, documentWorker *hrisservice.DocumentWorker, documentMailer *hrisservice.DocumentMailer, leadsService *marketingservice.LeadsService, invoicesService *invoiceservice.Service) {
 	ctx, cancel := context.WithCancel(context.Background())
 	a.backgroundCancel = cancel
 
@@ -904,6 +933,14 @@ func (a *App) startBackgroundJobs(authService *authservice.Service, subscription
 
 	runPerTenantCron("reimbursement_reminder_scheduler", func(tCtx context.Context, t tenant.Info, now time.Time) error {
 		return reimbursementsService.RunReminderJobs(tCtx, now)
+	})
+
+	runPerTenantTicker("lead_follow_up_reminder", 5*time.Minute, false, func(tCtx context.Context, t tenant.Info, now time.Time) error {
+		return leadsService.RunFollowUpReminder(tCtx, now)
+	})
+
+	runPerTenantTicker("client_invoice_reminder", 5*time.Minute, false, func(tCtx context.Context, t tenant.Info, now time.Time) error {
+		return invoicesService.RunReminder(tCtx, now)
 	})
 
 	runPerTenantTicker("tracker_reminder_scheduler", time.Minute, false, func(tCtx context.Context, t tenant.Info, now time.Time) error {

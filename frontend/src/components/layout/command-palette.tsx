@@ -5,6 +5,7 @@ import { CornerDownLeft, FolderKanban, Moon, Search, Sun, User, UserPlus, Users,
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useNavigation } from "@/hooks/use-navigation";
+import { todayNavItem, type NavItem } from "@/lib/navigation";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -134,17 +135,19 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       router.history.push(href);
     };
 
-    const pages = sections.flatMap((section) =>
-      section.items.map((item) => ({
-        id: `page:${item.to}`,
-        to: item.to,
-        label: item.label,
-        hint: section.label,
-        icon: item.icon,
-        haystack: `${item.label} ${section.label} ${item.keywords}`.toLowerCase(),
-        run: go(item.to),
-      })),
-    );
+    const toPage = (item: NavItem, section?: string) => ({
+      id: `page:${item.to}`,
+      to: item.to,
+      label: item.label,
+      hint: section,
+      icon: item.icon,
+      haystack: `${item.label} ${section ?? ""} ${item.keywords}`.toLowerCase(),
+      run: go(item.to),
+    });
+    const pages = [
+      ...(sections.length > 0 ? [toPage(todayNavItem)] : []),
+      ...sections.flatMap((section) => section.items.map((item) => toPage(item, section.label))),
+    ];
     const actions = [
       {
         id: "action:profile",

@@ -55,6 +55,7 @@ type CreateKanbanTaskParams struct {
 	Title       string
 	Description *string
 	AssigneeID  *string
+	StartDate   *string
 	DueDate     *string
 	Priority    string
 	Label       *string
@@ -66,6 +67,9 @@ type UpdateKanbanTaskParams struct {
 	Title       string
 	Description *string
 	AssigneeID  *string
+	// StartDate: nil keeps the stored value, "" clears it. Clients that do
+	// not know the field must not wipe it.
+	StartDate   *string
 	DueDate     *string
 	Priority    string
 	Label       *string
@@ -402,6 +406,7 @@ func (r *KanbanRepository) ListTasksFiltered(ctx context.Context, projectID stri
 			kanban_tasks.assignee_id::text,
 			users.full_name,
 			users.avatar_url,
+			to_char(kanban_tasks.start_date, 'YYYY-MM-DD'),
 			kanban_tasks.due_date,
 			kanban_tasks.priority,
 			kanban_tasks.label,
@@ -456,6 +461,7 @@ func (r *KanbanRepository) ListTasksFiltered(ctx context.Context, projectID stri
 			&task.AssigneeID,
 			&task.AssigneeName,
 			&task.AvatarURL,
+			&task.StartDate,
 			&task.DueDate,
 			&task.Priority,
 			&task.Label,
@@ -484,6 +490,7 @@ type AssignedTaskRow struct {
 	ProjectName string
 	ColumnName  string
 	ColumnType  string
+	StartDate   string
 	DueDate     string
 	Priority    string
 }
@@ -494,7 +501,8 @@ func (r *KanbanRepository) ListTasksAssignedTo(ctx context.Context, userID strin
 	rows, err := repository.DB(ctx, r.db).Query(ctx, `
 		SELECT kt.id::text, kt.title, p.id::text, p.name,
 			kc.name, kc.column_type,
-			COALESCE(to_char(kt.due_date, 'YYYY-MM-DD'), ''), kt.priority
+			COALESCE(to_char(kt.start_date, 'YYYY-MM-DD'), ''),
+			COALESCE(to_char(kt.due_date AT TIME ZONE 'UTC', 'YYYY-MM-DD'), ''), kt.priority
 		FROM kanban_tasks kt
 		JOIN kanban_columns kc ON kc.id = kt.column_id
 		JOIN projects p ON p.id = kt.project_id
@@ -516,6 +524,7 @@ func (r *KanbanRepository) ListTasksAssignedTo(ctx context.Context, userID strin
 			&task.ProjectName,
 			&task.ColumnName,
 			&task.ColumnType,
+			&task.StartDate,
 			&task.DueDate,
 			&task.Priority,
 		); err != nil {
@@ -539,6 +548,7 @@ func (r *KanbanRepository) GetTask(ctx context.Context, projectID string, taskID
 			kanban_tasks.assignee_id::text,
 			users.full_name,
 			users.avatar_url,
+			to_char(kanban_tasks.start_date, 'YYYY-MM-DD'),
 			kanban_tasks.due_date,
 			kanban_tasks.priority,
 			kanban_tasks.label,
@@ -552,7 +562,7 @@ func (r *KanbanRepository) GetTask(ctx context.Context, projectID string, taskID
 		WHERE kanban_tasks.project_id = $1::uuid AND kanban_tasks.id = $2::uuid
 	`, projectID, taskID).Scan(
 		&task.ID, &task.ColumnID, &task.ProjectID, &task.Title, &task.Description,
-		&task.AssigneeID, &task.AssigneeName, &task.AvatarURL, &task.DueDate,
+		&task.AssigneeID, &task.AssigneeName, &task.AvatarURL, &task.StartDate, &task.DueDate,
 		&task.Priority, &task.Label, &task.AssignedVia, &task.Position,
 		&task.CreatedBy, &task.CreatedAt, &task.UpdatedAt,
 	)
@@ -597,12 +607,12 @@ func (r *KanbanRepository) CreateTask(ctx context.Context, projectID string, par
 		ctx,
 		`
 			INSERT INTO kanban_tasks (
-				column_id, project_id, title, description, assignee_id, due_date, priority, label, assigned_via, position, created_by
+				column_id, project_id, title, description, assignee_id, due_date, priority, label, assigned_via, position, created_by, start_date
 			)
 			VALUES (
-				$1::uuid, $2::uuid, $3, NULLIF($4, ''), NULLIF($5, '')::uuid, $6::timestamptz, $7, NULLIF($8, ''), $9, $10, $11::uuid
+				$1::uuid, $2::uuid, $3, NULLIF($4, ''), NULLIF($5, '')::uuid, $6::timestamptz, $7, NULLIF($8, ''), $9, $10, $11::uuid, NULLIF($12, '')::date
 			)
-			RETURNING id::text, column_id::text, project_id::text, title, description, assignee_id::text, due_date, priority, label, assigned_via, position, created_by::text, created_at, updated_at
+			RETURNING id::text, column_id::text, project_id::text, title, description, assignee_id::text, to_char(start_date, 'YYYY-MM-DD'), due_date, priority, label, assigned_via, position, created_by::text, created_at, updated_at
 		`,
 		params.ColumnID,
 		projectID,
@@ -615,6 +625,7 @@ func (r *KanbanRepository) CreateTask(ctx context.Context, projectID string, par
 		defaultAssignedVia(params.AssignedVia),
 		position,
 		params.CreatedBy,
+		valueOrBlank(params.StartDate),
 	).Scan(
 		&task.ID,
 		&task.ColumnID,
@@ -622,6 +633,7 @@ func (r *KanbanRepository) CreateTask(ctx context.Context, projectID string, par
 		&task.Title,
 		&task.Description,
 		&task.AssigneeID,
+		&task.StartDate,
 		&task.DueDate,
 		&task.Priority,
 		&task.Label,
@@ -668,6 +680,7 @@ func (r *KanbanRepository) UpdateTask(ctx context.Context, projectID string, tas
 				description = NULLIF($4, ''),
 				assignee_id = NULLIF($5, '')::uuid,
 				due_date = $6::timestamptz,
+				start_date = CASE WHEN $10::boolean THEN NULLIF($11, '')::date ELSE start_date END,
 				priority = $7,
 				label = NULLIF($8, ''),
 				assigned_via = CASE
@@ -676,7 +689,7 @@ func (r *KanbanRepository) UpdateTask(ctx context.Context, projectID string, tas
 				END,
 				updated_at = NOW()
 			WHERE project_id = $1::uuid AND id = $2::uuid
-			RETURNING id::text, column_id::text, project_id::text, title, description, assignee_id::text, due_date, priority, label, assigned_via, position, created_by::text, created_at, updated_at
+			RETURNING id::text, column_id::text, project_id::text, title, description, assignee_id::text, to_char(start_date, 'YYYY-MM-DD'), due_date, priority, label, assigned_via, position, created_by::text, created_at, updated_at
 		`,
 		projectID,
 		taskID,
@@ -687,6 +700,8 @@ func (r *KanbanRepository) UpdateTask(ctx context.Context, projectID string, tas
 		params.Priority,
 		nullableText(params.Label),
 		defaultAssignedVia(params.AssignedVia),
+		params.StartDate != nil,
+		valueOrBlank(params.StartDate),
 	).Scan(
 		&task.ID,
 		&task.ColumnID,
@@ -694,6 +709,7 @@ func (r *KanbanRepository) UpdateTask(ctx context.Context, projectID string, tas
 		&task.Title,
 		&task.Description,
 		&task.AssigneeID,
+		&task.StartDate,
 		&task.DueDate,
 		&task.Priority,
 		&task.Label,
@@ -1041,6 +1057,13 @@ func normalizeOptionalString(value *string) *string {
 	}
 
 	return &trimmed
+}
+
+func valueOrBlank(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return strings.TrimSpace(*value)
 }
 
 func defaultAssignedVia(value string) string {

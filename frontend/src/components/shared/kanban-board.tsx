@@ -46,20 +46,27 @@ import type {
 } from "@/types/kanban";
 import type { ProjectMember } from "@/types/project";
 
-const taskSchema = z.object({
+const taskSchema = z
+	.object({
 	title: z.string().trim().min(2, "Judul minimal 2 karakter").max(160),
 	description: z.string(),
 	assignee_id: z.string(),
+	start_date: z.string(),
 	due_date: z.string(),
 	priority: z.enum(["low", "medium", "high", "critical"]),
 	label: z.string(),
 	fields: z.array(z.object({ name: z.string(), value: z.string() })),
-});
+	})
+	.refine((values) => !values.start_date || !values.due_date || values.start_date <= values.due_date, {
+		message: "Tanggal mulai tidak boleh setelah deadline",
+		path: ["start_date"],
+	});
 
 const emptyTaskForm: TaskFormValues = {
 	title: "",
 	description: "",
 	assignee_id: "",
+	start_date: "",
 	due_date: "",
 	priority: "medium",
 	label: "",
@@ -78,13 +85,16 @@ const columnColorOptions = [
 interface KanbanBoardProps {
 	projectId: string;
 	members: ProjectMember[];
+	/** Task to open right away, e.g. one clicked on the timeline. */
+	initialTaskId?: string;
+	onInitialTaskClosed?: () => void;
 }
 
 type TaskModalState =
 	| { mode: "create"; columnId: string }
-	| { mode: "edit"; columnId: string; taskId: string };
+	| { mode: "edit"; taskId: string };
 
-export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
+export function KanbanBoard({ projectId, members, initialTaskId, onInitialTaskClosed }: KanbanBoardProps) {
 	const sensors = useSensors(
 		useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
 	);
@@ -101,12 +111,19 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 	const [quickDrafts, setQuickDrafts] = useState<Record<string, string>>({});
 	const [columnModal, setColumnModal] = useState<ColumnModalState | null>(null);
 	const [columnForm, setColumnForm] = useState({ name: "", color: "#38BDF8" });
-	const [taskModal, setTaskModal] = useState<TaskModalState | null>(null);
+	const [taskModal, setTaskModal] = useState<TaskModalState | null>(
+		initialTaskId ? { mode: "edit", taskId: initialTaskId } : null,
+	);
 	const [boardError, setBoardError] = useState<string | null>(null);
 	const [columnToDelete, setColumnToDelete] = useState<KanbanColumn | null>(
 		null,
 	);
 	const [taskToDelete, setTaskToDelete] = useState<KanbanTaskListItem | null>(null);
+
+	const closeTaskModal = () => {
+		setTaskModal(null);
+		onInitialTaskClosed?.();
+	};
 
 	const columnsQuery = useQuery({
 		queryKey: kanbanKeys.columns(projectId),
@@ -149,11 +166,11 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 		onColumnDeleted: () => setColumnToDelete(null),
 		onTaskSaved: () => {
 			form.reset(emptyTaskForm);
-			setTaskModal(null);
+			closeTaskModal();
 		},
 		onTaskDeleted: () => {
 			form.reset(emptyTaskForm);
-			setTaskModal(null);
+			closeTaskModal();
 			setTaskToDelete(null);
 		},
 	});
@@ -198,27 +215,38 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 	});
 	const editingTaskDetail = editingTaskQuery.data;
 
+	// The form is filled once per opened task: from the card, or, when the card
+	// is not on the board (yet), from the detail once it arrives.
+	const filledTaskId = useRef<string | null>(null);
 	useEffect(() => {
 		if (!editingTaskId) {
+			filledTaskId.current = null;
 			form.reset(emptyTaskForm);
 			return;
 		}
+		if (filledTaskId.current === editingTaskId) {
+			return;
+		}
 
-		const summary = tasksRef.current.find((item) => item.id === editingTaskId);
+		const summary =
+			tasksRef.current.find((item) => item.id === editingTaskId) ??
+			(editingTaskDetail?.id === editingTaskId ? editingTaskDetail : undefined);
 		if (!summary) {
 			return;
 		}
+		filledTaskId.current = editingTaskId;
 
 		form.reset({
 			title: summary.title,
 			description: summary.description ?? "",
 			assignee_id: summary.assignee_id ?? "",
+			start_date: summary.start_date ?? "",
 			due_date: summary.due_date ? extractDateInputValue(summary.due_date) : "",
 			priority: summary.priority,
 			label: summary.label ?? "",
 			fields: [],
 		});
-	}, [editingTaskId, form]);
+	}, [editingTaskId, editingTaskDetail, form]);
 
 	// Custom fields are only returned by the task detail endpoint, so load them
 	// separately and populate the editor once they arrive — without clobbering
@@ -382,7 +410,6 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 										onTaskClick={(task) =>
 											setTaskModal({
 												mode: "edit",
-												columnId: task.column_id,
 												taskId: task.id,
 											})
 										}
@@ -423,10 +450,10 @@ export function KanbanBoard({ projectId, members }: KanbanBoardProps) {
 					}
 					members={members}
 					mode={taskModal.mode}
-					onClose={() => setTaskModal(null)}
+					onClose={closeTaskModal}
 					onDelete={() => {
 						if (taskModal.mode === "edit") {
-							const task = tasks.find((item) => item.id === taskModal.taskId);
+							const task = tasks.find((item) => item.id === taskModal.taskId) ?? editingTaskDetail;
 							if (task) {
 								setTaskToDelete(task);
 							}

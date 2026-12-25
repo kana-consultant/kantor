@@ -11,13 +11,15 @@ interface CurrencyInputProps
   // "field" gives it the shared Input look (forms that mix it with Input and
   // Select); "default" keeps the original compact look used by HRIS.
   variant?: "default" | "field";
+  /** Shown before the amount; at most two characters fit. */
+  symbol?: string;
 }
 
 const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputProps>(
-  ({ className, onValueChange, placeholder = "0", value = 0, variant = "default", ...props }, ref) => (
+  ({ className, onValueChange, placeholder = "0", value = 0, variant = "default", symbol = "Rp", ...props }, ref) => (
     <div className="relative">
       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-text-secondary">
-        Rp
+        {symbol}
       </span>
       <input
         {...props}

@@ -245,6 +245,7 @@ func (h *LeadsHandler) parseListQuery(w http.ResponseWriter, r *http.Request) (m
 		DateFrom:       strings.TrimSpace(r.URL.Query().Get("date_from")),
 		DateTo:         strings.TrimSpace(r.URL.Query().Get("date_to")),
 		Search:         strings.TrimSpace(r.URL.Query().Get("search")),
+		NeedsFollowUp:  r.URL.Query().Get("needs_follow_up") == "true",
 	}
 
 	if value := strings.TrimSpace(r.URL.Query().Get("page")); value != "" {

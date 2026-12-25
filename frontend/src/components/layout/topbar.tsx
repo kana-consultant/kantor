@@ -578,6 +578,10 @@ function resolveNotificationHref(item: NotificationItem) {
     return "/operational/tracker";
   }
 
+  if (item.reference_type === "lead_follow_up") {
+    return "/marketing/leads?follow_up=true";
+  }
+
   if (!item.reference_id || !item.reference_type) {
     return null;
   }
@@ -588,7 +592,11 @@ function resolveNotificationHref(item: NotificationItem) {
     case "debt":
       return `/hris/kasbon/${item.reference_id}`;
     case "project":
-      return `/operational/projects/${item.reference_id}`;
+      return item.type === "project.revision.out_of_contract"
+        ? `/operational/projects/${item.reference_id}?view=contract`
+        : `/operational/projects/${item.reference_id}`;
+    case "client_invoice":
+      return `/operational/invoices/${item.reference_id}`;
     case "campaign":
       return `/marketing/campaigns#campaign:${encodeURIComponent(item.reference_id)}`;
     case "lead":
