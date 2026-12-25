@@ -317,7 +317,7 @@
 /*
  * Toasts while a drawer is open: they must not cover the drawer's controls.
  * The drawer is anchored right, so:
- * - when there is room beside it, the toasts stack at the top just left of
+ * - when there is room beside it, the toasts stack at the bottom just left of
  *   the drawer, over the backdrop (md drawer 480px, lg 640px, toast 360px,
  *   16px gaps);
  * - otherwise (a phone, where the drawer fills the screen) they sit over the
@@ -329,6 +329,8 @@
  */
 body:has([data-drawer-panel][data-state="open"]) [data-toast-region] {
   display: grid;
+  top: 1rem;
+  bottom: auto;
   left: 1rem;
   right: 4.25rem;
   width: auto;
@@ -342,6 +344,8 @@ body:has([data-drawer-panel][data-state="open"]) [data-toast-region] > * {
 @media (min-width: 872px) {
   body:has([data-drawer-panel][data-size="md"][data-state="open"]) [data-toast-region] {
     display: flex;
+    top: auto;
+    bottom: 1rem;
     right: calc(480px + 1rem);
   }
 }
@@ -349,6 +353,8 @@ body:has([data-drawer-panel][data-state="open"]) [data-toast-region] > * {
 @media (min-width: 1032px) {
   body:has([data-drawer-panel][data-size="lg"][data-state="open"]) [data-toast-region] {
     display: flex;
+    top: auto;
+    bottom: 1rem;
     right: calc(640px + 1rem);
   }
 }

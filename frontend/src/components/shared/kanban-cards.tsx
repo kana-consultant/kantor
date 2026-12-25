@@ -324,7 +324,7 @@ function PriorityBadge({ priority }: { priority: ProjectPriority }) {
 			: priority === "high"
 				? "tinggi"
 				: priority === "medium"
-					? "medium"
+					? "sedang"
 					: "rendah";
 
 	return (
