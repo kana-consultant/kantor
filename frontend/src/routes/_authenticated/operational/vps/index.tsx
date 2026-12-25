@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ChevronRight, Globe, Pencil, Plus, RefreshCw, Server, Trash2 } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+import { statusLabel } from "@/lib/status-label";
 import { deleteVPS, listVPS, vpsKeys } from "@/services/operational-vps";
 import { toast } from "@/stores/toast-store";
 import type { VPSListFilters, VPSServer, VPSServerSummary } from "@/types/vps";
@@ -33,9 +35,9 @@ export const Route = createFileRoute("/_authenticated/operational/vps/")({
 
 const STATUS_OPTIONS = [
   { value: "", label: "Semua status" },
-  { value: "active", label: "Active" },
-  { value: "suspended", label: "Suspended" },
-  { value: "decommissioned", label: "Decommissioned" },
+  { value: "active", label: "Aktif" },
+  { value: "suspended", label: "Ditangguhkan" },
+  { value: "decommissioned", label: "Dinonaktifkan" },
 ];
 
 function VPSListPage() {
@@ -69,62 +71,53 @@ function VPSListPage() {
   const totals = aggregate(servers);
 
   return (
-    <div className="space-y-5 p-6">
-      <header className="flex items-start justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <Server className="h-5 w-5" /> VPS Monitor
-          </h1>
-          <p className="text-sm text-text-secondary">
-            Inventaris VPS lintas provider + uptime checks. Klik sebuah VPS untuk kelola apps & checks.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => listQuery.refetch()}>
-            <RefreshCw className={cn("mr-1 h-4 w-4", listQuery.isFetching && "animate-spin")} /> Refresh
+    <div className="space-y-6">
+      <PageHeader
+        description={<>Daftar VPS dari semua provider dan status uptime-nya. Klik VPS untuk mengelola aplikasi dan check.</>}
+        title="VPS Monitor"
+      >
+        <Button variant="ghost" size="sm" onClick={() => listQuery.refetch()}>
+          <RefreshCw className={cn("h-4 w-4", listQuery.isFetching && "animate-spin")} /> Muat ulang
+        </Button>
+        {canCreate && (
+          <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
+            <Plus className="h-4 w-4" /> Tambah VPS
           </Button>
-          {canCreate && (
-            <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
-              <Plus className="mr-1 h-4 w-4" /> Tambah VPS
-            </Button>
-          )}
-        </div>
-      </header>
+        )}
+      </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="stat-strip">
         <SummaryCard label="Total VPS" value={totals.total} tone="neutral" />
         <SummaryCard label="Up" value={totals.up} tone="success" />
-        <SummaryCard label="Degraded" value={totals.degraded} tone="warning" />
+        <SummaryCard label="Terganggu" value={totals.degraded} tone="warning" />
         <SummaryCard label="Down" value={totals.down} tone="error" />
       </div>
 
-      <Card className="p-3">
-        <div className="grid gap-2 md:grid-cols-4">
-          <Input
-            placeholder="Cari label / hostname / IP"
-            value={filters.search ?? ""}
-            onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-          />
-          <Select
-            value={filters.status ?? ""}
-            options={STATUS_OPTIONS}
-            onValueChange={(v) => setFilters((f) => ({ ...f, status: v as VPSListFilters["status"] }))}
-          />
-          <Input
-            placeholder="Provider"
-            value={filters.provider ?? ""}
-            onChange={(e) => setFilters((f) => ({ ...f, provider: e.target.value }))}
-          />
-          <Input
-            placeholder="Tag"
-            value={filters.tag ?? ""}
-            onChange={(e) => setFilters((f) => ({ ...f, tag: e.target.value }))}
-          />
-        </div>
-      </Card>
+      <div className="filter-bar">
+        <Input
+          placeholder="Cari label / hostname / IP"
+          value={filters.search ?? ""}
+          onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+        />
+        <Select
+          value={filters.status ?? ""}
+          options={STATUS_OPTIONS}
+          onValueChange={(v) => setFilters((f) => ({ ...f, status: v as VPSListFilters["status"] }))}
+        />
+        <Input
+          placeholder="Provider"
+          value={filters.provider ?? ""}
+          onChange={(e) => setFilters((f) => ({ ...f, provider: e.target.value }))}
+        />
+        <Input
+          placeholder="Tag"
+          value={filters.tag ?? ""}
+          onChange={(e) => setFilters((f) => ({ ...f, tag: e.target.value }))}
+        />
+      </div>
 
       {listQuery.isLoading && (
-        <Card className="p-8 text-center text-text-tertiary">Loading…</Card>
+        <Card className="p-8 text-center text-text-tertiary">Memuat…</Card>
       )}
 
       {!listQuery.isLoading && servers.length === 0 && (
@@ -193,9 +186,9 @@ function SummaryCard({ label, value, tone }: { label: string; value: number; ton
     error: "text-error",
   };
   return (
-    <Card className="p-3">
-      <div className="text-xs uppercase text-text-tertiary">{label}</div>
-      <div className={cn("text-2xl font-semibold", toneCls[tone])}>{value}</div>
+    <Card className="p-4">
+      <div className="text-sm text-text-secondary">{label}</div>
+      <div className={cn("mt-2 text-xl font-semibold sm:text-2xl", value > 0 ? toneCls[tone] : "text-text-primary")}>{value}</div>
     </Card>
   );
 }
@@ -229,14 +222,14 @@ function VPSCard({
 
       <div className="grid grid-cols-2 gap-2 text-xs">
         <InfoRow icon={<Globe className="h-3 w-3" />} label="Host" value={server.hostname || server.ip_address || "—"} />
-        <InfoRow label="Status" value={<span className="capitalize">{server.status}</span>} />
-        <InfoRow label="Last check" value={relativeTime(server.last_check_at)} />
-        <InfoRow label="Renewal" value={server.renewal_date ?? "—"} />
+        <InfoRow label="Status" value={statusLabel(server.status)} />
+        <InfoRow label="Cek terakhir" value={relativeTime(server.last_check_at)} />
+        <InfoRow label="Perpanjangan" value={server.renewal_date ?? "—"} />
       </div>
 
       <div className="flex gap-2 border-t border-border-subtle pt-3">
         <CountBadge
-          label="Apps"
+          label="Aplikasi"
           count={server.apps_count}
           tone="neutral"
           to={`/operational/vps/${server.id}#apps`}
@@ -253,7 +246,7 @@ function VPSCard({
       {server.tags.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {server.tags.map((t) => (
-            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] uppercase text-text-tertiary">{t}</span>
+            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs text-text-tertiary">{t}</span>
           ))}
         </div>
       )}
@@ -304,9 +297,9 @@ function CountBadge({
   const cls = tone === "error" ? "bg-error-light text-error" : "bg-surface-muted text-text-secondary";
   return (
     <Link to={to} className={cn("flex flex-1 flex-col rounded-lg px-3 py-2 transition hover:opacity-80", cls)}>
-      <span className="text-[10px] uppercase">{label}</span>
+      <span className="text-xs">{label}</span>
       <span className="text-base font-semibold">{count}</span>
-      {subLabel && <span className="text-[10px]">{subLabel}</span>}
+      {subLabel && <span className="text-xs">{subLabel}</span>}
     </Link>
   );
 }
@@ -318,13 +311,12 @@ function EmptyState({ onCreate }: { onCreate?: () => void }) {
       <div>
         <h3 className="text-base font-semibold">Belum ada VPS terdaftar</h3>
         <p className="mt-1 max-w-md text-sm text-text-secondary">
-          Tambah VPS pertama untuk mulai monitoring uptime, melacak apps yang berjalan, dan menerima alert saat
-          server down atau renewal mendekati.
+          Tambah VPS pertama untuk memantau uptime dan aplikasinya, serta mendapat peringatan saat server down atau masa sewanya hampir habis.
         </p>
       </div>
       {onCreate && (
         <Button onClick={onCreate}>
-          <Plus className="mr-1 h-4 w-4" /> Tambah VPS pertama
+          <Plus className="h-4 w-4" /> Tambah VPS pertama
         </Button>
       )}
     </Card>

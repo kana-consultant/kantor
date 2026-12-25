@@ -191,9 +191,9 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
     return createPortal(
       <div className="fixed inset-0 z-[110]" data-modal-root={state}>
         <button
-          aria-label="Close dialog"
+          aria-label="Tutup dialog"
           className={cn(
-            "absolute inset-0 h-full w-full bg-[rgba(23,43,77,0.5)] backdrop-blur-[4px]",
+            "absolute inset-0 h-full w-full bg-[rgb(12_14_20/0.45)]",
             "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in",
             "motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out motion-safe:data-[state=closed]:duration-150",
           )}
@@ -211,7 +211,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
             aria-labelledby={context.titleId}
             aria-modal="true"
             className={cn(
-              "relative flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-[20px] border border-border bg-surface text-text-primary shadow-xl outline-none sm:max-h-[90vh] sm:rounded-[16px]",
+              "relative flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-2xl border border-border bg-popover text-text-primary shadow-xl outline-none sm:max-h-[90vh]",
               "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in motion-safe:data-[state=open]:zoom-in-95 motion-safe:data-[state=open]:duration-200",
               "motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out motion-safe:data-[state=closed]:zoom-out-95 motion-safe:data-[state=closed]:duration-150",
               sizeClassNames[size],
@@ -249,7 +249,7 @@ export function DialogHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("border-b border-border px-4 py-4 sm:px-6 sm:py-6", className)}>
+    <div className={cn("border-b border-border px-4 py-4 sm:px-6", className)}>
       {children}
     </div>
   );
@@ -265,7 +265,7 @@ export function DialogTitle({
   const context = useDialogContext();
   return (
     <h2
-      className={cn("text-[18px] font-[700] leading-tight text-text-primary", className)}
+      className={cn("text-lg font-semibold leading-tight text-text-primary", className)}
       id={context.titleId}
     >
       {children}
@@ -283,7 +283,7 @@ export function DialogDescription({
   const context = useDialogContext();
   return (
     <p
-      className={cn("mt-2 text-[14px] leading-6 text-text-secondary", className)}
+      className={cn("mt-1 text-pretty text-sm text-text-secondary", className)}
       id={context.descriptionId}
     >
       {children}
@@ -323,7 +323,7 @@ export function DialogClose({
 
   return (
     <Button
-      aria-label="Close dialog"
+      aria-label="Tutup dialog"
       className={className}
       onClick={(event) => {
         props.onClick?.(event);

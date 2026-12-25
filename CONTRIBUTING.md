@@ -74,9 +74,10 @@ go test ./...               # Test
 ```bash
 cd frontend
 npm install                 # Install dependencies
-npm run dev                 # Development server (port 5173)
+npm run dev -- --port 3000  # Development server, on the origin allowed by .env.example
 npm run build               # Production build
 npm run lint                # Lint
+npm run typecheck           # Type check
 ```
 
 ### Full Stack (Docker)

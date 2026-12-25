@@ -8,7 +8,7 @@ import (
 )
 
 type overviewRepository interface {
-	GetOverview(ctx context.Context, now time.Time) (model.OperationalOverview, error)
+	GetOverview(ctx context.Context, now time.Time, requesterID string, restrictToRequester bool) (model.OperationalOverview, error)
 }
 
 type OverviewService struct {
@@ -19,6 +19,6 @@ func NewOverviewService(repo overviewRepository) *OverviewService {
 	return &OverviewService{repo: repo}
 }
 
-func (s *OverviewService) GetOverview(ctx context.Context) (model.OperationalOverview, error) {
-	return s.repo.GetOverview(ctx, time.Now())
+func (s *OverviewService) GetOverview(ctx context.Context, requesterID string, restrictToRequester bool) (model.OperationalOverview, error) {
+	return s.repo.GetOverview(ctx, time.Now(), requesterID, restrictToRequester)
 }

@@ -35,7 +35,7 @@ function WorkHourCard({ evaluation }: { evaluation: SalarySafetyEvaluation }) {
         </div>
         <span
           className={cn(
-            "inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]",
+            "inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ",
             statusBadge[evaluation.status],
           )}
         >
@@ -58,11 +58,11 @@ export function TeamWorkHours() {
     <Card className="space-y-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="rounded-md bg-ops-light p-3 text-ops">
+          <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
             <Clock className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="font-display text-[18px] font-[700] text-text-primary">
+            <h2 className="text-base font-semibold text-text-primary">
               Jam Kerja Karyawan
             </h2>
             <p className="mt-1 text-sm text-text-secondary">

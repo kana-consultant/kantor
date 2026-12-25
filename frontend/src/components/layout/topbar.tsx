@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, LogOut, Moon, PanelLeft, PanelLeftClose, Phone, Sun, User, X } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, CircleHelp, LogOut, Menu, Moon, Phone, Search, Sun, User, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { useModuleTheme } from "@/hooks/use-module-theme";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/date";
+import { guideForLocation } from "@/lib/guides";
 import {
   connectNotificationsStream,
   getUnreadNotificationsCount,
@@ -22,6 +24,7 @@ import { getUserPhone, updateUserPhone, waKeys } from "@/services/wa-broadcast";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { toast } from "@/stores/toast-store";
 import { useThemeStore } from "@/stores/theme-store";
+import { useGuideStore } from "@/stores/guide-store";
 import type { NotificationItem } from "@/types/notification";
 
 function readBrowserNotificationPermission(): NotificationPermission {
@@ -33,11 +36,14 @@ function readBrowserNotificationPermission(): NotificationPermission {
 
 export function Topbar() {
   const queryClient = useQueryClient();
-  const { breadcrumb } = useModuleTheme();
+  const { breadcrumb, pathname } = useModuleTheme();
   const { isAuthenticated, user, roleLabels, roleSummary } = useAuth();
   const mode = useThemeStore((state) => state.mode);
   const toggleTheme = useThemeStore((state) => state.toggleMode);
-  const { isDesktopCollapsed, toggleDesktopCollapsed, toggleMobileOpen } = useSidebarStore();
+  const { setPaletteOpen, toggleMobileOpen } = useSidebarStore();
+  const view = useRouterState({ select: (state) => (state.location.search as { view?: string }).view });
+  const startGuide = useGuideStore((state) => state.start);
+  const openGuideList = useGuideStore((state) => state.openList);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [phoneInput, setPhoneInput] = useState("");
@@ -91,11 +97,10 @@ export function Topbar() {
   const unreadLabel = useMemo(() => (unreadCount > 99 ? "99+" : String(unreadCount)), [unreadCount]);
   const notificationItems = useMemo(() => notificationsQuery.data?.items ?? [], [notificationsQuery.data?.items]);
   const browserNotificationsSupported = typeof window !== "undefined" && "Notification" in window;
-  const BreadcrumbIcon = breadcrumb.icon;
   const notificationsPanelClasses =
-    "z-30 overflow-hidden rounded-[20px] border border-border/90 bg-surface shadow-[0_24px_56px_-28px_rgba(15,23,42,0.45)] motion-safe:animate-in motion-safe:slide-in-from-top-2 motion-safe:fade-in motion-safe:duration-200 sm:absolute sm:right-0 sm:top-12 sm:w-[320px]";
+    "z-30 overflow-hidden rounded-2xl border border-border bg-popover shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150 origin-top-right sm:absolute sm:right-0 sm:top-11 sm:w-[360px]";
   const profilePanelClasses =
-    "z-30 overflow-hidden rounded-[20px] border border-border/90 bg-surface shadow-[0_24px_56px_-28px_rgba(15,23,42,0.45)] motion-safe:animate-in motion-safe:slide-in-from-top-2 motion-safe:fade-in motion-safe:duration-200 sm:absolute sm:right-0 sm:top-12 sm:w-[280px]";
+    "z-30 overflow-hidden rounded-2xl border border-border bg-popover shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150 origin-top-right sm:absolute sm:right-0 sm:top-11 sm:w-[288px]";
 
   const handleLogout = () => {
     void logout().finally(() => {
@@ -292,54 +297,79 @@ export function Topbar() {
   };
 
   return (
-    <header className="sticky top-1 z-20 flex min-w-0 items-center justify-between gap-2 rounded-[20px] border border-border/70 bg-surface px-2 py-2 shadow-[0_18px_42px_-28px_rgba(15,23,42,0.3)] sm:top-1.5 sm:gap-4 sm:px-3 lg:top-2">
-      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+    <header className="relative z-20 flex h-14 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2 sm:gap-4 sm:px-4 lg:h-12 lg:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-1">
         <Button
-          aria-label="Open sidebar"
-          className="lg:hidden"
+          aria-label="Buka menu"
+          className="h-10 w-10 lg:hidden"
+          data-spot="menu"
           onClick={toggleMobileOpen}
           size="icon"
           variant="ghost"
         >
-          <PanelLeft className="h-5 w-5" />
+          <Menu className="h-5 w-5" />
         </Button>
+
+        <nav aria-label="Lokasi" className="flex min-w-0 items-center gap-1.5 text-sm">
+          <span className="hidden text-text-tertiary sm:inline">{breadcrumb.module.label}</span>
+          <ChevronRight aria-hidden="true" className="hidden h-3.5 w-3.5 shrink-0 text-text-tertiary sm:block" />
+          {breadcrumb.to && breadcrumb.to !== pathname ? (
+            <Link
+              className="truncate rounded-sm font-medium text-text-primary underline-offset-4 hover:underline focus-visible:shadow-focus focus-visible:outline-none"
+              to={breadcrumb.to}
+            >
+              {breadcrumb.title}
+            </Link>
+          ) : (
+            <span aria-current="page" className="truncate font-medium text-text-primary">
+              {breadcrumb.title}
+            </span>
+          )}
+        </nav>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
         <Button
-          aria-label="Toggle sidebar"
-          className="hidden lg:inline-flex"
-          onClick={toggleDesktopCollapsed}
+          aria-label="Cari"
+          className="h-10 w-10 lg:hidden"
+          data-spot="search"
+          onClick={() => setPaletteOpen(true)}
           size="icon"
           variant="ghost"
         >
-          {isDesktopCollapsed ? <PanelLeft className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+          <Search className="h-4 w-4" />
         </Button>
-
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl shadow-inner", breadcrumb.module.lightClassName)}>
-            <BreadcrumbIcon className={cn("h-5 w-5", breadcrumb.module.accentClassName)} />
-          </div>
-          <div className="flex min-w-0 items-center gap-2 text-sm">
-            <span className={cn("hidden font-semibold uppercase tracking-[0.08em] sm:inline", breadcrumb.module.accentClassName)}>
-              {breadcrumb.module.label}
-            </span>
-            <span className="hidden text-text-tertiary sm:inline">/</span>
-            <span className="truncate font-semibold text-text-primary">{breadcrumb.title}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <Button
-          aria-label="Toggle theme"
+          aria-label="Panduan halaman ini"
+          className="h-10 w-10 gap-1.5 px-0 sm:h-9 sm:w-auto sm:px-2.5"
+          data-spot="guide"
+          onClick={() => {
+            const guide = guideForLocation(pathname, view);
+            if (guide) {
+              startGuide(guide);
+            } else {
+              openGuideList();
+            }
+          }}
+          variant="ghost"
+        >
+          <CircleHelp className="h-4 w-4" />
+          <span className="hidden sm:inline">Panduan</span>
+        </Button>
+        <Button
+          aria-label={mode === "dark" ? "Pakai tema terang" : "Pakai tema gelap"}
+          className="hidden sm:inline-flex"
           onClick={toggleTheme}
           size="icon"
           variant="ghost"
         >
-          {mode === "dark" ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+          {mode === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
 
         <div className="relative" ref={notificationsRef}>
           <Button
-            aria-label="Open notifications"
+            aria-label={unreadCount > 0 ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"}
+            className="relative h-10 w-10 sm:h-9 sm:w-9"
             onClick={() => {
               setIsNotificationsOpen((value) => !value);
               setIsProfileOpen(false);
@@ -347,30 +377,19 @@ export function Topbar() {
             size="icon"
             variant="ghost"
           >
-            <Bell className="h-4.5 w-4.5" />
+            <Bell className="h-4 w-4" />
             {unreadCount > 0 ? (
-              <span className="absolute right-0 top-0 inline-flex min-h-[16px] min-w-[16px] items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold leading-none text-white">
+              <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-semibold leading-none text-error-foreground">
                 {unreadLabel}
               </span>
           ) : null}
         </Button>
 
           {isNotificationsOpen ? (
-            <div className={cn(notificationsPanelClasses, "fixed inset-x-2 top-[4.75rem] max-h-[min(32rem,calc(100dvh-5.5rem))] sm:left-auto sm:right-0 sm:top-12 sm:max-h-[420px]")}>
+            <div className={cn(notificationsPanelClasses, "fixed inset-x-2 top-[3.75rem] max-h-[min(32rem,calc(100dvh-5.5rem))] sm:left-auto sm:right-0 sm:top-11 sm:max-h-[420px]")}>
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <h3 className="text-sm font-semibold text-text-primary">Notifikasi</h3>
                 <div className="flex items-center gap-2">
-                  {browserNotificationsSupported && browserNotificationPermission !== "granted" ? (
-                    <button
-                      className="text-xs font-semibold text-module transition hover:opacity-80"
-                      onClick={() => {
-                        void requestBrowserNotificationPermission();
-                      }}
-                      type="button"
-                    >
-                      {browserNotificationPermission === "denied" ? "Request permission lagi" : "Aktifkan browser"}
-                    </button>
-                  ) : null}
                   <button
                     className="text-xs font-semibold text-module transition hover:opacity-80 disabled:opacity-50"
                     disabled={markAllMutation.isPending || unreadCount === 0}
@@ -391,16 +410,13 @@ export function Topbar() {
               </div>
               <div className="max-h-[calc(100dvh-9.5rem)] overflow-y-auto sm:max-h-[320px]">
                 {browserNotificationsSupported && browserNotificationPermission !== "granted" ? (
-                  <div className="border-b border-border bg-surface-muted/50 px-4 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-tertiary">
-                      Browser Notification
-                    </p>
-                    <p className="mt-1 text-sm text-text-secondary">
+                  <div className="border-b border-border px-4 py-3">
+                    <p className="text-sm text-text-secondary">
                       {browserNotificationPermission === "denied"
-                        ? "Izin browser sedang ditolak. Coba request lagi. Jika browser tetap menolak prompt, aktifkan dari site settings lalu tekan Cek ulang."
-                        : "Aktifkan browser notification agar notifikasi tetap muncul saat tab sedang tidak aktif."}
+                        ? "Notifikasi browser diblokir. Izinkan lewat pengaturan situs di browser, lalu tekan Cek ulang."
+                        : "Aktifkan notifikasi browser supaya tetap muncul saat tab ini tidak dibuka."}
                     </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <Button
                         className="h-8"
                         onClick={() => {
@@ -410,7 +426,7 @@ export function Topbar() {
                         type="button"
                         variant="outline"
                       >
-                        {browserNotificationPermission === "denied" ? "Request permission lagi" : "Aktifkan browser"}
+                        {browserNotificationPermission === "denied" ? "Minta izin lagi" : "Aktifkan browser"}
                       </Button>
                       {browserNotificationPermission === "denied" ? (
                         <Button
@@ -436,7 +452,7 @@ export function Topbar() {
                       <button
                         className={cn(
                           "flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-surface-muted",
-                          !item.is_read && "bg-module-light",
+                          !item.is_read && "bg-info-light/60",
                         )}
                         key={item.id}
                         onClick={() => handleNotificationClick(item)}
@@ -445,14 +461,14 @@ export function Topbar() {
                         <span
                           className={cn(
                             "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                            !item.is_read ? "bg-module" : "bg-text-tertiary",
+                            !item.is_read ? "bg-info" : "bg-transparent",
                           )}
                         />
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-text-primary">{item.title}</p>
-                          <p className="mt-1 text-[13px] leading-5 text-text-secondary">{item.message}</p>
+                          <p className="mt-1 text-sm leading-5 text-text-secondary">{item.message}</p>
                           <p className="mt-2 text-xs text-text-tertiary">
-                            {new Date(item.created_at).toLocaleString("id-ID")}
+                            {formatDateTime(item.created_at)}
                           </p>
                         </div>
                       </button>
@@ -466,7 +482,9 @@ export function Topbar() {
 
         <div className="relative" ref={profileRef}>
           <button
-            className="flex items-center gap-2 rounded-full border border-border/70 bg-surface px-2 py-1.5 shadow-sm transition hover:border-border hover:shadow-md sm:gap-3"
+            aria-expanded={isProfileOpen}
+            aria-label="Menu akun"
+            className="ml-0.5 flex h-10 items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none sm:h-9"
             onClick={() => {
               setIsProfileOpen((value) => !value);
               setIsNotificationsOpen(false);
@@ -476,27 +494,26 @@ export function Topbar() {
             <ProtectedAvatar
               alt={user?.full_name ?? "Pengguna"}
               avatarUrl={user?.avatar_url}
-              className="h-8 w-8 border border-border/70"
-              fallbackClassName="bg-module text-white"
+              className="h-7 w-7"
               iconClassName="h-4 w-4"
             />
-            <div className="hidden text-left md:block">
-              <p className="text-sm font-semibold text-text-primary">{user?.full_name ?? "Pengguna"}</p>
-              <p className="text-xs text-text-secondary">{roleSummary}</p>
-            </div>
-            <ChevronDown className="hidden h-4 w-4 text-text-secondary md:block" />
+            <span className="hidden max-w-[160px] truncate text-sm font-medium text-text-primary md:block">
+              {user?.full_name ?? "Pengguna"}
+            </span>
+            <ChevronDown className="hidden h-3.5 w-3.5 text-text-tertiary md:block" />
           </button>
 
           {isProfileOpen ? (
-            <div className={cn(profilePanelClasses, "fixed inset-x-2 top-[4.75rem] max-h-[min(34rem,calc(100dvh-5.5rem))] overflow-y-auto sm:left-auto sm:right-0 sm:top-12 sm:max-h-none")}>
+            <div className={cn(profilePanelClasses, "fixed inset-x-2 top-[3.75rem] max-h-[min(34rem,calc(100dvh-5.5rem))] overflow-y-auto sm:left-auto sm:right-0 sm:top-11 sm:max-h-none")}>
               <div className="border-b border-border px-4 py-4">
                 <p className="text-sm font-semibold text-text-primary">{user?.full_name ?? "Pengguna"}</p>
-                <p className="mt-1 text-xs text-text-secondary">{user?.email ?? "-"}</p>
+                <p className="mt-0.5 text-sm text-text-secondary">{user?.email ?? "-"}</p>
+                <p className="mt-0.5 text-xs text-text-tertiary">{roleSummary}</p>
                 {roleLabels.length > 0 ? (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {roleLabels.map((label) => (
                       <span
-                        className="inline-flex rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-text-secondary"
+                        className="inline-flex rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary"
                         key={label}
                       >
                         {label}
@@ -585,6 +602,10 @@ function resolveNotificationHref(item: NotificationItem) {
     return "/operational/tracker";
   }
 
+  if (item.reference_type === "lead_follow_up") {
+    return "/marketing/leads?follow_up=true";
+  }
+
   if (!item.reference_id || !item.reference_type) {
     return null;
   }
@@ -595,7 +616,11 @@ function resolveNotificationHref(item: NotificationItem) {
     case "debt":
       return `/hris/kasbon/${item.reference_id}`;
     case "project":
-      return `/operational/projects/${item.reference_id}`;
+      return item.type === "project.revision.out_of_contract"
+        ? `/operational/projects/${item.reference_id}?view=contract`
+        : `/operational/projects/${item.reference_id}`;
+    case "client_invoice":
+      return `/operational/invoices/${item.reference_id}`;
     case "campaign":
       return `/marketing/campaigns#campaign:${encodeURIComponent(item.reference_id)}`;
     case "lead":

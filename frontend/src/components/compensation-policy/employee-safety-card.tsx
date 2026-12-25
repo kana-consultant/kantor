@@ -33,7 +33,7 @@ export function EmployeeSafetyCard({ evaluation }: EmployeeSafetyCardProps) {
         </div>
         <span
           className={cn(
-            "inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]",
+            "inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ",
             statusBadge[evaluation.status],
           )}
         >

@@ -218,6 +218,13 @@ var baselinePermissionVersions = map[int][]string{
 		"hris:debt:view_all",
 		"hris:debt:manage",
 	},
+	// v6: Invoice klien (Admin only, like v3). No followers: these are
+	// sensitive, so a custom role gets them only when an admin ticks them.
+	6: {
+		"operational:invoice:view",
+		"operational:invoice:manage",
+		"operational:invoice:send",
+	},
 }
 
 // baselineFollowers reach custom roles too: a version may grant a permission
@@ -238,7 +245,7 @@ var baselineFollowers = map[int][]permissionFollower{
 	},
 }
 
-const currentBaselineVersion = 5
+const currentBaselineVersion = 6
 
 func ensureBaselinePermissions(ctx context.Context, tx pgx.Tx, roleIDs map[string]string) error {
 	// The applied version is the highest of the legacy marker

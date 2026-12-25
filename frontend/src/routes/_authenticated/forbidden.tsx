@@ -1,22 +1,26 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Lock } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/shared/empty-state";
+import { getDefaultAuthorizedPath } from "@/lib/rbac";
+import { useAuthStore } from "@/stores/auth-store";
 
 export const Route = createFileRoute("/_authenticated/forbidden")({
   component: ForbiddenPage,
 });
 
 function ForbiddenPage() {
+  const navigate = useNavigate();
+  const session = useAuthStore((state) => state.session);
+  const home = session ? getDefaultAuthorizedPath(session) : "/profile";
+
   return (
-    <Card className="p-8">
-      <p className="text-sm uppercase tracking-[0.28em] text-muted-foreground">
-        Access denied
-      </p>
-      <h3 className="mt-3 text-3xl font-bold">You do not have permission</h3>
-      <p className="mt-3 max-w-2xl text-muted-foreground">
-        Akun Anda sudah login, tetapi permission untuk halaman ini tidak ada di
-        JWT claims saat ini.
-      </p>
-    </Card>
+    <EmptyState
+      actionLabel="Kembali ke halaman utama"
+      description="Akun kamu belum punya izin untuk halaman ini. Kalau memang butuh, minta admin menambahkan aksesnya."
+      icon={Lock}
+      onAction={() => void navigate({ to: home })}
+      title="Kamu belum punya akses ke halaman ini"
+    />
   );
 }

@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
+import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DepartmentForm } from "@/components/shared/department-form";
-import { EmptyState } from "@/components/shared/empty-state";
 import { PermissionGate } from "@/components/shared/permission-gate";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { formatDate } from "@/lib/date";
 import {
   createDepartment,
   deleteDepartment,
@@ -75,36 +77,93 @@ function DepartmentsPage() {
     },
   });
 
-  return (
-    <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between border-b border-border pb-4">
-          <div>
-            <p className="text-[11px] font-[700] uppercase tracking-[0.08em] text-hr mb-1">Organization structure</p>
-            <h3 className="text-[28px] font-[700] text-text-primary">Departments</h3>
-            <p className="mt-2 max-w-2xl text-[14px] text-text-secondary leading-relaxed">
-              Atur department, deskripsi fungsi, dan penanggung jawab utama tiap team di HRIS.
-            </p>
-          </div>
-
-          <PermissionGate permission={permissions.hrisDepartmentCreate}>
-            <Button onClick={() => setIsCreateOpen(true)} variant="hr">
-              <Plus className="h-4 w-4" />
-              Add department
+  const columns: Array<DataTableColumn<Department>> = [
+    {
+      id: "name",
+      header: "Departemen",
+      accessor: "name",
+      sortable: true,
+      mobilePrimary: true,
+      cell: (department) => (
+        <div>
+          <p className="font-medium text-text-primary">{department.name}</p>
+          <p className="max-w-[60ch] text-text-secondary">
+            {department.description || "Belum ada deskripsi fungsi untuk departemen ini."}
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "head_name",
+      header: "Kepala departemen",
+      accessor: "head_name",
+      sortable: true,
+      cell: (department) =>
+        department.head_name ? (
+          <span className="text-text-primary">{department.head_name}</span>
+        ) : (
+          <span className="text-text-tertiary">Belum ada</span>
+        ),
+    },
+    {
+      id: "created_at",
+      header: "Dibuat",
+      accessor: "created_at",
+      sortable: true,
+      hideOnMobile: true,
+      cell: (department) => (
+        <span className="text-text-secondary">{formatDate(department.created_at)}</span>
+      ),
+    },
+    {
+      id: "actions",
+      header: "Aksi",
+      align: "right",
+      cell: (department) => (
+        <div className="flex justify-end gap-1">
+          <PermissionGate permission={permissions.hrisDepartmentEdit}>
+            <Button onClick={() => setEditingDepartment(department)} size="sm" variant="outline">
+              Edit
             </Button>
           </PermissionGate>
+          {hasPermission(permissions.hrisDepartmentDelete) ? (
+            <Button
+              disabled={deleteMutation.isPending && deleteMutation.variables === department.id}
+              onClick={() => setDepartmentToDelete(department)}
+              size="sm"
+              variant="ghost"
+            >
+              Hapus
+            </Button>
+          ) : null}
         </div>
-      </Card>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        description="Atur departemen, fungsinya, dan kepala departemennya."
+        title="Departemen"
+      >
+        <PermissionGate permission={permissions.hrisDepartmentCreate}>
+          <Button onClick={() => setIsCreateOpen(true)} variant="hr">
+            <Plus className="h-4 w-4" />
+            Tambah departemen
+          </Button>
+        </PermissionGate>
+      </PageHeader>
 
       <DepartmentForm
-        description="Define the team function, description, and department head in a single compact dialog."
+        description="Isi fungsi tim, deskripsi, dan kepala departemen."
         employees={employeesQuery.data?.items ?? []}
         isOpen={isCreateOpen}
         isSubmitting={createMutation.isPending}
         onCancel={() => setIsCreateOpen(false)}
         onSubmit={(values) => createMutation.mutate(values)}
-        submitLabel="Create department"
-        title="New department"
+        submitLabel="Buat departemen"
+        title="Departemen baru"
       />
 
       {editingDepartment ? (
@@ -114,13 +173,13 @@ function DepartmentsPage() {
             description: editingDepartment.description ?? "",
             head_id: editingDepartment.head_id ?? "",
           }}
-          description="Update the department profile and head assignment without leaving this directory."
+          description="Perbarui data departemen dan kepala departemennya."
           employees={employeesQuery.data?.items ?? []}
           isOpen={Boolean(editingDepartment)}
           isSubmitting={updateMutation.isPending}
           onCancel={() => setEditingDepartment(null)}
           onSubmit={(values) => updateMutation.mutate({ departmentId: editingDepartment.id, values })}
-          submitLabel="Save department"
+          submitLabel="Simpan departemen"
           title={`Edit ${editingDepartment.name}`}
         />
       ) : null}
@@ -129,66 +188,23 @@ function DepartmentsPage() {
         <Card className="p-6 text-sm text-error">{departmentsQuery.error.message}</Card>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        {(departmentsQuery.data ?? []).map((department) => (
-          <Card className="p-6 border border-border bg-surface shadow-sm" key={department.id}>
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary mb-1">Department</p>
-                <h4 className="text-[20px] font-[700] text-text-primary">{department.name}</h4>
-                <p className="mt-2 text-[13px] text-text-secondary leading-relaxed">
-                  {department.description || "Belum ada deskripsi fungsi untuk department ini."}
-                </p>
-              </div>
-              <div className="rounded-[6px] border border-border bg-surface-muted px-2 py-0.5 text-[10px] font-[700] uppercase tracking-wider text-text-secondary self-start">
-                {department.head_name ? "Head assigned" : "No head"}
-              </div>
-            </div>
-
-            <div className="mt-5 grid gap-3 md:grid-cols-2">
-              <div className="rounded-[12px] border border-border bg-surface-muted p-4">
-                <p className="text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">Department head</p>
-                <p className="mt-2 text-[14px] font-[600] text-text-primary">{department.head_name || "-"}</p>
-              </div>
-              <div className="rounded-[12px] border border-border bg-surface-muted p-4">
-                <p className="text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">Created at</p>
-                <p className="mt-2 text-[14px] font-[600] text-text-primary">{new Date(department.created_at).toLocaleDateString()}</p>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap gap-3">
-              <PermissionGate permission={permissions.hrisDepartmentEdit}>
-                <Button onClick={() => setEditingDepartment(department)} variant="outline">Edit</Button>
-              </PermissionGate>
-              {hasPermission(permissions.hrisDepartmentDelete) ? (
-                <Button
-                  disabled={deleteMutation.isPending && deleteMutation.variables === department.id}
-                  onClick={() => setDepartmentToDelete(department)}
-                  variant="ghost"
-                >
-                  {deleteMutation.isPending && deleteMutation.variables === department.id ? "Deleting..." : "Delete"}
-                </Button>
-              ) : null}
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      {(departmentsQuery.data ?? []).length === 0 ? (
-        <EmptyState
-          actionLabel={hasPermission(permissions.hrisDepartmentCreate) ? "Add department" : undefined}
-          description="Create the first department to map teams and assign department heads in HRIS."
-          icon={Building2}
-          onAction={hasPermission(permissions.hrisDepartmentCreate) ? () => setIsCreateOpen(true) : undefined}
-          title="No departments yet"
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        data={departmentsQuery.data ?? []}
+        emptyActionLabel={hasPermission(permissions.hrisDepartmentCreate) ? "Tambah departemen" : undefined}
+        emptyDescription="Buat departemen pertama untuk memetakan tim dan menunjuk kepala departemen."
+        emptyTitle="Belum ada departemen"
+        getRowId={(department) => department.id}
+        loading={departmentsQuery.isLoading}
+        loadingRows={5}
+        onEmptyAction={hasPermission(permissions.hrisDepartmentCreate) ? () => setIsCreateOpen(true) : undefined}
+      />
 
       <ConfirmDialog
-        confirmLabel="Hapus department"
+        confirmLabel="Hapus departemen"
         description={
           departmentToDelete
-            ? `Department "${departmentToDelete.name}" akan dihapus dari struktur organisasi.`
+            ? `Departemen "${departmentToDelete.name}" akan dihapus dari struktur organisasi.`
             : ""
         }
         isLoading={deleteMutation.isPending}
@@ -199,7 +215,7 @@ function DepartmentsPage() {
             deleteMutation.mutate(departmentToDelete.id);
           }
         }}
-        title={departmentToDelete ? `Hapus ${departmentToDelete.name}?` : "Hapus department?"}
+        title={departmentToDelete ? `Hapus ${departmentToDelete.name}?` : "Hapus departemen?"}
       />
     </div>
   );

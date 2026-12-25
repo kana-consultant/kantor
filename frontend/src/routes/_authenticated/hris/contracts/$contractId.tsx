@@ -43,6 +43,8 @@ import {
   RenderStatusPill,
 } from "@/components/payslips/payslip-display";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { backLinkClass } from "@/components/shared/detail-list";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -73,10 +75,10 @@ export const Route = createFileRoute("/_authenticated/hris/contracts/$contractId
 const partLabels: Record<ContractPart, string> = { pkwt: "PKWT", nda: "NDA & HKI" };
 
 const employeeStatusLabels: Record<string, string> = {
-  active: "Active",
-  probation: "Probation",
-  resigned: "Resigned",
-  terminated: "Terminated",
+  active: "Aktif",
+  probation: "Masa percobaan",
+  resigned: "Resign",
+  terminated: "Diberhentikan",
 };
 
 type DialogName = "generate" | "send" | "sign" | "end" | "cancel" | "renew" | "revise" | null;
@@ -246,44 +248,37 @@ function ContractDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <Link
-          className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-text-secondary hover:text-text-primary"
-          to="/hris/contracts"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Kontrak Kerja
-        </Link>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">
-              {contractTypeDescriptions[detail.contract_type]}
-            </p>
-            <h3 className="text-[28px] font-[700] text-text-primary">
-              <Link
-                className="hover:underline"
-                params={{ employeeId: detail.employee_id }}
-                to="/hris/employees/$employeeId"
-              >
-                {detail.employee_name}
-              </Link>
-            </h3>
-            <p className="mt-1 text-[14px] text-text-secondary">
-              {[detail.job_title, detail.department ?? detail.employee_department].filter(Boolean).join(" · ")}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="contract-header-badges">
+      <div className="space-y-4">
+        <PageHeader
+          back={
+            <Link className={backLinkClass} to="/hris/contracts">
+              <ArrowLeft className="h-4 w-4" />
+              Kontrak Kerja
+            </Link>
+          }
+          description={[contractTypeDescriptions[detail.contract_type], detail.job_title, detail.department ?? detail.employee_department]
+            .filter(Boolean)
+            .join(" · ")}
+          meta={
+            <div className="flex flex-wrap items-center gap-2" data-testid="contract-header-badges">
               <ContractTypeBadge recordOnly={detail.is_record_only} type={detail.contract_type} />
               <ContractStatusPill status={status} />
               {detail.revision > 0 ? (
-                <span className="rounded-full bg-hr-light px-2 py-0.5 text-[11px] font-semibold text-hr">Revisi {detail.revision}</span>
+                <span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-text-primary">Revisi {detail.revision}</span>
               ) : null}
               {documents && (renderBusy || detail.render_status === "failed") ? (
                 <RenderStatusPill error={detail.render_error} status={detail.render_status} />
               ) : null}
               <ContractDeadlineBadges item={detail} />
             </div>
-          </div>
-          <dl className="grid shrink-0 gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2 lg:text-right">
+          }
+          title={
+            <Link className="hover:underline" params={{ employeeId: detail.employee_id }} to="/hris/employees/$employeeId">
+              {detail.employee_name}
+            </Link>
+          }
+        />
+          <dl className="stat-strip">
             <HeaderFact label="Periode" value={formatContractPeriod(detail.start_date, detail.end_date)} />
             <HeaderFact
               label="Durasi"
@@ -296,9 +291,8 @@ function ContractDetailPage() {
               </>
             ) : null}
           </dl>
-        </div>
         {detail.previous_contract_id || detail.renewed_by_id ? (
-          <div className="mt-4 flex flex-wrap gap-3 text-[13px]">
+          <div className="flex flex-wrap gap-3 text-sm">
             {detail.previous_contract_id ? (
               <Link
                 className="inline-flex items-center gap-1.5 font-semibold text-hr hover:underline"
@@ -322,10 +316,10 @@ function ContractDetailPage() {
             ) : null}
           </div>
         ) : null}
-      </Card>
+      </div>
 
       {!editing && anyAction ? (
-        <Card className="flex flex-wrap items-center gap-2 p-4" data-testid="contract-action-bar">
+        <div className="flex flex-wrap items-center gap-2" data-testid="contract-action-bar">
           {canManage && editable ? (
             <Button
               data-testid="contract-action-edit"
@@ -362,7 +356,7 @@ function ContractDetailPage() {
                   variant={previewPart === part ? "secondary" : "outline"}
                 >
                   {previewPart === part ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  Preview {partLabels[part]}
+                  Pratinjau {partLabels[part]}
                 </Button>
               ))
             : null}
@@ -435,9 +429,9 @@ function ContractDetailPage() {
             </Button>
           ) : null}
           {sendDisabledReason && canSend && sendable && !sendBusy && !renderBusy ? (
-            <span className="text-[12px] text-text-tertiary">{sendDisabledReason}</span>
+            <span className="text-xs text-text-tertiary">{sendDisabledReason}</span>
           ) : null}
-        </Card>
+        </div>
       ) : null}
 
       <div className="space-y-3">
@@ -499,14 +493,14 @@ function ContractDetailPage() {
           }}
         />
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="space-y-6">
             {previewPart && pdfReady ? (
-              <Card className="space-y-3 p-6">
+              <Card className="space-y-3 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-[12px] font-[700] uppercase tracking-[0.08em] text-text-secondary">
+                  <h2 className="text-base font-semibold text-text-primary">
                     Pratinjau {partLabels[previewPart]}
-                  </h4>
+                  </h2>
                   <div className="flex gap-2">
                     {readableParts.map((part) => (
                       <Button
@@ -544,7 +538,7 @@ function ContractDetailPage() {
 
           <div className="space-y-6">
             {showPreflight ? (
-              <Card className="space-y-3 p-6">
+              <Card className="space-y-3 p-5">
                 <SectionTitle>Kesiapan dokumen</SectionTitle>
                 {preflightQuery.isLoading ? (
                   <p className="flex items-center gap-2 text-sm text-text-secondary">
@@ -560,10 +554,10 @@ function ContractDetailPage() {
             ) : null}
 
             {documents && detail.compensation_visible ? (
-              <Card className="space-y-3 p-6" data-testid="contract-compensation">
+              <Card className="space-y-3 p-5" data-testid="contract-compensation">
                 <SectionTitle>Kompensasi</SectionTitle>
                 {detail.compensation ? (
-                  <dl className="divide-y divide-border/60 rounded-xl border border-border/70 text-[13px]">
+                  <dl className="divide-y divide-border text-sm">
                     <AmountRow label="Gaji pokok" value={detail.compensation.base_salary} />
                     <AmountRow label="Tunjangan tetap" value={detail.compensation.fixed_allowance} />
                     <AmountRow
@@ -575,13 +569,13 @@ function ContractDetailPage() {
                 ) : (
                   <p className="text-sm text-warning">Belum ada kompensasi. Isi lewat Edit sebelum generate.</p>
                 )}
-                <p className="text-[12px] text-text-tertiary">Dicetak di PKWT; tidak mengubah data gaji karyawan.</p>
+                <p className="text-xs text-text-tertiary">Dicetak di PKWT; tidak mengubah data gaji karyawan.</p>
               </Card>
             ) : null}
 
-            <Card className="space-y-3 p-6">
+            <Card className="space-y-3 p-5">
               <SectionTitle>Riwayat status</SectionTitle>
-              <dl className="space-y-1.5 text-[13px]">
+              <dl className="space-y-1.5 text-sm">
                 <TimelineRow label="Dibuat" value={formatDateTime(detail.created_at)} />
                 {detail.generated_at ? <TimelineRow label="Dokumen dibuat" value={formatDateTime(detail.generated_at)} /> : null}
                 {detail.document_date ? (
@@ -604,7 +598,7 @@ function ContractDetailPage() {
                 ) : null}
               </dl>
               {pdfReady && detail.pdf_sha256.length === 2 ? (
-                <div className="space-y-0.5 border-t border-border/60 pt-2 text-[11px] text-text-tertiary">
+                <div className="space-y-0.5 border-t border-border/60 pt-2 text-xs text-text-tertiary">
                   {(["pkwt", "nda"] as const).map((part, index) => (
                     <p className="font-mono" key={part} title={detail.pdf_sha256[index]}>
                       {partLabels[part]} sha256 {shortDigest(detail.pdf_sha256[index] ?? "")}
@@ -615,7 +609,7 @@ function ContractDetailPage() {
             </Card>
 
             {documents ? (
-              <Card className="space-y-3 p-6">
+              <Card className="space-y-3 p-5">
                 <SectionTitle>Riwayat pengiriman</SectionTitle>
                 <DeliveryHistory
                   referenceId={detail.id}
@@ -691,10 +685,10 @@ function TermsCard({ detail }: { detail: ContractDetail }) {
   const benefits = detail.benefits ?? [];
   const priorWorks = detail.prior_works ?? [];
   return (
-    <Card className="space-y-6 p-6" data-testid="contract-terms">
+    <Card className="divide-y divide-border p-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 [&>*]:py-5" data-testid="contract-terms">
       <div className="space-y-3">
         <SectionTitle>Posisi</SectionTitle>
-        <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <Fact label="Jabatan" value={detail.job_title} />
           <Fact label="Departemen" value={detail.department ?? detail.employee_department ?? "-"} />
           <Fact label="Atasan langsung" value={detail.supervisor_name ?? "-"} />
@@ -715,7 +709,7 @@ function TermsCard({ detail }: { detail: ContractDetail }) {
         <>
           <div className="space-y-3">
             <SectionTitle>Jam kerja</SectionTitle>
-            <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <Fact label="Hari kerja" value={detail.work_days} />
               <Fact label="Jam kerja" value={detail.work_hours} />
               <Fact label="Jam per minggu" value={`${detail.weekly_hours} jam`} />
@@ -726,13 +720,13 @@ function TermsCard({ detail }: { detail: ContractDetail }) {
           <div className="space-y-3">
             <SectionTitle>Benefit</SectionTitle>
             {benefits.length === 0 ? (
-              <p className="text-[13px] text-text-secondary">Tidak ada (dokumen mencetak &quot;Tidak ada&quot;).</p>
+              <p className="text-sm text-text-secondary">Tidak ada (dokumen mencetak &quot;Tidak ada&quot;).</p>
             ) : (
-              <ul className="divide-y divide-border/60 rounded-xl border border-border/70 text-[13px]">
+              <ul className="divide-y divide-border text-sm">
                 {benefits.map((item, index) => (
-                  <li className="px-3 py-2" key={`${item.name}-${index}`}>
+                  <li className="py-2 first:pt-0 last:pb-0" key={`${item.name}-${index}`}>
                     <p className="font-semibold text-text-primary">{item.name}</p>
-                    <p className="text-[12px] text-text-secondary">{[item.value, item.notes].filter(Boolean).join(" · ") || "-"}</p>
+                    <p className="text-xs text-text-secondary">{[item.value, item.notes].filter(Boolean).join(" · ") || "-"}</p>
                   </li>
                 ))}
               </ul>
@@ -741,25 +735,25 @@ function TermsCard({ detail }: { detail: ContractDetail }) {
 
           <div className="space-y-3">
             <SectionTitle>NDA &amp; HKI</SectionTitle>
-            <dl className="grid gap-2 text-[13px] sm:grid-cols-3">
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
               <Fact label="Lapor insiden" value={`${detail.incident_report_hours} jam`} />
               <Fact label="Non-solicitation" value={`${detail.non_solicit_months} bulan`} />
               <Fact label="Kerahasiaan" value={`${detail.confidentiality_years} tahun`} />
             </dl>
             {priorWorks.length > 0 ? (
-              <ul className="divide-y divide-border/60 rounded-xl border border-border/70 text-[13px]">
+              <ul className="divide-y divide-border text-sm">
                 {priorWorks.map((item, index) => (
-                  <li className="px-3 py-2" key={`${item.title}-${index}`}>
+                  <li className="py-2 first:pt-0 last:pb-0" key={`${item.title}-${index}`}>
                     <p className="font-semibold text-text-primary">
                       {item.title}
                       {item.year ? <span className="font-normal text-text-secondary"> ({item.year})</span> : null}
                     </p>
-                    {item.description ? <p className="text-[12px] text-text-secondary">{item.description}</p> : null}
+                    {item.description ? <p className="text-xs text-text-secondary">{item.description}</p> : null}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[13px] text-text-secondary">Tidak ada karya terdahulu.</p>
+              <p className="text-sm text-text-secondary">Tidak ada karya terdahulu.</p>
             )}
           </div>
         </>
@@ -769,13 +763,13 @@ function TermsCard({ detail }: { detail: ContractDetail }) {
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h4 className="text-[12px] font-[700] uppercase tracking-[0.08em] text-text-secondary">{children}</h4>;
+  return <h2 className="text-base font-semibold text-text-primary">{children}</h2>;
 }
 
 function Fact({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   return (
-    <div className={`rounded-xl bg-surface-muted/60 px-3 py-2${wide ? " sm:col-span-2" : ""}`}>
-      <dt className="text-[11px] uppercase tracking-[0.08em] text-text-tertiary">{label}</dt>
+    <div className={wide ? "min-w-0 sm:col-span-2" : "min-w-0"}>
+      <dt className="text-text-secondary">{label}</dt>
       <dd className="mt-0.5 break-words font-medium text-text-primary">{value}</dd>
     </div>
   );
@@ -783,9 +777,9 @@ function Fact({ label, value, wide = false }: { label: string; value: string; wi
 
 function HeaderFact({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div>
-      <dt className="text-[11px] uppercase tracking-[0.08em] text-text-tertiary">{label}</dt>
-      <dd className={mono ? "font-mono text-[12px] font-semibold text-text-primary" : "font-semibold text-text-primary"}>{value}</dd>
+    <div className="min-w-0 px-4 py-3">
+      <dt className="text-sm text-text-secondary">{label}</dt>
+      <dd className={mono ? "mt-1 break-words font-mono text-xs font-medium text-text-primary" : "mt-0.5 text-sm font-semibold text-text-primary"}>{value}</dd>
     </div>
   );
 }
@@ -801,9 +795,9 @@ function TimelineRow({ label, value }: { label: string; value: string }) {
 
 function AmountRow({ label, value, strong = false }: { label: string; value: number; strong?: boolean }) {
   return (
-    <div className="flex items-center justify-between px-3 py-1.5">
+    <div className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
       <dt className={strong ? "font-semibold text-text-primary" : "text-text-secondary"}>{label}</dt>
-      <dd className={strong ? "font-mono font-semibold tabular-nums text-text-primary" : "font-mono tabular-nums text-text-primary"}>
+      <dd className={strong ? "font-semibold text-text-primary" : "text-text-primary"}>
         {formatAmount(value)}
       </dd>
     </div>

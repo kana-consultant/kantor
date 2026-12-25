@@ -11,20 +11,22 @@ interface CurrencyInputProps
   // "field" gives it the shared Input look (forms that mix it with Input and
   // Select); "default" keeps the original compact look used by HRIS.
   variant?: "default" | "field";
+  /** Shown before the amount; at most two characters fit. */
+  symbol?: string;
 }
 
 const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputProps>(
-  ({ className, onValueChange, placeholder = "0", value = 0, variant = "default", ...props }, ref) => (
+  ({ className, onValueChange, placeholder = "0", value = 0, variant = "default", symbol = "Rp", ...props }, ref) => (
     <div className="relative">
       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-text-secondary">
-        Rp
+        {symbol}
       </span>
       <input
         {...props}
         className={cn(
           variant === "field"
-            ? cn(inputBaseClassName, "h-11 py-2 pl-10 pr-3 font-mono tabular-nums")
-            : "flex h-10 w-full rounded-sm border-[1.5px] border-transparent bg-surface-muted py-2 pl-10 pr-3 text-[14px] font-mono tabular-nums text-text-primary shadow-none outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-[#4C9AFF] focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary",
+            ? cn(inputBaseClassName, "h-9 py-1.5 pl-9 pr-3 tabular-nums")
+            : "flex h-9 w-full rounded-lg border border-border-strong bg-input py-2 pl-10 pr-3 text-sm tabular-nums text-text-primary shadow-none outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:text-text-tertiary",
           className,
         )}
         inputMode="numeric"

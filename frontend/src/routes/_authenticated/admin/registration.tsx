@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Eye, EyeOff, RefreshCw, Save, ShieldCheck } from "lucide-react";
+import { Copy, Eye, EyeOff, RefreshCw, Save } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api-client";
 import { ensureModuleAccess } from "@/lib/rbac";
+import { formatDateTime } from "@/lib/date";
 import { useAuthStore } from "@/stores/auth-store";
 import {
   adminRbacKeys,
@@ -31,18 +33,6 @@ export const Route = createFileRoute("/_authenticated/admin/registration")({
 });
 
 const registrationKey = ["admin-rbac", "registration"] as const;
-
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return "-";
-  try {
-    return new Date(value).toLocaleString("id-ID", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
-  } catch {
-    return value;
-  }
-}
 
 function AdminRegistrationPage() {
   const queryClient = useQueryClient();
@@ -148,22 +138,15 @@ function AdminRegistrationPage() {
   const maskedCode = code ? "•".repeat(Math.min(code.length, 24)) : "";
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-ops-light text-ops">
-          <ShieldCheck className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="text-[20px] font-[700] text-text-primary">Pengaturan Registrasi</h1>
-          <p className="text-[13px] text-text-secondary">
-            Kelola kode registrasi dan domain email yang diizinkan untuk self-registration.
-          </p>
-        </div>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <PageHeader
+        description="Kelola kode registrasi dan domain email yang diizinkan untuk self-registration."
+        title="Pengaturan Registrasi"
+      />
 
       <Card className="space-y-5 p-6">
         <div className="space-y-3">
-          <h2 className="text-[15px] font-[700] text-text-primary">Aktivasi</h2>
+          <h2 className="text-base font-semibold text-text-primary">Aktivasi</h2>
           <label className="flex items-start gap-3">
             <input
               checked={enabled}
@@ -171,9 +154,9 @@ function AdminRegistrationPage() {
               onChange={(event) => setEnabled(event.target.checked)}
               type="checkbox"
             />
-            <span className="text-[14px] text-text-primary">
+            <span className="text-sm text-text-primary">
               Aktifkan self-registration.
-              <span className="block text-[12px] text-text-secondary">
+              <span className="block text-xs text-text-secondary">
                 Form registrasi publik hanya muncul saat aktif dan kode masih valid.
               </span>
             </span>
@@ -181,46 +164,45 @@ function AdminRegistrationPage() {
         </div>
 
         <div className="space-y-2">
-          <label className="text-[13px] font-[600] text-text-primary">
+          <label className="text-sm font-semibold text-text-primary">
             Rotasi otomatis (hari)
           </label>
           <Input
-            className="h-10 w-32 rounded-[6px]"
+            className="h-9 w-32 rounded-lg"
             max={90}
             min={1}
             onChange={(event) => setRotationDays(Number(event.target.value) || 7)}
             type="number"
             value={rotationDays}
           />
-          <p className="text-[12px] text-text-secondary">
-            Kode di-roll otomatis setelah periode ini jika sudah kadaluwarsa. Default 7 hari.
+          <p className="text-xs text-text-secondary">
+            Kode diganti otomatis setelah periode ini lewat. Default 7 hari.
           </p>
         </div>
 
         <div className="space-y-2">
-          <label className="text-[13px] font-[600] text-text-primary">
+          <label className="text-sm font-semibold text-text-primary">
             Domain email yang diizinkan
           </label>
           <Input
-            className="h-10 rounded-[6px]"
+            className="h-9 rounded-lg"
             onChange={(event) => setDomainsInput(event.target.value)}
             placeholder="perusahaan.com, partner.co.id"
             value={domainsInput}
           />
-          <p className="text-[12px] text-text-secondary">
+          <p className="text-xs text-text-secondary">
             Pisahkan dengan koma. Kosongkan untuk mengizinkan semua domain.
           </p>
         </div>
 
         {formError ? (
-          <div className="rounded-[8px] border border-error/20 bg-error-light px-4 py-3 text-[13px] text-error">
+          <div className="rounded-lg border border-error/20 bg-error-light px-4 py-3 text-sm text-error">
             {formError}
           </div>
         ) : null}
 
         <div className="flex justify-end">
           <Button
-            className="gap-2 bg-ops text-white hover:bg-ops-dark"
             disabled={saveMutation.isPending}
             onClick={onSave}
             type="button"
@@ -234,9 +216,9 @@ function AdminRegistrationPage() {
       <Card className="space-y-5 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-[15px] font-[700] text-text-primary">Kode Registrasi</h2>
-            <p className="text-[13px] text-text-secondary">
-              Bagikan kode ini ke calon user. Klik mata untuk tampilkan.
+            <h2 className="text-base font-semibold text-text-primary">Kode Registrasi</h2>
+            <p className="text-sm text-text-secondary">
+              Bagikan kode ini ke calon pengguna. Klik mata untuk tampilkan.
             </p>
           </div>
           <Button
@@ -252,9 +234,9 @@ function AdminRegistrationPage() {
         </div>
 
         {code ? (
-          <div className="rounded-[8px] border border-border bg-surface-muted p-4">
+          <div className="rounded-lg border border-border bg-surface-muted p-4">
             <div className="flex items-center gap-2">
-              <code className="flex-1 rounded-[6px] bg-surface px-3 py-2 font-mono text-[14px] text-text-primary">
+              <code className="flex-1 rounded-lg bg-surface px-3 py-2 font-mono text-sm text-text-primary">
                 {codeVisible ? code : maskedCode}
               </code>
               <Button
@@ -273,31 +255,31 @@ function AdminRegistrationPage() {
             </div>
           </div>
         ) : (
-          <div className="rounded-[8px] border border-border bg-surface-muted px-4 py-3 text-[13px] text-text-secondary">
+          <div className="rounded-lg border border-border bg-surface-muted px-4 py-3 text-sm text-text-secondary">
             Belum ada kode. Klik "Roll kode baru" untuk generate.
           </div>
         )}
 
-        <dl className="grid gap-3 text-[13px] sm:grid-cols-2">
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-text-secondary">Status kode</dt>
-            <dd className="font-[600] text-text-primary">
-              {hasCode ? (expired ? "Kadaluwarsa" : "Aktif") : "Belum ada"}
+            <dd className="font-semibold text-text-primary">
+              {hasCode ? (expired ? "Kedaluwarsa" : "Aktif") : "Belum ada"}
             </dd>
           </div>
           <div>
             <dt className="text-text-secondary">Berlaku sampai</dt>
-            <dd className="font-[600] text-text-primary">{formatDateTime(expiresAt)}</dd>
+            <dd className="font-semibold text-text-primary">{formatDateTime(expiresAt)}</dd>
           </div>
           <div>
             <dt className="text-text-secondary">Terakhir di-roll</dt>
-            <dd className="font-[600] text-text-primary">
+            <dd className="font-semibold text-text-primary">
               {formatDateTime(data?.last_rolled_at)}
             </dd>
           </div>
           <div>
             <dt className="text-text-secondary">Di-roll oleh</dt>
-            <dd className="font-[600] text-text-primary">
+            <dd className="font-semibold text-text-primary">
               {data?.last_rolled_by_name ?? data?.last_rolled_by ?? "-"}
             </dd>
           </div>

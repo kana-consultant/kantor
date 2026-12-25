@@ -234,7 +234,7 @@ export interface PayslipSendPreviewResponse {
 
 export interface EmailDelivery {
   id: string;
-  kind: "payslip" | "contract" | "test" | "legal";
+  kind: "payslip" | "contract" | "test" | "legal" | "invoice";
   reference_type?: string;
   reference_id?: string;
   recipient: string;

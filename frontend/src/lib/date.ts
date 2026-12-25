@@ -51,13 +51,42 @@ export function toUTCDateOnlyISOString(value: string) {
   return dateOnly ? `${dateOnly}T00:00:00Z` : value;
 }
 
-export function formatCalendarDate(value: string, locale = "id-ID") {
+const dateFormat: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+
+/** A calendar day without a time, e.g. "25 Des 2026". */
+export function formatCalendarDate(value: string) {
   const parsed = parseCalendarDate(value);
   if (!parsed) {
     return "-";
   }
 
-  return new Intl.DateTimeFormat(locale).format(parsed);
+  return new Intl.DateTimeFormat("id-ID", dateFormat).format(parsed);
+}
+
+function formatMoment(value: string | null | undefined, options: Intl.DateTimeFormatOptions) {
+  const parsed = value ? new Date(value) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return "-";
+  }
+
+  return new Intl.DateTimeFormat("id-ID", options).format(parsed);
+}
+
+/** The day of a timestamp, e.g. "25 Des 2026". */
+export function formatDate(value: string | null | undefined) {
+  return formatMoment(value, dateFormat);
+}
+
+/** A timestamp, e.g. "25 Des 2026, 14.05", in the browser's time zone unless
+ *  another one is given. */
+export function formatDateTime(value: string | null | undefined, timeZone?: string) {
+  return formatMoment(value, { ...dateFormat, hour: "2-digit", minute: "2-digit", timeZone });
+}
+
+/** Short month name for a "2026-10" key, e.g. "Okt". */
+export function formatMonthKey(key: string) {
+  const parsed = parseCalendarDate(`${key}-01`);
+  return parsed ? new Intl.DateTimeFormat("id-ID", { month: "short" }).format(parsed) : key;
 }
 
 export function getCalendarDayDifference(value: string, baseDate: Date = new Date()) {

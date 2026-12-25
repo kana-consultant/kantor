@@ -288,7 +288,7 @@ func (r *Repository) ListTemplates(ctx context.Context, category string, trigger
 		}
 		templates = append(templates, t)
 	}
-	return templates, nil
+	return templates, rows.Err()
 }
 
 func (r *Repository) GetTemplateByID(ctx context.Context, id string) (model.WAMessageTemplate, error) {
@@ -493,7 +493,7 @@ func (r *Repository) ListSchedules(ctx context.Context) ([]model.WABroadcastSche
 		}
 		schedules = append(schedules, s)
 	}
-	return schedules, nil
+	return schedules, rows.Err()
 }
 
 func (r *Repository) GetScheduleByID(ctx context.Context, id string) (model.WABroadcastSchedule, error) {
@@ -726,7 +726,7 @@ func (r *Repository) ListLogs(ctx context.Context, params ListLogsParams) ([]mod
 		}
 		logs = append(logs, log)
 	}
-	return logs, total, nil
+	return logs, total, rows.Err()
 }
 
 func (r *Repository) GetLogSummary(ctx context.Context, date string) (model.WALogSummary, error) {
@@ -765,6 +765,14 @@ func (r *Repository) CheckDuplicateToday(ctx context.Context, userID string, tem
 }
 
 // --------------- Query helpers for scheduled jobs ---------------
+
+// A task is completed when its column is of type done, whatever the project
+// calls that column. Columns named "done" or "archived" count as well, as in
+// computeTaskStatus. kc is the kanban_columns alias.
+const (
+	completedColumnSQL = `kc.column_type = 'done' OR LOWER(kc.name) = 'done'`
+	finishedColumnSQL  = completedColumnSQL + ` OR LOWER(kc.name) = 'archived'`
+)
 
 type TaskDueInfo struct {
 	TaskID      string
@@ -858,7 +866,7 @@ func (r *Repository) queryTasksByDue(ctx context.Context, dateCondition string) 
 		JOIN kanban_columns kc ON kc.id = kt.column_id
 		JOIN projects p ON p.id = kt.project_id
 		JOIN users u ON u.id = kt.assignee_id
-		WHERE %s AND LOWER(kc.name) NOT IN ('done', 'archived')
+		WHERE %s AND NOT (`+finishedColumnSQL+`)
 		AND kt.assignee_id IS NOT NULL`, dateCondition)
 
 	rows, err := repository.DB(ctx, r.db).Query(ctx, query)
@@ -876,7 +884,7 @@ func (r *Repository) queryTasksByDue(ctx context.Context, dateCondition string) 
 		}
 		tasks = append(tasks, t)
 	}
-	return tasks, nil
+	return tasks, rows.Err()
 }
 
 func (r *Repository) queryRecipients(ctx context.Context, query string, args ...interface{}) ([]BroadcastRecipient, error) {
@@ -921,7 +929,7 @@ func (r *Repository) GetProjectsDeadlineIn3Days(ctx context.Context) ([]ProjectD
 			SELECT COUNT(*)
 			FROM kanban_tasks kt
 			JOIN kanban_columns kc ON kc.id = kt.column_id
-			WHERE kt.project_id = p.id AND LOWER(kc.name) NOT IN ('done', 'archived')
+			WHERE kt.project_id = p.id AND NOT (`+finishedColumnSQL+`)
 		), 0),
 		COALESCE((SELECT COUNT(*) FROM kanban_tasks kt WHERE kt.project_id = p.id), 0)
 		FROM projects p
@@ -1012,9 +1020,9 @@ type WeeklyDigestInfo struct {
 
 func (r *Repository) GetWeeklyDigestData(ctx context.Context) ([]WeeklyDigestInfo, error) {
 	rows, err := repository.DB(ctx, r.db).Query(ctx, `SELECT u.id, u.full_name, u.email, u.phone,
-		COALESCE(SUM(CASE WHEN LOWER(kc.name) = 'done' AND kt.updated_at >= (CURRENT_DATE - INTERVAL '7 days') THEN 1 ELSE 0 END), 0),
-		COALESCE(SUM(CASE WHEN LOWER(kc.name) NOT IN ('done', 'archived') THEN 1 ELSE 0 END), 0),
-		COALESCE(SUM(CASE WHEN LOWER(kc.name) NOT IN ('done', 'archived') AND kt.due_date < CURRENT_DATE THEN 1 ELSE 0 END), 0)
+		COALESCE(SUM(CASE WHEN (`+completedColumnSQL+`) AND kt.updated_at >= (CURRENT_DATE - INTERVAL '7 days') THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN NOT (`+finishedColumnSQL+`) THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN NOT (`+finishedColumnSQL+`) AND kt.due_date < CURRENT_DATE THEN 1 ELSE 0 END), 0)
 		FROM users u
 		JOIN kanban_tasks kt ON kt.assignee_id = u.id
 		JOIN kanban_columns kc ON kc.id = kt.column_id
@@ -1035,7 +1043,7 @@ func (r *Repository) GetWeeklyDigestData(ctx context.Context) ([]WeeklyDigestInf
 		}
 		items = append(items, d)
 	}
-	return items, nil
+	return items, rows.Err()
 }
 
 // GetTaskWithProject returns task and project info for a single task.

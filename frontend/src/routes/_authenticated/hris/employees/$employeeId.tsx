@@ -5,10 +5,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { CircleDollarSign, Gift, Plus } from "lucide-react";
+import { ArrowLeft, CircleDollarSign, Gift, Plus } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
+import { backLinkClass, DetailItem, DetailList, SectionHeading } from "@/components/shared/detail-list";
 import { EmployeeForm } from "@/components/shared/employee-form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ExportButton } from "@/components/shared/export-button";
@@ -19,6 +21,7 @@ import { PayslipStatusCard } from "@/components/payslips/payslip-status-card";
 import { PermissionGate } from "@/components/shared/permission-gate";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { ViewTabs } from "@/components/shared/view-tabs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
@@ -141,6 +144,8 @@ function EmployeeDetailPage() {
       employee: employeeId,
       month: "",
       year: "",
+      sortBy: "",
+      sortOrder: "",
     }),
     queryFn: () =>
       listReimbursements({
@@ -150,6 +155,8 @@ function EmployeeDetailPage() {
         employee: employeeId,
         month: "",
         year: "",
+        sortBy: "",
+        sortOrder: "",
       }),
   });
 
@@ -245,42 +252,37 @@ function EmployeeDetailPage() {
   }
 
   if (employeeQuery.error instanceof Error || !employee) {
-    return <Card className="p-8 text-error">{employeeQuery.error instanceof Error ? employeeQuery.error.message : "Employee not found"}</Card>;
+    return <Card className="p-8 text-error">{employeeQuery.error instanceof Error ? employeeQuery.error.message : "Karyawan tidak ditemukan"}</Card>;
   }
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex items-start gap-4">
-            <ProtectedAvatar
-              alt={employee.full_name}
-              avatarUrl={employee.avatar_url}
-              className="h-16 w-16 rounded-3xl border border-border/70 shadow-sm"
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3">
+        <Link className={`col-span-2 justify-self-start ${backLinkClass}`} to="/hris/employees">
+          <ArrowLeft className="h-4 w-4" />
+          Karyawan
+        </Link>
+        <ProtectedAvatar
+          alt={employee.full_name}
+          avatarUrl={employee.avatar_url}
+          className="h-14 w-14"
+        />
+        <PageHeader
+          description={[employee.position, employee.department || "Tanpa departemen", employee.email].filter(Boolean).join(" · ")}
+          title={employee.full_name}
+        >
+          <PermissionGate permission={permissions.hrisSalaryView}>
+            <ExportButton
+              endpoint={`/hris/employees/${employeeId}/export`}
+              filename={`employee-${employeeId}`}
+              formats={["pdf"]}
             />
-            <div>
-              <p className="text-sm uppercase tracking-[0.28em] text-muted-foreground">Employee profile</p>
-              <h3 className="mt-2 text-3xl font-bold">{employee.full_name}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {employee.position} | {employee.department || "No department"} | {employee.email}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <PermissionGate permission={permissions.hrisSalaryView}>
-              <ExportButton
-                endpoint={`/hris/employees/${employeeId}/export`}
-                filename={`employee-${employeeId}`}
-                formats={["pdf"]}
-              />
-            </PermissionGate>
-            <PermissionGate permission={permissions.hrisEmployeeEdit}>
-              <Button onClick={() => setIsEditing(true)}>Edit profile</Button>
-            </PermissionGate>
-          </div>
-        </div>
-      </Card>
+          </PermissionGate>
+          <PermissionGate permission={permissions.hrisEmployeeEdit}>
+            <Button onClick={() => setIsEditing(true)}>Edit profil</Button>
+          </PermissionGate>
+        </PageHeader>
+      </div>
 
       <EmployeeForm
         avatarFile={pendingAvatarFile}
@@ -297,21 +299,22 @@ function EmployeeDetailPage() {
           setIsEditing(false);
         }}
         onSubmit={(values) => updateEmployeeMutation.mutate({ values, avatarFile: pendingAvatarFile })}
-        submitLabel="Save changes"
-        title="Edit employee"
+        submitLabel="Simpan perubahan"
+        title="Edit karyawan"
       />
 
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={() => setTab("profile")} variant={tab === "profile" ? "default" : "outline"}>Profile</Button>
-        <Button onClick={() => setTab("salary")} variant={tab === "salary" ? "default" : "outline"}>Salary</Button>
-        <Button onClick={() => setTab("bonus")} variant={tab === "bonus" ? "default" : "outline"}>Bonus</Button>
-        <Button onClick={() => setTab("reimbursements")} variant={tab === "reimbursements" ? "default" : "outline"}>Reimbursements</Button>
-        {hasPermission(permissions.hrisContractView) ? (
-          <Button data-testid="employee-tab-contracts" onClick={() => setTab("contracts")} variant={tab === "contracts" ? "default" : "outline"}>
-            Kontrak
-          </Button>
-        ) : null}
-      </div>
+      <ViewTabs
+        label="Data karyawan"
+        onChange={setTab}
+        options={[
+          { value: "profile", label: "Profil" },
+          { value: "salary", label: "Gaji" },
+          { value: "bonus", label: "Bonus" },
+          { value: "reimbursements", label: "Reimbursement" },
+          ...(hasPermission(permissions.hrisContractView) ? [{ value: "contracts" as const, label: "Kontrak" }] : []),
+        ]}
+        value={tab}
+      />
 
       {tab === "profile" ? <ProfileTab employee={employee} /> : null}
 
@@ -392,38 +395,39 @@ function ProfileTab({ employee }: { employee: Employee }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <Card className="p-6">
-          <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Data umum</p>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <Card className="p-5">
+          <SectionHeading title="Data umum" />
+          <DetailList className="mt-4">
             {items.map((item) => (
-              <div className="rounded-[22px] border border-border/70 bg-background/70 p-4" key={item.label}>
-                <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{item.label}</p>
-                <div className="mt-2">
-                  {item.label === "Status" ? (
-                    <StatusBadge status={item.value} variant="employee-status" />
-                  ) : (
-                    <p className="text-sm font-semibold">{item.value}</p>
-                  )}
-                </div>
-              </div>
+              <DetailItem
+                key={item.label}
+                label={item.label}
+                value={item.label === "Status" ? <StatusBadge status={item.value} variant="employee-status" /> : item.value}
+              />
             ))}
-          </div>
+          </DetailList>
         </Card>
 
-        <div className="space-y-6">
-          <Card className="p-6">
-            <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Address</p>
-            <p className="mt-4 text-sm text-muted-foreground">{employee.address || "Belum ada alamat yang tercatat."}</p>
-          </Card>
-
-          <Card className="p-6">
-            <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">SSH Keys</p>
-            <pre className="mt-4 whitespace-pre-wrap break-all rounded-[16px] border border-border/70 bg-background/70 p-4 text-xs text-muted-foreground">
-              {employee.ssh_keys || "Belum ada SSH key yang tercatat."}
-            </pre>
-          </Card>
-        </div>
+        <Card className="p-5">
+          <SectionHeading title="Alamat dan akses" />
+          <DetailList className="mt-4">
+            <DetailItem label="Alamat" stacked value={employee.address || "Belum ada alamat yang tercatat."} />
+            <DetailItem
+              label="Kunci SSH"
+              stacked
+              value={
+                employee.ssh_keys ? (
+                  <pre className="whitespace-pre-wrap break-all rounded-lg bg-surface-muted p-3 font-mono text-xs font-normal text-text-primary">
+                    {employee.ssh_keys}
+                  </pre>
+                ) : (
+                  "Belum ada SSH key yang tercatat."
+                )
+              }
+            />
+          </DetailList>
+        </Card>
       </div>
 
       <HRProfileSection employeeId={employee.id} />
@@ -464,59 +468,49 @@ function SalaryTab({
 
   return (
     <div className="space-y-6">
-      <Card className="p-6">
-        <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Current salary</p>
-        <h4 className="mt-2 text-2xl font-bold">
-          {currentSalary ? formatIDR(currentSalary.net_salary) : noCurrentSalary ? "Belum ada data salary" : "Loading..."}
-        </h4>
+      <div className="stat-strip">
+        <SalaryMetric
+          label="Gaji saat ini (bersih)"
+          value={currentSalary ? formatIDR(currentSalary.net_salary) : noCurrentSalary ? "Belum ada data salary" : "Memuat..."}
+        />
         {currentSalary ? (
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <SalaryMetric label="Base salary" value={formatIDR(currentSalary.base_salary)} />
-            <SalaryMetric label="Allowances" value={formatIDR(sumAmountMap(currentSalary.allowances))} />
-            <SalaryMetric label="Deductions" value={formatIDR(sumAmountMap(currentSalary.deductions))} />
-          </div>
+          <>
+            <SalaryMetric label="Gaji pokok" value={formatIDR(currentSalary.base_salary)} />
+            <SalaryMetric label="Tunjangan" value={formatIDR(sumAmountMap(currentSalary.allowances))} />
+            <SalaryMetric label="Potongan" value={formatIDR(sumAmountMap(currentSalary.deductions))} />
+          </>
         ) : null}
-      </Card>
+      </div>
 
       {payslipEmployeeId ? <PayslipStatusCard employeeId={payslipEmployeeId} /> : null}
 
-      <PermissionGate permission={permissions.hrisSalaryCreate}>
-        <Card className="p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Add salary record</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Create a new compensation snapshot without shifting the salary history below it.
-              </p>
-            </div>
-            <Button onClick={() => onModalOpenChange(true)} type="button">
+      <Card className="p-5">
+        <SectionHeading title="Riwayat gaji">
+          <PermissionGate permission={permissions.hrisSalaryCreate}>
+            <Button onClick={() => onModalOpenChange(true)} size="sm" type="button">
               <Plus className="h-4 w-4" />
-              Add salary
+              Tambah gaji
             </Button>
-          </div>
-        </Card>
-      </PermissionGate>
-
-      <Card className="p-6">
-        <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Salary history</p>
-        <div className="mt-4 space-y-3">
+          </PermissionGate>
+        </SectionHeading>
+        <div className="mt-4 divide-y divide-border">
           {history.length === 0 ? (
             <EmptyState
               className="border-border/70"
-              description="Salary records for this employee will appear here after the first compensation entry is saved."
+              description="Riwayat gaji muncul di sini setelah data gaji pertama disimpan."
               icon={CircleDollarSign}
-              title="No salary history yet"
+              title="Belum ada riwayat gaji"
             />
           ) : (
             history.map((item) => (
-              <div className="rounded-[22px] border border-border/70 bg-background/70 p-4" key={item.id}>
+              <div className="py-3 first:pt-0 last:pb-0" key={item.id}>
                 <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                   <div>
                     <p className="text-sm font-semibold">{formatIDR(item.net_salary)}</p>
-                    <p className="text-xs text-muted-foreground">Effective {formatCalendarDate(item.effective_date)}</p>
+                    <p className="text-xs text-muted-foreground">Berlaku mulai {formatCalendarDate(item.effective_date)}</p>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    Base {formatIDR(item.base_salary)} | Allowances {formatIDR(sumAmountMap(item.allowances))} | Deductions {formatIDR(sumAmountMap(item.deductions))}
+                    Pokok {formatIDR(item.base_salary)} · Allowances {formatIDR(sumAmountMap(item.allowances))} · Deductions {formatIDR(sumAmountMap(item.deductions))}
                   </div>
                 </div>
               </div>
@@ -531,9 +525,9 @@ function SalaryTab({
         onClose={() => onModalOpenChange(false)}
         onSubmit={handleSubmit((values) => createMutation.mutate(values))}
         size="md"
-        submitLabel="Add salary"
-        title="Add salary record"
-        subtitle="Store the latest salary composition and effective date for this employee."
+        submitLabel="Tambah gaji"
+        title="Tambah data gaji"
+        subtitle="Simpan komponen gaji terbaru dan tanggal berlakunya."
       >
         <div className="grid gap-4 md:grid-cols-2">
           <Field error={errors.base_salary?.message} label="Gaji pokok" required>
@@ -561,7 +555,7 @@ function SalaryTab({
             label="Tunjangan"
           >
             <textarea
-              className="min-h-28 w-full rounded-[6px] border-[1.5px] border-transparent bg-surface-muted px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+              className="min-h-28 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field"
               {...register("allowances")}
             />
           </Field>
@@ -571,7 +565,7 @@ function SalaryTab({
             label="Potongan"
           >
             <textarea
-              className="min-h-28 w-full rounded-[6px] border-[1.5px] border-transparent bg-surface-muted px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+              className="min-h-28 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field"
               {...register("deductions")}
             />
           </Field>
@@ -624,43 +618,34 @@ function BonusTab({
 
   return (
     <div className="space-y-6">
-      {hasPermission(permissions.hrisBonusCreate) || (Boolean(editingBonus) && hasPermission(permissions.hrisBonusEdit)) ? (
-        <Card className="p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Bonus records</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Create or revise pending bonus requests in a focused dialog.
-              </p>
-            </div>
+      <Card className="p-5">
+        <SectionHeading title="Riwayat bonus">
+          {hasPermission(permissions.hrisBonusCreate) || (Boolean(editingBonus) && hasPermission(permissions.hrisBonusEdit)) ? (
             <Button
               onClick={() => {
                 setEditingBonus(null);
                 resetBonusForm(bonusForm);
                 setIsModalOpen(true);
               }}
+              size="sm"
               type="button"
             >
               <Plus className="h-4 w-4" />
-              Add bonus
+              Tambah bonus
             </Button>
-          </div>
-        </Card>
-      ) : null}
-
-      <Card className="p-6">
-        <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Bonus history</p>
-        <div className="mt-4 space-y-3">
+          ) : null}
+        </SectionHeading>
+        <div className="mt-4 divide-y divide-border">
           {bonuses.length === 0 ? (
             <EmptyState
               className="border-border/70"
-              description="Bonus history will appear here after the first bonus record is added for this employee."
+              description="Riwayat bonus muncul di sini setelah bonus pertama ditambahkan."
               icon={Gift}
-              title="No bonus history yet"
+              title="Belum ada riwayat bonus"
             />
           ) : (
             bonuses.map((bonus) => (
-              <div className="rounded-[22px] border border-border/70 bg-background/70 p-4" key={bonus.id}>
+              <div className="py-3 first:pt-0 last:pb-0" key={bonus.id}>
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -669,7 +654,7 @@ function BonusTab({
                     </div>
                     <p className="mt-2 text-sm text-muted-foreground">{bonus.reason}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Period {bonus.period_month}/{bonus.period_year}
+                      Periode {bonus.period_month}/{bonus.period_year}
                     </p>
                   </div>
 
@@ -701,7 +686,7 @@ function BonusTab({
                             type="button"
                             variant="ghost"
                           >
-                            Delete
+                            Hapus
                           </Button>
                         </>
                       ) : null}
@@ -716,7 +701,7 @@ function BonusTab({
                           size="sm"
                           variant="outline"
                         >
-                          Approve
+                          Setujui
                         </Button>
                         <Button
                           disabled={rejectMutation.isPending}
@@ -724,7 +709,7 @@ function BonusTab({
                           size="sm"
                           variant="ghost"
                         >
-                          Reject
+                          Tolak
                         </Button>
                       </div>
                       ) : null}
@@ -753,9 +738,9 @@ function BonusTab({
           createMutation.mutate(values);
         })}
         size="md"
-        submitLabel={editingBonus ? "Save bonus" : "Add bonus"}
-        title={editingBonus ? "Edit bonus" : "Add bonus"}
-        subtitle="Capture the amount, reason, and payout period before approval."
+        submitLabel={editingBonus ? "Simpan bonus" : "Tambah bonus"}
+        title={editingBonus ? "Edit bonus" : "Tambah bonus"}
+        subtitle="Isi nominal, alasan, dan periode pembayaran sebelum disetujui."
       >
         <div className="grid gap-4 md:grid-cols-2">
           <Field error={errors.amount?.message} label="Jumlah" required>
@@ -773,7 +758,7 @@ function BonusTab({
             />
           </Field>
           <Field error={errors.reason?.message} label="Alasan" required>
-            <Input {...register("reason")} placeholder="Project launch performance" />
+            <Input {...register("reason")} placeholder="Performa peluncuran project" />
           </Field>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -787,8 +772,8 @@ function BonusTab({
       </FormModal>
 
       <ConfirmDialog
-        confirmLabel="Delete bonus"
-        description={bonusToDelete ? `Pending bonus "${bonusToDelete.reason}" will be removed.` : ""}
+        confirmLabel="Hapus bonus"
+        description={bonusToDelete ? `Bonus "${bonusToDelete.reason}" yang masih menunggu akan dihapus.` : ""}
         isLoading={deleteMutation.isPending}
         isOpen={Boolean(bonusToDelete)}
         onClose={() => setBonusToDelete(null)}
@@ -797,12 +782,12 @@ function BonusTab({
             deleteMutation.mutate(bonusToDelete.id);
           }
         }}
-        title={bonusToDelete ? `Delete bonus ${bonusToDelete.reason}?` : "Delete bonus?"}
+        title={bonusToDelete ? `Hapus bonus ${bonusToDelete.reason}?` : "Hapus bonus?"}
       />
 
       <ConfirmDialog
-        confirmLabel="Reject bonus"
-        description={bonusToReject ? `Bonus "${bonusToReject.reason}" will be marked as rejected.` : ""}
+        confirmLabel="Tolak bonus"
+        description={bonusToReject ? `Bonus "${bonusToReject.reason}" akan ditandai ditolak.` : ""}
         isLoading={rejectMutation.isPending}
         isOpen={Boolean(bonusToReject)}
         onClose={() => setBonusToReject(null)}
@@ -811,7 +796,7 @@ function BonusTab({
             rejectMutation.mutate(bonusToReject.id);
           }
         }}
-        title={bonusToReject ? `Reject bonus ${bonusToReject.reason}?` : "Reject bonus?"}
+        title={bonusToReject ? `Tolak bonus ${bonusToReject.reason}?` : "Tolak bonus?"}
       />
     </div>
   );
@@ -831,7 +816,7 @@ function ReimbursementsTab({
   const columns: Array<DataTableColumn<Reimbursement>> = [
     {
       id: "title",
-      header: "Title",
+      header: "Judul",
       accessor: "title",
       sortable: true,
       cell: (item) => (
@@ -843,16 +828,16 @@ function ReimbursementsTab({
     },
     {
       id: "amount",
-      header: "Amount",
+      header: "Nominal",
       accessor: "amount",
       numeric: true,
       align: "right",
       sortable: true,
-      cell: (item) => <span className="font-mono tabular-nums">{formatIDR(item.amount)}</span>,
+      cell: (item) => <span className="tabular-nums">{formatIDR(item.amount)}</span>,
     },
     {
       id: "date",
-      header: "Transaction date",
+      header: "Tanggal transaksi",
       accessor: "transaction_date",
       sortable: true,
       cell: (item) => formatCalendarDate(item.transaction_date),
@@ -866,7 +851,7 @@ function ReimbursementsTab({
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (item) => (
         <Link
@@ -874,19 +859,15 @@ function ReimbursementsTab({
           params={{ reimbursementId: item.id }}
           to="/hris/reimbursements/$reimbursementId"
         >
-          Open
+          Buka
         </Link>
       ),
     },
   ];
 
   return (
-    <Card className="p-6">
-      <div className="mb-5">
-        <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Reimbursements</p>
-        <h4 className="mt-2 text-2xl font-bold">Reimbursement history</h4>
-        <p className="mt-2 text-sm text-muted-foreground">All reimbursement requests submitted for {employeeName}.</p>
-      </div>
+    <div className="space-y-4">
+      <SectionHeading description={`Semua pengajuan reimbursement ${employeeName}.`} title="Riwayat reimbursement" />
 
       {error ? (
         <p className="text-sm text-text-secondary">Anda tidak memiliki akses untuk melihat reimbursement karyawan lain.</p>
@@ -894,21 +875,21 @@ function ReimbursementsTab({
         <DataTable
           columns={columns}
           data={items}
-          emptyDescription="No reimbursement history has been recorded for this employee yet."
-          emptyTitle="No reimbursements found"
+          emptyDescription="Karyawan ini belum pernah mengajukan reimbursement."
+          emptyTitle="Reimbursement tidak ditemukan"
           getRowId={(item) => item.id}
           loading={loading}
         />
       )}
-    </Card>
+    </div>
   );
 }
 
 function SalaryMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[22px] border border-border/70 bg-background/70 p-4">
-      <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
-      <p className="mt-2 text-sm font-semibold">{value}</p>
+    <div className="p-4">
+      <p className="text-sm text-text-secondary">{label}</p>
+      <p className="mt-1 text-lg font-semibold tracking-[-0.01em] text-text-primary">{value}</p>
     </div>
   );
 }

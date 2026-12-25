@@ -218,9 +218,14 @@ export function finishTaskDrag(
 		return;
 	}
 
+	// Compare the order on screen: stored positions can have gaps, for example
+	// after a task was deleted.
+	const previousIndex = (
+		buildTaskBuckets(snapshot.tasks)[previousTask.column_id] ?? []
+	).findIndex((task) => task.id === taskId);
 	if (
 		previousTask.column_id === nextTask.column_id &&
-		previousTask.position === nextTask.position
+		previousIndex + 1 === nextTask.position
 	) {
 		return;
 	}

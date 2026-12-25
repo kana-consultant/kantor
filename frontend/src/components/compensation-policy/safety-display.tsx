@@ -163,7 +163,7 @@ export function SafetyProgress({ evaluation, barClassName }: SafetyProgressProps
         <span>
           Jam aktif vs target
           {evaluation.evaluated_through ? (
-            <span className="block text-[11px]">
+            <span className="block text-xs">
               target s.d. {formatSafetyDate(evaluation.evaluated_through)}
             </span>
           ) : null}
@@ -181,7 +181,7 @@ export function SafetyProgress({ evaluation, barClassName }: SafetyProgressProps
           style={{ width: `${barWidth}%` }}
         />
       </div>
-      <div className="flex items-center justify-between text-[11px] text-text-secondary">
+      <div className="flex items-center justify-between text-xs text-text-secondary">
         <span>
           Target sebulan {formatTargetHours(evaluation.target_hours_month)} jam
         </span>
@@ -192,7 +192,7 @@ export function SafetyProgress({ evaluation, barClassName }: SafetyProgressProps
         </span>
       </div>
       {evaluation.status === "at_risk" && percent !== null ? (
-        <p className="text-right text-[11px] font-medium text-error">
+        <p className="text-right text-xs font-medium text-error">
           Kurang {formatShortfall(evaluation)} jam dari {targetLabel}
         </p>
       ) : null}

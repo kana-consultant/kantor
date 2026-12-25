@@ -26,6 +26,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Reminder schedules and default periods use local time. Take it from the
+	// configuration, not from the host, so it always matches the database session.
+	time.Local = cfg.Location
+
 	configureLogger(cfg.AppEnv)
 
 	tracingShutdown, err := tracing.Setup(ctx, "dev")

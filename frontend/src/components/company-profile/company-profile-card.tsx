@@ -80,10 +80,9 @@ function toFormValues(profile: CompanyProfile | undefined): CompanyProfileFormIn
   };
 }
 
-const inputClass =
-  "h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20";
+const inputClass = "h-9";
 const textareaClass =
-  "min-h-24 w-full rounded-[6px] border-[1.5px] border-transparent bg-surface-muted px-3 py-2 text-[14px] text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
+  "min-h-24 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field disabled:cursor-not-allowed disabled:text-text-tertiary";
 
 export function CompanyProfileCard() {
   const queryClient = useQueryClient();
@@ -156,11 +155,11 @@ export function CompanyProfileCard() {
   return (
     <Card className="space-y-5 p-6 xl:col-span-2">
       <div className="flex items-start gap-3">
-        <div className="rounded-md bg-error-light p-3 text-error">
+        <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
           <Building2 className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="font-display text-[18px] font-[700] text-text-primary">Profil Perusahaan</h2>
+          <h2 className="text-base font-semibold text-text-primary">Profil Perusahaan</h2>
           <p className="mt-1 text-sm text-text-secondary">
             Data perusahaan yang dicetak pada kontrak kerja dan slip gaji: nama badan usaha,
             penandatangan, kode dokumen, dan logo di kop slip.
@@ -175,7 +174,7 @@ export function CompanyProfileCard() {
         </p>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
         <form className="space-y-5" noValidate onSubmit={onSubmit}>
           <div className="grid gap-4 md:grid-cols-2">
             <Field error={errors.legal_name?.message} htmlFor="company-legal-name" label="Nama PT">
@@ -425,7 +424,7 @@ function CompanyLogoPanel({
       </div>
 
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+        <p className="text-xs font-medium text-text-secondary">
           Hasil pemrosesan
         </p>
         <div className="flex min-h-28 items-center justify-center rounded-md border border-border bg-white p-3">
@@ -461,7 +460,7 @@ function CompanyLogoPanel({
 
       {hasLogo && objectUrl ? (
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+          <p className="text-xs font-medium text-text-secondary">
             Pratinjau area logo slip gaji
           </p>
           <div className="rounded-md border border-dashed border-border bg-white p-2">
@@ -559,7 +558,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-[13px] font-[600] text-text-primary" htmlFor={htmlFor}>
+      <label className="text-sm font-semibold text-text-primary" htmlFor={htmlFor}>
         {label}
       </label>
       {children}

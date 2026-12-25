@@ -15,6 +15,7 @@ import {
 	TaskTitleField,
 } from "@/components/shared/task-modal-fields";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { permissions } from "@/lib/permissions";
 import type { TaskFieldDraft, TaskFormValues } from "@/types/kanban";
 import type { ProjectMember } from "@/types/project";
@@ -58,7 +59,7 @@ export function TaskModal({
 					<DrawerHeader className="shrink-0">
 						<div className="flex items-start justify-between gap-4">
 							<div>
-								<p className="text-[11px] font-[700] uppercase tracking-[0.08em] text-ops mb-1">
+								<p className="text-xs font-medium text-ops mb-1">
 									{mode === "create" ? "Buat task" : "Detail task"}
 								</p>
 								<DrawerTitle>
@@ -66,7 +67,7 @@ export function TaskModal({
 								</DrawerTitle>
 								<DrawerDescription>
 									{mode === "create"
-										? "Isi ringkasan task, PIC, dan due date tanpa keluar dari board."
+										? "Isi ringkasan task, PIC, dan deadline tanpa keluar dari board."
 										: "Tinjau detail task, edit informasi pengerjaan, atau hapus task dari board."}
 								</DrawerDescription>
 							</div>
@@ -79,12 +80,12 @@ export function TaskModal({
 
 						<div className="grid gap-2">
 							<label
-								className="text-[13px] font-[600] text-text-primary"
+								className="text-sm font-semibold text-text-primary"
 								htmlFor="task-description">
 								Deskripsi
 							</label>
-							<textarea
-								className="min-h-32 w-full rounded-[6px] border border-border bg-surface px-3 py-2 text-[14px] text-text-primary shadow-sm outline-none transition-all placeholder:text-text-tertiary focus-visible:border-ops focus-visible:bg-surface focus-visible:ring-4 focus-visible:ring-ops/10 disabled:cursor-not-allowed disabled:opacity-50"
+							<Textarea
+								className="min-h-32"
 								id="task-description"
 								{...register("description")}
 							/>
@@ -103,7 +104,7 @@ export function TaskModal({
 
 					<div className="shrink-0 border-t border-border bg-surface px-6 pb-5 pt-5">
 						{error ? (
-							<p className="mb-3 rounded-[6px] border border-priority-high/20 bg-priority-high/5 px-3 py-2 text-[13px] font-[500] text-priority-high">
+							<p className="mb-3 rounded-lg border border-priority-high/20 bg-priority-high/5 px-3 py-2 text-sm font-medium text-priority-high">
 								{error}
 							</p>
 						) : null}

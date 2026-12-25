@@ -121,7 +121,7 @@ export function PayslipSendPanel({
               {recipient.is_new ? <Pill tone="warning">alamat baru</Pill> : null}
               {recipient.recipient_source === "personal" ? <Pill tone="warning">email pribadi</Pill> : null}
             </p>
-            <p className="text-[12px] text-text-secondary">
+            <p className="text-xs text-text-secondary">
               {recipientSourceLabels[recipient.recipient_source]}
               {recipient.is_new && recipient.previous_recipient
                 ? ` · sebelumnya dikirim ke ${recipient.previous_recipient}`
@@ -131,7 +131,7 @@ export function PayslipSendPanel({
         ) : null}
       </div>
 
-      {blocked ? <p className="text-[13px] text-warning">{blocked}</p> : null}
+      {blocked ? <p className="text-sm text-warning">{blocked}</p> : null}
 
       <div className="flex justify-end">
         <Button

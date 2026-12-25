@@ -39,6 +39,7 @@ export interface KanbanTaskListItem {
   assignee_id?: string | null;
   assignee_name?: string | null;
   avatar_url?: string | null;
+  start_date?: string | null;
   due_date?: string | null;
   priority: ProjectPriority;
   label?: string | null;
@@ -55,6 +56,7 @@ export interface KanbanTask {
   assignee_id?: string | null;
   assignee_name?: string | null;
   avatar_url?: string | null;
+  start_date?: string | null;
   due_date?: string | null;
   priority: ProjectPriority;
   label?: string | null;
@@ -79,6 +81,7 @@ export interface TaskFormValues {
   title: string;
   description: string;
   assignee_id: string;
+  start_date: string;
   due_date: string;
   priority: ProjectPriority;
   label: string;

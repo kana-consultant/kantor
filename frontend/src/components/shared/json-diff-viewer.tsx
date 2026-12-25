@@ -21,7 +21,7 @@ export function JsonDiffViewer({ oldValue, newValue }: JsonDiffViewerProps) {
 
   return (
     <div className="overflow-hidden rounded-md border border-border bg-surface">
-      <div className="grid grid-cols-[minmax(180px,220px)_1fr_1fr] border-b border-border bg-surface-muted text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+      <div className="grid grid-cols-[minmax(180px,220px)_1fr_1fr] border-b border-border bg-surface-muted text-xs font-medium text-text-secondary">
         <div className="px-4 py-3">Field</div>
         <div className="border-l border-border px-4 py-3">Old Value</div>
         <div className="border-l border-border px-4 py-3">New Value</div>
@@ -43,14 +43,14 @@ export function JsonDiffViewer({ oldValue, newValue }: JsonDiffViewerProps) {
               )}
               key={row.path}
             >
-              <div className="px-4 py-3 font-mono text-[13px] text-text-primary">{row.path}</div>
+              <div className="px-4 py-3 font-mono text-sm text-text-primary">{row.path}</div>
               <div className="border-l border-border px-4 py-3">
-                <pre className="whitespace-pre-wrap break-all font-mono text-[12px] leading-6 text-text-secondary">
+                <pre className="whitespace-pre-wrap break-all font-mono text-xs leading-6 text-text-secondary">
                   {formatJsonValue(row.oldValue)}
                 </pre>
               </div>
               <div className="border-l border-border px-4 py-3">
-                <pre className="whitespace-pre-wrap break-all font-mono text-[12px] leading-6 text-text-primary">
+                <pre className="whitespace-pre-wrap break-all font-mono text-xs leading-6 text-text-primary">
                   {formatJsonValue(row.newValue)}
                 </pre>
               </div>

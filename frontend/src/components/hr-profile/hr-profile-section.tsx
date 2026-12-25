@@ -29,7 +29,7 @@ export function HRProfileSection({ employeeId }: { employeeId: string }) {
   const showIdentity = canViewIdentity || canEditIdentity;
 
   return (
-    <div className={showIdentity ? "grid gap-6 xl:grid-cols-[0.8fr_1.2fr]" : "grid gap-6"}>
+    <div className={showIdentity ? "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : "grid gap-6"}>
       <EmploymentDataCard
         canEdit={canEditJobTitle}
         employeeId={employeeId}

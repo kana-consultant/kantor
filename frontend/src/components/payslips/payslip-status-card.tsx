@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, FileText } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import {
   DeliveryStatusPill,
@@ -28,16 +28,11 @@ export function PayslipStatusCard({ employeeId }: { employeeId: string }) {
   const latest = slips[0];
 
   return (
-    <Card className="p-6" data-testid="payslip-status-card">
+    <Card className="p-5" data-testid="payslip-status-card">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="rounded-md bg-hr-light p-3 text-hr">
-            <FileText className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm uppercase tracking-[0.24em] text-muted-foreground">Slip Gaji</p>
-            <p className="mt-1 text-sm text-muted-foreground">Slip terakhir dan status pengirimannya.</p>
-          </div>
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Slip gaji</h2>
+          <p className="mt-0.5 text-sm text-text-secondary">Slip terakhir dan status pengirimannya.</p>
         </div>
         <Link
           className={buttonVariants({ size: "sm", variant: "outline" })}
@@ -61,19 +56,19 @@ export function PayslipStatusCard({ employeeId }: { employeeId: string }) {
         ) : query.error instanceof Error ? (
           <p className="text-sm text-error">{query.error.message}</p>
         ) : slips.length === 0 ? (
-          <p className="rounded-[18px] border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
             Belum ada slip gaji untuk karyawan ini.
           </p>
         ) : (
-          <ul className="divide-y divide-border/70 rounded-[18px] border border-border/70">
+          <ul className="divide-y divide-border">
             {slips.map((slip) => (
-              <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" key={slip.id}>
+              <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between" key={slip.id}>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{slip.period_label}</p>
-                  <p className="font-mono text-[11px] text-muted-foreground">{slip.doc_number}</p>
+                  <p className="font-mono text-xs text-muted-foreground">{slip.doc_number}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                  <span className={slip.status === "void" ? "font-mono text-sm tabular-nums text-muted-foreground line-through" : "font-mono text-sm tabular-nums"}>
+                  <span className={slip.status === "void" ? "text-sm font-medium text-text-tertiary line-through" : "text-sm font-medium text-text-primary"}>
                     {formatAmount(slip.total_diterima)}
                   </span>
                   <PayslipStatusPill status={slip.status} />
@@ -81,7 +76,7 @@ export function PayslipStatusCard({ employeeId }: { employeeId: string }) {
                     <DeliveryStatusPill delivery={slip.last_delivery} />
                   ) : null}
                   {slip.last_sent_at ? (
-                    <span className="text-[11px] text-muted-foreground">{formatDateTime(slip.last_sent_at)}</span>
+                    <span className="text-xs text-muted-foreground">{formatDateTime(slip.last_sent_at)}</span>
                   ) : null}
                 </div>
               </li>

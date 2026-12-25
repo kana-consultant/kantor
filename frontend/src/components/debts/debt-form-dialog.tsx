@@ -180,8 +180,8 @@ export function DebtFormDialog({
                 role="radio"
                 type="button"
               >
-                <span className="block text-[13px] font-semibold">{label}</span>
-                <span className="block text-[12px] text-text-tertiary">{hint}</span>
+                <span className="block text-sm font-semibold">{label}</span>
+                <span className="block text-xs text-text-tertiary">{hint}</span>
               </button>
             ))}
           </div>

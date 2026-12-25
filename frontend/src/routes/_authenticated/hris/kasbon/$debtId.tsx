@@ -18,6 +18,8 @@ import {
 import { DebtFormDialog } from "@/components/debts/debt-form-dialog";
 import { formatDateTime } from "@/components/payslips/payslip-display";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { backLinkClass } from "@/components/shared/detail-list";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,7 +64,7 @@ function KasbonDetailPage() {
   if (query.error || !query.data) {
     return (
       <Card className="space-y-3 p-8">
-        <p className="text-[15px] font-semibold text-text-primary">Kasbon tidak ditemukan</p>
+        <p className="text-base font-semibold text-text-primary">Kasbon tidak ditemukan</p>
         <p className="text-sm text-text-secondary">
           {query.error instanceof Error ? query.error.message : "Data ini mungkin sudah dihapus atau bukan milikmu."}
         </p>
@@ -75,9 +77,9 @@ function KasbonDetailPage() {
 
 function BackLink() {
   return (
-    <Link className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-hr hover:underline" to="/hris/kasbon">
+    <Link className={backLinkClass} to="/hris/kasbon">
       <ArrowLeft className="h-4 w-4" />
-      Kembali ke Kasbon
+      Kasbon
     </Link>
   );
 }
@@ -129,93 +131,94 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
 
   return (
     <div className="space-y-6">
-      <BackLink />
+      <PageHeader
+        back={<BackLink />}
+        description={
+          <>
+            {partyLabel}: <span className="font-medium text-text-primary">{isEmployee ? debt.employee_name : debt.counterparty_name}</span>
+            {!isEmployee && debt.counterparty_contact ? ` · ${debt.counterparty_contact}` : null}
+          </>
+        }
+        meta={
+          <>
+            <DebtStatusPill status={debt.status} />
+            <span className="text-sm text-text-secondary">{debtKindLabels[debt.kind]}</span>
+          </>
+        }
+        title={debt.title}
+      >
+        {actions.review ? (
+          <>
+            <Button onClick={() => setDialog("reject")} type="button" variant="outline">
+              <X className="h-4 w-4" />
+              Tolak
+            </Button>
+            <Button onClick={() => setDialog("approve")} type="button" variant="hr">
+              <Check className="h-4 w-4" />
+              Setujui
+            </Button>
+          </>
+        ) : null}
+        {actions.disburse ? (
+          <Button onClick={() => setDialog("disburse")} type="button" variant="hr">
+            <HandCoins className="h-4 w-4" />
+            Catat pencairan
+          </Button>
+        ) : null}
+        {actions.record_installment ? (
+          <Button onClick={() => setDialog("installment")} type="button" variant="hr">
+            <Plus className="h-4 w-4" />
+            Catat cicilan
+          </Button>
+        ) : null}
+        {actions.submit_repayment && !actions.record_installment ? (
+          <Button onClick={() => setDialog("repayment")} type="button" variant="hr">
+            <Send className="h-4 w-4" />
+            Kirim bukti cicilan
+          </Button>
+        ) : null}
+        {actions.edit ? (
+          <Button onClick={() => setDialog("edit")} type="button" variant="outline">
+            <Pencil className="h-4 w-4" />
+            Ubah
+          </Button>
+        ) : null}
+        {actions.cancel ? (
+          <Button onClick={() => setDialog("cancel")} type="button" variant="ghost">
+            <Ban className="h-4 w-4" />
+            Batalkan
+          </Button>
+        ) : null}
+        {actions.delete ? (
+          <Button aria-label="Hapus kasbon" onClick={() => setDialog("delete")} size="icon" type="button" variant="ghost">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        ) : null}
+      </PageHeader>
 
-      <Card className="p-6 sm:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[12px] font-semibold text-hr">{debtKindLabels[debt.kind]}</span>
-              <DebtStatusPill status={debt.status} />
-            </div>
-            <h3 className="text-[26px] font-[700] leading-tight text-text-primary [text-wrap:balance]">{debt.title}</h3>
-            <p className="text-[14px] text-text-secondary">
-              {partyLabel}: <span className="font-semibold text-text-primary">{isEmployee ? debt.employee_name : debt.counterparty_name}</span>
-              {!isEmployee && debt.counterparty_contact ? ` · ${debt.counterparty_contact}` : null}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 lg:justify-end">
-            {actions.review ? (
-              <>
-                <Button onClick={() => setDialog("reject")} type="button" variant="outline">
-                  <X className="h-4 w-4" />
-                  Tolak
-                </Button>
-                <Button onClick={() => setDialog("approve")} type="button" variant="hr">
-                  <Check className="h-4 w-4" />
-                  Setujui
-                </Button>
-              </>
-            ) : null}
-            {actions.disburse ? (
-              <Button onClick={() => setDialog("disburse")} type="button" variant="hr">
-                <HandCoins className="h-4 w-4" />
-                Catat pencairan
-              </Button>
-            ) : null}
-            {actions.record_installment ? (
-              <Button onClick={() => setDialog("installment")} type="button" variant="hr">
-                <Plus className="h-4 w-4" />
-                Catat cicilan
-              </Button>
-            ) : null}
-            {actions.submit_repayment && !actions.record_installment ? (
-              <Button onClick={() => setDialog("repayment")} type="button" variant="hr">
-                <Send className="h-4 w-4" />
-                Kirim bukti cicilan
-              </Button>
-            ) : null}
-            {actions.edit ? (
-              <Button onClick={() => setDialog("edit")} type="button" variant="outline">
-                <Pencil className="h-4 w-4" />
-                Ubah
-              </Button>
-            ) : null}
-            {actions.cancel ? (
-              <Button onClick={() => setDialog("cancel")} type="button" variant="ghost">
-                <Ban className="h-4 w-4" />
-                Batalkan
-              </Button>
-            ) : null}
-            {actions.delete ? (
-              <Button aria-label="Hapus kasbon" onClick={() => setDialog("delete")} size="icon" type="button" variant="ghost">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            ) : null}
-          </div>
-        </div>
+      <div className="stat-strip">
+        <Amount label="Pinjaman" value={debt.principal_amount} />
+        <Amount label="Terbayar" value={debt.paid_amount} />
+        <Amount label="Sisa" value={running ? debt.outstanding_amount : debt.principal_amount} />
+      </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <Card className="p-5">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-3">
-              <Amount label="Pinjaman" value={debt.principal_amount} />
-              <Amount label="Terbayar" value={debt.paid_amount} />
-              <Amount emphasis label="Sisa" value={running ? debt.outstanding_amount : debt.principal_amount} />
-            </div>
             {running ? <DebtProgress debt={debt} /> : null}
             {debt.pending_amount > 0 ? (
-              <p className="rounded-xl bg-warning-light px-4 py-2.5 text-[13px] text-text-primary">
+              <p className="rounded-xl bg-warning-light px-4 py-2.5 text-sm text-text-primary">
                 {formatIDR(debt.pending_amount)} dari {debt.pending_installment_count} bukti cicilan menunggu verifikasi HR, belum dihitung di sisa.
               </p>
             ) : null}
-            <p className="text-[13px] text-text-secondary">
+            <p className="text-sm text-text-secondary">
               {perMonth
                 ? `Rencana ${debt.planned_installments}× cicilan, sekitar ${formatIDR(perMonth)} per cicilan.`
                 : "Belum ada rencana jumlah cicilan."}
               {debt.due_date ? ` Target lunas ${formatShortDate(debt.due_date)}.` : null}
             </p>
             {debt.notes ? (
-              <p className="whitespace-pre-line rounded-xl bg-surface-muted px-4 py-3 text-[13px] text-text-primary">{debt.notes}</p>
+              <p className="whitespace-pre-line rounded-xl bg-surface-muted px-4 py-3 text-sm text-text-primary">{debt.notes}</p>
             ) : null}
           </div>
 
@@ -266,7 +269,7 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
         </div>
       </Card>
 
-      <Card className="space-y-4 p-6">
+      <Card className="space-y-4 p-5">
         <SectionHeader
           action={
             actions.add_attachments ? (
@@ -279,7 +282,7 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
         <ProofList debtId={debt.id} files={debt.attachments} />
       </Card>
 
-      <Card className="space-y-4 p-6">
+      <Card className="space-y-4 p-5">
         <SectionHeader
           subtitle={
             running
@@ -291,7 +294,7 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
           title="Riwayat cicilan"
         />
         {debt.installments.length === 0 ? (
-          <p className="text-[13px] text-text-tertiary">Belum ada cicilan.</p>
+          <p className="text-sm text-text-tertiary">Belum ada cicilan.</p>
         ) : (
           <ul className="divide-y divide-border">
             {debt.installments.map((installment, index) => (
@@ -387,15 +390,15 @@ function InstallmentRow({
         <span
           className={
             rejected
-              ? "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[12px] font-semibold tabular-nums text-text-tertiary"
-              : "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-hr-light text-[12px] font-semibold tabular-nums text-hr"
+              ? "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-semibold tabular-nums text-text-tertiary"
+              : "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-hr-light text-xs font-semibold tabular-nums text-hr"
           }
         >
           {number}
         </span>
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[14px] text-text-primary">
+            <p className="text-sm text-text-primary">
               <span className={rejected ? "font-semibold tabular-nums text-text-tertiary line-through" : "font-semibold tabular-nums"}>
                 {formatIDR(installment.amount)}
               </span>
@@ -406,12 +409,12 @@ function InstallmentRow({
             </p>
             <InstallmentStatusPill status={installment.status} />
           </div>
-          {installment.notes ? <p className="text-[13px] text-text-secondary">{installment.notes}</p> : null}
+          {installment.notes ? <p className="text-sm text-text-secondary">{installment.notes}</p> : null}
           {rejected && installment.review_notes ? (
-            <p className="text-[13px] text-error-strong">Alasan ditolak: {installment.review_notes}</p>
+            <p className="text-sm text-error-strong">Alasan ditolak: {installment.review_notes}</p>
           ) : null}
           <ProofList debtId={debtId} emptyLabel="Tanpa bukti." files={installment.attachments} />
-          {who ? <p className="text-[12px] text-text-tertiary">{who}</p> : null}
+          {who ? <p className="text-xs text-text-tertiary">{who}</p> : null}
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2 pl-10 sm:pl-0">
@@ -466,13 +469,11 @@ function InstallmentRow({
   );
 }
 
-function Amount({ label, value, emphasis = false }: { label: string; value: number; emphasis?: boolean }) {
+function Amount({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl bg-surface-muted px-3 py-3">
-      <p className="text-[12px] text-text-secondary">{label}</p>
-      <p className={emphasis ? "mt-1 text-[17px] font-[700] tabular-nums text-text-primary" : "mt-1 text-[15px] font-semibold tabular-nums text-text-primary"}>
-        {formatIDR(value)}
-      </p>
+    <div className="p-4">
+      <p className="text-sm text-text-secondary">{label}</p>
+      <p className="mt-1 text-xl font-semibold tracking-[-0.015em] text-text-primary sm:text-2xl">{formatIDR(value)}</p>
     </div>
   );
 }
@@ -483,8 +484,8 @@ function Step({ title, detail, done, tone }: { title: string; detail: string; do
     <li className="flex gap-3">
       <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
       <div className="min-w-0">
-        <p className={done ? "text-[14px] font-semibold text-text-primary" : "text-[14px] font-semibold text-text-tertiary"}>{title}</p>
-        <p className="text-[13px] text-text-secondary">{detail}</p>
+        <p className={done ? "text-sm font-semibold text-text-primary" : "text-sm font-semibold text-text-tertiary"}>{title}</p>
+        <p className="text-sm text-text-secondary">{detail}</p>
       </div>
     </li>
   );
@@ -494,8 +495,8 @@ function SectionHeader({ title, subtitle, action }: { title: string; subtitle: s
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <h4 className="text-[16px] font-semibold text-text-primary">{title}</h4>
-        <p className="mt-0.5 text-[13px] text-text-secondary">{subtitle}</p>
+        <h4 className="text-base font-semibold text-text-primary">{title}</h4>
+        <p className="mt-0.5 text-sm text-text-secondary">{subtitle}</p>
       </div>
       {action}
     </div>

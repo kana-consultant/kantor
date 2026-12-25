@@ -107,7 +107,7 @@ export function DataLegalPanel({ employeeId }: { employeeId: string }) {
   return (
     <section className="space-y-4" data-testid="data-legal-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="flex items-start gap-2 text-[13px] text-text-secondary">
+        <p className="flex items-start gap-2 text-sm text-text-secondary">
           <Scale className="mt-0.5 h-4 w-4 shrink-0 text-hr" />
           Data karyawan yang dicetak di PKWT dan NDA. NIK dan nomor rekening lengkap hanya muncul di PKWT.
         </p>
@@ -131,7 +131,7 @@ export function DataLegalPanel({ employeeId }: { employeeId: string }) {
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3 rounded-xl border border-border/70 p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-[12px] font-[700] uppercase tracking-[0.08em] text-text-secondary">
+              <p className="flex items-center gap-2 text-xs font-medium text-text-secondary">
                 <IdCard className="h-3.5 w-3.5" />
                 Identitas (KTP)
               </p>
@@ -153,7 +153,7 @@ export function DataLegalPanel({ employeeId }: { employeeId: string }) {
             ) : identityVisible ? (
               <CheckList items={identityItems} />
             ) : (
-              <p className="flex items-start gap-2 text-[13px] text-text-secondary">
+              <p className="flex items-start gap-2 text-sm text-text-secondary">
                 <Lock className="mt-0.5 h-4 w-4 shrink-0" />
                 {canViewIdentity
                   ? "Data identitas belum dapat dimuat."
@@ -163,7 +163,7 @@ export function DataLegalPanel({ employeeId }: { employeeId: string }) {
               </p>
             )}
             {!canEditIdentity && identityItems.some((item) => !item.ok) ? (
-              <p className="text-[12px] text-text-tertiary">
+              <p className="text-xs text-text-tertiary">
                 Minta HR dengan izin ubah data identitas untuk melengkapinya.
               </p>
             ) : null}
@@ -171,7 +171,7 @@ export function DataLegalPanel({ employeeId }: { employeeId: string }) {
 
           <div className="space-y-3 rounded-xl border border-border/70 p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[12px] font-[700] uppercase tracking-[0.08em] text-text-secondary">Data karyawan</p>
+              <p className="text-xs font-medium text-text-secondary">Data karyawan</p>
               {canEditEmployee && editing !== "employee" ? (
                 <Button onClick={() => setEditing("employee")} size="xs" type="button" variant="outline">
                   <Pencil className="h-3.5 w-3.5" />
@@ -188,7 +188,7 @@ export function DataLegalPanel({ employeeId }: { employeeId: string }) {
             ) : (
               <CheckList items={employeeItems} />
             )}
-            <p className="text-[12px] text-text-tertiary">
+            <p className="text-xs text-text-tertiary">
               Kontrak dikirim ke email login karyawan (atau email pribadi bila HR memilihnya saat mengirim).
             </p>
           </div>
@@ -202,7 +202,7 @@ function CheckList({ items }: { items: CheckItem[] }) {
   return (
     <dl className="space-y-2">
       {items.map((item) => (
-        <div className="flex items-start gap-2 text-[13px]" data-ok={item.ok ? "true" : "false"} key={item.label}>
+        <div className="flex items-start gap-2 text-sm" data-ok={item.ok ? "true" : "false"} key={item.label}>
           {item.ok ? (
             <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
           ) : (
@@ -331,7 +331,7 @@ function Field({
       </label>
       {children}
       {hint ? <p className="text-xs text-text-secondary">{hint}</p> : null}
-      {error ? <p className="text-[12px] text-error">{error}</p> : null}
+      {error ? <p className="text-xs text-error">{error}</p> : null}
     </div>
   );
 }

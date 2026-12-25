@@ -130,11 +130,19 @@ export interface ReimbursementReminderSetting {
   payment: ReimbursementReminderRuleSetting;
 }
 
+/** Reminds sales about open leads nobody touched for a number of days. */
+export interface LeadFollowUpSetting {
+  enabled: boolean;
+  idle_days: number;
+  channels: { in_app: boolean; whatsapp: boolean };
+}
+
 export interface AdminSettings {
   default_roles: Record<string, RoleReference>;
   auto_create_employee: AutoCreateEmployeeSetting;
   mail_delivery: MailDeliverySetting;
   reimbursement_reminder: ReimbursementReminderSetting;
+  lead_follow_up: LeadFollowUpSetting;
 }
 
 /** Documents-only Gmail settings (payslips, contracts). Never carries the app password. */

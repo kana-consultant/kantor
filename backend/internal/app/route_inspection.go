@@ -9,10 +9,12 @@ import (
 	adminhandler "github.com/kana-consultant/kantor/backend/internal/handler/admin"
 	fileshandler "github.com/kana-consultant/kantor/backend/internal/handler/files"
 	hrishandler "github.com/kana-consultant/kantor/backend/internal/handler/hris"
+	invoicehandler "github.com/kana-consultant/kantor/backend/internal/handler/invoice"
 	legalhandler "github.com/kana-consultant/kantor/backend/internal/handler/legal"
 	marketinghandler "github.com/kana-consultant/kantor/backend/internal/handler/marketing"
 	notificationshandler "github.com/kana-consultant/kantor/backend/internal/handler/notifications"
 	operationalhandler "github.com/kana-consultant/kantor/backend/internal/handler/operational"
+	todayhandler "github.com/kana-consultant/kantor/backend/internal/handler/today"
 	wahandler "github.com/kana-consultant/kantor/backend/internal/handler/whatsapp"
 	"github.com/kana-consultant/kantor/backend/internal/metrics"
 )
@@ -32,6 +34,10 @@ func BuildRouteTableForInspection(cfg config.Config) (chi.Routes, error) {
 		metrics:      metrics.NewRegistry(),
 		legalHandler: legalhandler.NewHandler(nil),
 		debtsHandler: hrishandler.NewDebtsHandler(nil, cfg.UploadsDir),
+
+		projectContractsHandler: operationalhandler.NewProjectContractsHandler(nil),
+		invoicesHandler:         invoicehandler.NewHandler(nil),
+		todayHandler:            todayhandler.New(nil),
 	}
 
 	handler, err := application.buildRouter(

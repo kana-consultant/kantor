@@ -66,7 +66,7 @@ export async function toggleUserActive(userId: string, active: boolean): Promise
 async function requireAccessToken() {
   const session = await ensureAuthenticated();
   if (!session?.tokens.access_token) {
-    throw new ApiError(401, "Session is not available");
+    throw new ApiError(401, "Sesi tidak tersedia");
   }
   return session.tokens.access_token;
 }

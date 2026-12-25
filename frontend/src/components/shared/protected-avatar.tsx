@@ -106,16 +106,33 @@ export function ProtectedAvatar({
     );
   }
 
+  const initials = initialsOf(name ?? alt);
+
   return (
     <div
       aria-hidden="true"
       className={cn(
-        "flex items-center justify-center rounded-full bg-surface-muted text-text-secondary",
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-module-light text-module-dark",
         className,
         fallbackClassName,
       )}
     >
-      <UserRound className={cn("h-1/2 w-1/2", iconClassName)} />
+      {initials ? (
+        <svg className="h-full w-full" viewBox="0 0 40 40">
+          <text dominantBaseline="central" fill="currentColor" fontSize="15" fontWeight="600" textAnchor="middle" x="20" y="20.5">
+            {initials}
+          </text>
+        </svg>
+      ) : (
+        <UserRound className={cn("h-1/2 w-1/2", iconClassName)} />
+      )}
     </div>
   );
+}
+
+/** "Eka Putri Lestari" is EL: first and last name. */
+function initialsOf(name?: string | null) {
+  const words = (name ?? "").trim().split(/\s+/).filter((word) => /^\p{L}/u.test(word));
+  const last = words.length > 1 ? words[words.length - 1] : undefined;
+  return `${words[0]?.charAt(0) ?? ""}${last?.charAt(0) ?? ""}`.toUpperCase();
 }

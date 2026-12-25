@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { CircleDollarSign, Pencil, Plus, Receipt, TimerReset, Trash2 } from "lucide-react";
 import { z } from "zod";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, type DataTableColumn, type SortState } from "@/components/shared/data-table";
 import { ExportButton } from "@/components/shared/export-button";
 import { FormModal } from "@/components/shared/form-modal";
@@ -279,7 +280,7 @@ function ReimbursementsPage() {
   const toggleSelect = (id: string) =>
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (!next.delete(id)) next.add(id);
       return next;
     });
   const selectAll = () => setSelectedIds(new Set(reimbursements.map((r) => r.id)));
@@ -314,25 +315,25 @@ function ReimbursementsPage() {
     },
     {
       id: "title",
-      header: "Request",
+      header: "Pengajuan",
       accessor: "title",
       sortable: true,
       cell: (item) => (
         <div className="space-y-1">
           <p className="font-semibold text-text-primary">{item.title}</p>
-          <p className="text-[13px] text-text-secondary">{item.employee_name}</p>
+          <p className="text-sm text-text-secondary">{item.employee_name}</p>
         </div>
       ),
     },
     {
       id: "category",
-      header: "Category",
+      header: "Kategori",
       accessor: "category",
       sortable: true,
       cell: (item) => (
         <div className="space-y-1">
           <p className="text-sm text-text-primary">{item.category}</p>
-          <p className="text-[13px] text-text-secondary">
+          <p className="text-sm text-text-secondary">
             {formatCalendarDate(item.transaction_date)}
           </p>
         </div>
@@ -340,12 +341,12 @@ function ReimbursementsPage() {
     },
     {
       id: "amount",
-      header: "Amount",
+      header: "Nominal",
       accessor: "amount",
       numeric: true,
       align: "right",
       sortable: true,
-      cell: (item) => <span className="font-mono tabular-nums">{formatIDR(item.amount)}</span>,
+      cell: (item) => <span className="tabular-nums">{formatIDR(item.amount)}</span>,
     },
     {
       id: "status",
@@ -356,14 +357,14 @@ function ReimbursementsPage() {
     },
     {
       id: "attachments",
-      header: "Attachments",
+      header: "Lampiran",
       accessor: "attachments",
       align: "right",
-      cell: (item) => <span className="font-mono tabular-nums text-text-secondary">{item.attachments.length}</span>,
+      cell: (item) => <span className="tabular-nums text-text-secondary">{item.attachments.length}</span>,
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (item) => (
         <div className="flex items-center justify-end gap-2">
@@ -390,11 +391,11 @@ function ReimbursementsPage() {
             </>
           ) : null}
           <Link
-            className={buttonVariants({ size: "sm" })}
+            className={buttonVariants({ size: "sm", variant: "outline" })}
             params={{ reimbursementId: item.id }}
             to="/hris/reimbursements/$reimbursementId"
           >
-            Open detail
+            Buka detail
           </Link>
         </div>
       ),
@@ -403,104 +404,92 @@ function ReimbursementsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">
-              HRIS reimbursements
-            </p>
-            <h3 className="text-[28px] font-[700] text-text-primary">Reimbursement workflow</h3>
-            <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-text-secondary">
-              Submit claims, attach supporting files, and track approval through payout.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <PermissionGate permission={permissions.hrisReimbursementView}>
-              <ExportButton
-                endpoint="/hris/reimbursements/export"
-                filename="reimbursements-report"
-                filters={{
-                  employee: filters.employee,
-                  month: filters.month,
-                  status: filters.status,
-                  year: filters.year,
-                }}
-                formats={["pdf", "xlsx"]}
-              />
-            </PermissionGate>
-            <PermissionGate permission={permissions.hrisReimbursementCreate}>
-              <Button onClick={() => setShowForm(true)} type="button">
-                <Plus className="h-4 w-4" />
-                Submit reimbursement
-              </Button>
-            </PermissionGate>
-          </div>
-        </div>
-      </Card>
+      <PageHeader
+        description="Ajukan klaim, lampirkan bukti, dan pantau sampai dibayar."
+        title="Reimbursement"
+      >
+        <PermissionGate permission={permissions.hrisReimbursementView}>
+          <ExportButton
+            endpoint="/hris/reimbursements/export"
+            filename="reimbursements-report"
+            filters={{
+              employee: filters.employee,
+              month: filters.month,
+              status: filters.status,
+              year: filters.year,
+            }}
+            formats={["pdf", "xlsx"]}
+          />
+        </PermissionGate>
+        <PermissionGate permission={permissions.hrisReimbursementCreate}>
+          <Button onClick={() => setShowForm(true)} type="button">
+            <Plus className="h-4 w-4" />
+            Ajukan reimbursement
+          </Button>
+        </PermissionGate>
+      </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="stat-strip">
         <StatCard
-          helper="Requests waiting for approval"
+          helper="Menunggu persetujuan"
           icon={TimerReset}
-          label="Awaiting review"
+          label="Menunggu review"
           tone="warning"
           value={String(summaryQuery.data?.counts_by_status?.submitted ?? 0)}
         />
         <StatCard
-          helper="Requests already approved"
+          helper="Sudah disetujui"
           icon={Receipt}
-          label="Approved requests"
+          label="Pengajuan disetujui"
           tone="success"
           value={String(summaryQuery.data?.counts_by_status?.approved ?? 0)}
         />
         <StatCard
-          helper={canMarkPaid ? "Approval and payout access active" : canReview ? "Approval access active" : "Self-service mode"}
+          helper={canMarkPaid ? "Bisa menyetujui dan membayar" : canReview ? "Bisa menyetujui" : "Mode pribadi"}
           icon={CircleDollarSign}
-          label="Approved this month"
+          label="Disetujui bulan ini"
           mono
           tone="hr"
           value={formatIDR(summaryQuery.data?.approved_amount_month ?? 0)}
         />
       </div>
 
-      <Card className="p-6">
-        <div className="grid gap-3 lg:grid-cols-5">
-          <select
-            className="field-select"
-            onChange={(event) => setFilters((prev) => ({ ...prev, status: event.target.value, page: 1 }))}
-            value={filters.status}
-          >
-            <option value="">All statuses</option>
-            <option value="submitted">Submitted</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-            <option value="paid">Paid</option>
-          </select>
-          <select
-            className="field-select"
-            onChange={(event) => setFilters((prev) => ({ ...prev, employee: event.target.value, page: 1 }))}
-            value={filters.employee}
-          >
-            <option value="">All employees</option>
-            {employees.map((employee) => (
-              <option key={employee.id} value={employee.id}>
-                {employee.full_name}
-              </option>
-            ))}
-          </select>
-          <Input onChange={(event) => setFilters((prev) => ({ ...prev, month: event.target.value, page: 1 }))} placeholder="Month" type="number" value={filters.month} />
-          <Input onChange={(event) => setFilters((prev) => ({ ...prev, year: event.target.value, page: 1 }))} placeholder="Year" type="number" value={filters.year} />
-          <select
-            className="field-select"
-            onChange={(event) => setFilters((prev) => ({ ...prev, perPage: Number(event.target.value), page: 1 }))}
-            value={filters.perPage}
-          >
-            <option value={10}>10 per page</option>
-            <option value={20}>20 per page</option>
-            <option value={50}>50 per page</option>
-          </select>
-        </div>
-      </Card>
+      <div className="filter-bar">
+        <select
+          className="field-select"
+          onChange={(event) => setFilters((prev) => ({ ...prev, status: event.target.value, page: 1 }))}
+          value={filters.status}
+        >
+          <option value="">Semua status</option>
+          <option value="submitted">Diajukan</option>
+          <option value="approved">Disetujui</option>
+          <option value="rejected">Ditolak</option>
+          <option value="paid">Dibayar</option>
+        </select>
+        <select
+          className="field-select"
+          onChange={(event) => setFilters((prev) => ({ ...prev, employee: event.target.value, page: 1 }))}
+          value={filters.employee}
+        >
+          <option value="">Semua karyawan</option>
+          {employees.map((employee) => (
+            <option key={employee.id} value={employee.id}>
+              {employee.full_name}
+            </option>
+          ))}
+        </select>
+        <Input onChange={(event) => setFilters((prev) => ({ ...prev, month: event.target.value, page: 1 }))} placeholder="Bulan" type="number" value={filters.month} />
+        <Input onChange={(event) => setFilters((prev) => ({ ...prev, year: event.target.value, page: 1 }))} placeholder="Tahun" type="number" value={filters.year} />
+        <select
+          className="field-select"
+          onChange={(event) => setFilters((prev) => ({ ...prev, perPage: Number(event.target.value), page: 1 }))}
+          value={filters.perPage}
+        >
+          <option value={10}>10 per halaman</option>
+          <option value={20}>20 per halaman</option>
+          <option value={50}>50 per halaman</option>
+        </select>
+      </div>
 
       <FormModal
         isLoading={createMutation.isPending}
@@ -508,9 +497,9 @@ function ReimbursementsPage() {
         onClose={() => setShowForm(false)}
         onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
         size="lg"
-        submitLabel="Submit claim"
-        title="Submit reimbursement"
-        subtitle="Capture the expense detail, transaction date, and supporting evidence in one focused dialog."
+        submitLabel="Ajukan klaim"
+        title="Ajukan reimbursement"
+        subtitle="Isi rincian pengeluaran, tanggal transaksi, dan bukti pendukung."
       >
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
@@ -527,7 +516,7 @@ function ReimbursementsPage() {
                     </option>
                   ))}
                 </select>
-                {form.formState.errors.employee_id ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.employee_id.message}</p> : null}
+                {form.formState.errors.employee_id ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.employee_id.message}</p> : null}
               </>
             ) : (
               <p className="flex h-9 items-center rounded-md border border-border bg-surface-muted px-3 text-sm text-text-primary">
@@ -540,14 +529,14 @@ function ReimbursementsPage() {
               Kategori<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...form.register("category")} placeholder="Kategori" />
-            {form.formState.errors.category ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.category.message}</p> : null}
+            {form.formState.errors.category ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.category.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Judul<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...form.register("title")} placeholder="Judul" />
-            {form.formState.errors.title ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.title.message}</p> : null}
+            {form.formState.errors.title ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.title.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
@@ -565,21 +554,21 @@ function ReimbursementsPage() {
                 />
               )}
             />
-            {form.formState.errors.amount ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.amount.message}</p> : null}
+            {form.formState.errors.amount ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.amount.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Tanggal transaksi<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...form.register("transaction_date")} type="date" />
-            {form.formState.errors.transaction_date ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.transaction_date.message}</p> : null}
+            {form.formState.errors.transaction_date ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.transaction_date.message}</p> : null}
           </div>
           <div className="lg:col-span-2">
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Deskripsi
             </label>
             <Input {...form.register("description")} placeholder="Deskripsi (opsional)" />
-            {form.formState.errors.description ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{form.formState.errors.description.message}</p> : null}
+            {form.formState.errors.description ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.description.message}</p> : null}
           </div>
           <div className="lg:col-span-2">
             <AttachmentPicker
@@ -609,14 +598,14 @@ function ReimbursementsPage() {
               Kategori<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...editForm.register("category")} placeholder="Kategori" />
-            {editForm.formState.errors.category ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{editForm.formState.errors.category.message}</p> : null}
+            {editForm.formState.errors.category ? <p className="mt-1 text-xs font-medium text-priority-high">{editForm.formState.errors.category.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Judul<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...editForm.register("title")} placeholder="Judul" />
-            {editForm.formState.errors.title ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{editForm.formState.errors.title.message}</p> : null}
+            {editForm.formState.errors.title ? <p className="mt-1 text-xs font-medium text-priority-high">{editForm.formState.errors.title.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
@@ -634,21 +623,21 @@ function ReimbursementsPage() {
                 />
               )}
             />
-            {editForm.formState.errors.amount ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{editForm.formState.errors.amount.message}</p> : null}
+            {editForm.formState.errors.amount ? <p className="mt-1 text-xs font-medium text-priority-high">{editForm.formState.errors.amount.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Tanggal transaksi<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input {...editForm.register("transaction_date")} type="date" />
-            {editForm.formState.errors.transaction_date ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{editForm.formState.errors.transaction_date.message}</p> : null}
+            {editForm.formState.errors.transaction_date ? <p className="mt-1 text-xs font-medium text-priority-high">{editForm.formState.errors.transaction_date.message}</p> : null}
           </div>
           <div className="lg:col-span-2">
             <label className="mb-1 block text-sm font-medium text-text-primary">
               Deskripsi
             </label>
             <Input {...editForm.register("description")} placeholder="Deskripsi (opsional)" />
-            {editForm.formState.errors.description ? <p className="mt-1 text-[12px] font-[500] text-priority-high">{editForm.formState.errors.description.message}</p> : null}
+            {editForm.formState.errors.description ? <p className="mt-1 text-xs font-medium text-priority-high">{editForm.formState.errors.description.message}</p> : null}
           </div>
           <div className="lg:col-span-2">
             <label className="mb-1 block text-sm font-medium text-text-primary">Lampiran saat ini</label>
@@ -739,7 +728,7 @@ function ReimbursementsPage() {
             ) : null}
             {allSelectedSubmitted && canReview ? (
               <Button onClick={() => { setBulkNotes(""); setBulkApproveOpen(true); }} size="sm" type="button">
-                Approve {selectedIds.size} item
+                Setujui {selectedIds.size} item
               </Button>
             ) : null}
             {allSelectedApproved && canMarkPaid ? (
@@ -753,7 +742,7 @@ function ReimbursementsPage() {
 
       {bulkApproveOpen ? (
         <BulkConfirmDialog
-          confirmLabel="Approve semua"
+          confirmLabel="Setujui semua"
           isPending={bulkApproveMutation.isPending}
           items={selectedItems}
           notes={bulkNotes}
@@ -761,7 +750,7 @@ function ReimbursementsPage() {
           onConfirm={() => bulkApproveMutation.mutate()}
           onNotesChange={setBulkNotes}
           notesPlaceholder="Catatan untuk semua item..."
-          title={`Approve ${selectedIds.size} reimbursement?`}
+          title={`Setujui ${selectedIds.size} reimbursement?`}
           subtitle="Semua item yang dipilih akan disetujui sekaligus."
           total={selectedTotal}
         />
@@ -796,9 +785,9 @@ function ReimbursementsPage() {
             sortOrder: nextSort?.direction ?? "desc",
           }))
         }
-        emptyActionLabel={hasPermission(permissions.hrisReimbursementCreate) ? "Submit reimbursement" : undefined}
-        emptyDescription="No reimbursement requests match the current filter."
-        emptyTitle="No reimbursements found"
+        emptyActionLabel={hasPermission(permissions.hrisReimbursementCreate) ? "Ajukan reimbursement" : undefined}
+        emptyDescription="Tidak ada pengajuan yang cocok dengan filter ini."
+        emptyTitle="Reimbursement tidak ditemukan"
         getRowId={(item) => item.id}
         loading={reimbursementsQuery.isLoading}
         loadingRows={6}
@@ -856,7 +845,7 @@ function AttachmentPicker({
             {usedSlots}/{maxReimbursementAttachmentFiles} file digunakan
           </p>
         </div>
-        <label className={`inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-semibold transition ${
+        <label className={`inline-flex h-9 shrink-0 items-center justify-center self-start whitespace-nowrap rounded-lg border px-4 text-sm font-semibold transition-colors ${
           inputDisabled
             ? "cursor-not-allowed border-border bg-surface text-text-tertiary"
             : "cursor-pointer border-border bg-surface text-text-primary hover:bg-surface-muted"
@@ -1018,7 +1007,7 @@ function BulkConfirmDialog({
             {employeeGroups.map((g) => (
               <div className="flex items-center justify-between px-4 py-1.5 text-sm" key={g.name}>
                 <span className="text-text-secondary">{g.name} <span className="text-text-tertiary">({g.count} item)</span></span>
-                <span className="font-mono tabular-nums text-text-primary">{formatIDR(g.total)}</span>
+                <span className="tabular-nums text-text-primary">{formatIDR(g.total)}</span>
               </div>
             ))}
           </div>

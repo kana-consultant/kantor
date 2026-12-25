@@ -68,7 +68,7 @@ export function ContractPdfPreview({
   if (state.kind === "loading") {
     return (
       <div className="flex h-[520px] items-center justify-center rounded-2xl border border-border/70 bg-surface-muted/60 text-sm text-text-secondary">
-        <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+        <LoaderCircle className="h-4 w-4 animate-spin" />
         Memuat pratinjau PDF...
       </div>
     );

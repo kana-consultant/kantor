@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { IdCard, Lock, Pencil, Save, ShieldAlert } from "lucide-react";
+import { Lock, Pencil, Save, ShieldAlert } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -133,9 +133,9 @@ const serverFieldMap: Record<string, keyof IdentityFormInput> = {
 
 const inputClass = "focus-visible:border-hr focus-visible:ring-hr/10";
 const selectClass =
-  "flex h-11 w-full rounded-xl border border-border/70 bg-surface-muted/90 px-3.5 text-[14px] text-text-primary outline-none transition-all duration-150 focus-visible:border-hr focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
+  "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3.5 text-sm text-text-primary outline-none transition-all duration-150 focus-visible:border-hr focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
 const textareaClass =
-  "min-h-24 w-full rounded-xl border border-border/70 bg-surface-muted/90 px-3.5 py-2 text-[14px] text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-hr focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
+  "min-h-24 w-full rounded-lg border border-border-strong bg-input px-3.5 py-2 text-sm text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-hr focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
 
 export function IdentityCard({
   canEdit,
@@ -154,18 +154,13 @@ export function IdentityCard({
   const visible = profile?.identity_visible ?? false;
 
   return (
-    <Card className="space-y-5 p-6">
+    <Card className="space-y-4 p-5">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="rounded-md bg-hr-light p-3 text-hr">
-            <IdCard className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="font-display text-[18px] font-[700] text-text-primary">Data Identitas</h3>
-            <p className="mt-1 text-sm text-text-secondary">
-              Data sesuai KTP untuk kontrak kerja. Disimpan terenkripsi dan setiap akses tercatat di audit.
-            </p>
-          </div>
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Data identitas</h2>
+          <p className="mt-0.5 text-sm text-text-secondary">
+            Data sesuai KTP untuk kontrak kerja. Disimpan terenkripsi dan setiap akses tercatat di audit.
+          </p>
         </div>
         {canEdit && !isEditing && profile ? (
           <Button onClick={() => setIsEditing(true)} size="sm" type="button" variant="outline">
@@ -189,7 +184,7 @@ export function IdentityCard({
       ) : visible && profile.identity ? (
         <IdentityView identity={profile.identity} personalEmail={profile.personal_email ?? ""} />
       ) : (
-        <div className="flex items-start gap-3 rounded-[22px] border border-border/70 bg-background/70 p-4 text-sm text-text-secondary">
+        <div className="flex items-start gap-3 rounded-lg bg-surface-muted p-3 text-sm text-text-secondary">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
             Anda tidak memiliki izin melihat data identitas karyawan.
@@ -226,14 +221,14 @@ function IdentityView({ identity, personalEmail }: { identity: HRIdentity; perso
   ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
       {items.map((item) => (
         <div
-          className={`rounded-[22px] border border-border/70 bg-background/70 p-4${item.wide ? " md:col-span-2" : ""}`}
+          className={item.wide ? "min-w-0 md:col-span-2" : "min-w-0"}
           key={item.label}
         >
-          <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{item.label}</p>
-          <p className="mt-2 whitespace-pre-line break-words text-sm font-semibold">{item.value}</p>
+          <p className="text-sm text-text-secondary">{item.label}</p>
+          <p className="mt-0.5 whitespace-pre-line break-words text-sm font-medium text-text-primary">{item.value}</p>
         </div>
       ))}
       {identity.has_nik ? (

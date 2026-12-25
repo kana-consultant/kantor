@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle2, Clock, Pencil, RefreshCw, ShieldAlert, Trash2, XCircle } from "lucide-react";
 
+import { backLinkClass } from "@/components/shared/detail-list";
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,7 +12,6 @@ import {
   DNSPill,
   DomainFormDialog,
   daysUntil,
-  formatDateTime,
   fromDomain,
   relativeTime,
 } from "@/components/domain/shared";
@@ -18,6 +19,8 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/date";
+import { statusLabel } from "@/lib/status-label";
 import { deleteDomain, domainKeys, getDomain } from "@/services/operational-domains";
 import { toast } from "@/stores/toast-store";
 import type { Domain, DomainHealthEvent } from "@/types/domain";
@@ -59,7 +62,7 @@ function DomainDetailPage() {
   });
 
   if (detailQuery.isLoading) {
-    return <div className="p-6 text-text-tertiary">Loading…</div>;
+    return <div className="p-6 text-text-tertiary">Memuat…</div>;
   }
   if (!detail) {
     return (
@@ -74,47 +77,44 @@ function DomainDetailPage() {
   const days = daysUntil(domain.expiry_date);
 
   return (
-    <div className="space-y-5 p-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <Link to="/operational/domains" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-info">
+        <Link to="/operational/domains" className={backLinkClass}>
           <ArrowLeft className="h-4 w-4" /> Semua Domain
         </Link>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => detailQuery.refetch()}>
-            <RefreshCw className={cn("mr-1 h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Refresh
+            <RefreshCw className={cn("h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Muat ulang
           </Button>
           {canEdit && (
             <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              <Pencil className="mr-1 h-4 w-4" /> Edit
+              <Pencil className="h-4 w-4" /> Edit
             </Button>
           )}
           {canDelete && (
             <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="mr-1 h-4 w-4" /> Hapus
+              <Trash2 className="h-4 w-4" /> Hapus
             </Button>
           )}
         </div>
       </div>
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{domain.name}</h1>
-          <p className="text-sm text-text-secondary">{domain.registrar || "Tanpa registrar"}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {domain.dns_check_enabled && <DNSPill status={domain.dns_last_status} />}
-          {domain.dns_alert_active && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-medium text-error">
-              <ShieldAlert className="h-3 w-3" /> Alert aktif
-            </span>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        description={domain.registrar || "Tanpa registrar"}
+        title={domain.name}
+      >
+        {domain.dns_check_enabled && <DNSPill status={domain.dns_last_status} />}
+        {domain.dns_alert_active && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-medium text-error">
+            <ShieldAlert className="h-3 w-3" /> Alert aktif
+          </span>
+        )}
+      </PageHeader>
 
       <Card className="grid gap-3 p-4 md:grid-cols-3">
-        <Field label="Status" value={<span className="capitalize">{domain.status}</span>} />
+        <Field label="Status" value={statusLabel(domain.status)} />
         <Field
-          label="Expiry date"
+          label="Tanggal kedaluwarsa"
           value={
             domain.expiry_date
               ? <span className={cn(
@@ -127,20 +127,20 @@ function DomainDetailPage() {
                   {domain.expiry_date}
                   {days !== null && (
                     <span className="ml-1 text-xs">
-                      ({days < 0 ? `expired ${-days} hari lalu` : `${days} hari lagi`})
+                      ({days < 0 ? `kedaluwarsa ${-days} hari lalu` : `${days} hari lagi`})
                     </span>
                   )}
                 </span>
               : "—"
           }
         />
-        <Field label="Billing" value={domain.cost_amount ? `${domain.cost_currency} ${domain.cost_amount.toLocaleString("id-ID")} / ${domain.billing_cycle === "yearly" ? "tahun" : "bulan"}` : "—"} />
+        <Field label="Tagihan" value={domain.cost_amount ? `${domain.cost_currency} ${domain.cost_amount.toLocaleString("id-ID")} / ${domain.billing_cycle === "yearly" ? "tahun" : "bulan"}` : "—"} />
         <Field label="Nameservers" value={domain.nameservers.length ? domain.nameservers.join(", ") : "—"} />
-        <Field label="Tags" value={domain.tags.length ? domain.tags.join(", ") : "—"} />
-        <Field label="Last DNS check" value={relativeTime(domain.dns_last_check_at)} />
+        <Field label="Tag" value={domain.tags.length ? domain.tags.join(", ") : "—"} />
+        <Field label="Cek DNS terakhir" value={relativeTime(domain.dns_last_check_at)} />
         {domain.notes && (
           <div className="col-span-full">
-            <div className="text-xs uppercase text-text-tertiary">Notes</div>
+            <div className="text-xs text-text-tertiary">Catatan</div>
             <p className="mt-1 whitespace-pre-wrap rounded bg-surface-muted p-2 text-sm">{domain.notes}</p>
           </div>
         )}
@@ -182,7 +182,7 @@ function DomainDetailPage() {
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs uppercase text-text-tertiary">{label}</div>
+      <div className="text-xs text-text-tertiary">{label}</div>
       <div className="mt-0.5 text-sm font-medium">{value}</div>
     </div>
   );
@@ -192,18 +192,18 @@ function DNSSection({ domain }: { domain: Domain }) {
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-base font-semibold">DNS Resolution Check</h2>
+        <h2 className="text-base font-semibold">Cek DNS</h2>
         <p className="text-xs text-text-tertiary">
           {domain.dns_check_enabled
             ? `Berjalan tiap ${domain.dns_check_interval_seconds}s. Probe terbaru: ${relativeTime(domain.dns_last_check_at)}.`
-            : "Disabled. Aktifkan via tombol Edit."}
+            : "Nonaktif. Aktifkan lewat tombol Edit."}
         </p>
       </div>
       {domain.dns_check_enabled ? (
         <Card className="p-4">
           <div className="grid gap-3 md:grid-cols-2">
             <Field
-              label="Last status"
+              label="Status terakhir"
               value={
                 <span className="inline-flex items-center gap-2">
                   {domain.dns_last_status === "up"
@@ -211,13 +211,13 @@ function DNSSection({ domain }: { domain: Domain }) {
                     : domain.dns_last_status === "down"
                     ? <XCircle className="h-4 w-4 text-error" />
                     : <Clock className="h-4 w-4 text-text-tertiary" />}
-                  <span className="capitalize">{domain.dns_last_status}</span>
+                  <span>{statusLabel(domain.dns_last_status)}</span>
                 </span>
               }
             />
-            <Field label="Resolved IPs" value={domain.dns_last_resolved_ips.length ? domain.dns_last_resolved_ips.join(", ") : "—"} />
-            <Field label="Expected IP" value={domain.dns_expected_ip || "—"} />
-            <Field label="Consecutive fails" value={domain.dns_consecutive_fails > 0 ? <span className="text-error">{domain.dns_consecutive_fails}</span> : "0"} />
+            <Field label="IP terdeteksi" value={domain.dns_last_resolved_ips.length ? domain.dns_last_resolved_ips.join(", ") : "—"} />
+            <Field label="IP yang diharapkan" value={domain.dns_expected_ip || "—"} />
+            <Field label="Gagal beruntun" value={domain.dns_consecutive_fails > 0 ? <span className="text-error">{domain.dns_consecutive_fails}</span> : "0"} />
           </div>
           {domain.dns_last_error && (
             <div className="mt-3 rounded bg-error-light px-2 py-1 text-xs text-error">{domain.dns_last_error}</div>
@@ -234,16 +234,16 @@ function WhoisSection({ domain }: { domain: Domain }) {
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-base font-semibold">WHOIS Auto-Sync</h2>
+        <h2 className="text-base font-semibold">Sinkron WHOIS otomatis</h2>
         <p className="text-xs text-text-tertiary">
           {domain.whois_sync_enabled
-            ? `Sinkron tiap 24 jam. Update field expiry_date kalau registry merespon.`
-            : "Disabled. Aktifkan via tombol Edit."}
+            ? "Sinkron tiap 24 jam. Tanggal kedaluwarsa diperbarui kalau registry merespons."
+            : "Nonaktif. Aktifkan lewat tombol Edit."}
         </p>
       </div>
       <Card className="p-4">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Last sync" value={relativeTime(domain.whois_last_sync_at)} />
+          <Field label="Sinkron terakhir" value={relativeTime(domain.whois_last_sync_at)} />
           <Field
             label="Status"
             value={domain.whois_last_error
@@ -275,8 +275,8 @@ function EventsSection({ events }: { events: DomainHealthEvent[] }) {
           <table className="w-full text-xs">
             <thead className="bg-surface-muted text-left text-text-tertiary">
               <tr>
-                <th className="px-3 py-2">Time</th>
-                <th className="px-3 py-2">Type</th>
+                <th className="px-3 py-2">Waktu</th>
+                <th className="px-3 py-2">Tipe</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Detail</th>
               </tr>
@@ -287,11 +287,11 @@ function EventsSection({ events }: { events: DomainHealthEvent[] }) {
                   <td className="px-3 py-2">{formatDateTime(e.created_at)}</td>
                   <td className="px-3 py-2 uppercase">{e.event_type}</td>
                   <td className={cn(
-                    "px-3 py-2 capitalize",
+                    "px-3 py-2",
                     e.status === "up" || e.status === "synced" ? "text-success"
                     : e.status === "down" || e.status === "error" ? "text-error"
                     : "",
-                  )}>{e.status}</td>
+                  )}>{statusLabel(e.status)}</td>
                   <td className="px-3 py-2 text-text-secondary">{e.detail || "—"}</td>
                 </tr>
               ))}

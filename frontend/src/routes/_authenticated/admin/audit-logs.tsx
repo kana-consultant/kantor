@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { JsonDiffViewer } from "@/components/shared/json-diff-viewer";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
@@ -19,7 +20,6 @@ import { OverviewSkeleton } from "@/components/shared/skeletons";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useRBAC } from "@/hooks/use-rbac";
@@ -62,12 +62,12 @@ const moduleOptions = [
 
 const actionOptions = [
   { value: "", label: "Semua Aksi" },
-  { value: "create", label: "Create" },
-  { value: "update", label: "Update" },
-  { value: "delete", label: "Delete" },
-  { value: "view", label: "View" },
-  { value: "approve", label: "Approve" },
-  { value: "reject", label: "Reject" },
+  { value: "create", label: "Buat" },
+  { value: "update", label: "Ubah" },
+  { value: "delete", label: "Hapus" },
+  { value: "view", label: "Lihat" },
+  { value: "approve", label: "Setujui" },
+  { value: "reject", label: "Tolak" },
   { value: "login", label: "Login" },
   { value: "logout", label: "Logout" },
 ];
@@ -122,7 +122,7 @@ function AuditLogsPage() {
   const columns: Array<DataTableColumn<AuditLogItem>> = [
     {
       id: "timestamp",
-      header: "Timestamp",
+      header: "Waktu",
       accessor: "created_at",
       sortable: true,
       widthClassName: "min-w-[180px]",
@@ -134,7 +134,7 @@ function AuditLogsPage() {
     },
     {
       id: "user",
-      header: "User",
+      header: "Pengguna",
       sortable: true,
       accessor: "user_name",
       mobilePrimary: true,
@@ -151,21 +151,21 @@ function AuditLogsPage() {
     },
     {
       id: "module",
-      header: "Module",
+      header: "Modul",
       accessor: "module",
       sortable: true,
       cell: (row) => <StatusBadge status={row.module} variant="module" />,
     },
     {
       id: "action",
-      header: "Action",
+      header: "Aksi",
       accessor: "action",
       sortable: true,
       cell: (row) => <StatusBadge status={row.action} variant="audit-action" />,
     },
     {
       id: "resource",
-      header: "Resource",
+      header: "Data",
       accessor: "resource",
       sortable: true,
       cell: (row) => (
@@ -177,19 +177,19 @@ function AuditLogsPage() {
     },
     {
       id: "resource_id",
-      header: "Resource ID",
+      header: "ID data",
       accessor: "resource_id",
       sortable: true,
       widthClassName: "min-w-[170px]",
       cell: (row) => {
         const resourceLink = resolveResourceLink(row);
         if (!resourceLink) {
-          return <code className="font-mono text-[12px] text-text-secondary">{row.resource_id}</code>;
+          return <code className="font-mono text-xs text-text-secondary">{row.resource_id}</code>;
         }
 
         return (
           <a
-            className="font-mono text-[12px] text-module underline-offset-4 hover:underline"
+            className="font-mono text-xs text-module underline-offset-4 hover:underline"
             href={resourceLink}
           >
             {row.resource_id}
@@ -204,7 +204,7 @@ function AuditLogsPage() {
       sortable: true,
       hideOnMobile: true,
       widthClassName: "min-w-[140px]",
-      cell: (row) => <span className="font-mono text-[12px] text-text-secondary">{row.ip_address || "-"}</span>,
+      cell: (row) => <span className="font-mono text-xs text-text-secondary">{row.ip_address || "-"}</span>,
     },
   ];
 
@@ -229,53 +229,42 @@ function AuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-5 sm:p-6">
-        <div className="flex flex-col gap-4 border-b border-border/80 pb-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-error">Admin</p>
-          <h1 className="mt-2 font-display text-[24px] font-[700] tracking-[-0.02em] text-text-primary sm:text-[28px]">
-            Audit Logs
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-            Telusuri perubahan penting lintas modul, lihat diff JSON, dan export jejak audit untuk investigasi atau compliance review.
-          </p>
-          </div>
-          {canExport ? (
-            <Button className="w-full sm:w-auto" onClick={() => void downloadExport()} type="button" variant="outline">
-              <Download className="h-4 w-4" />
-              Export CSV
-            </Button>
-          ) : null}
-        </div>
-      </Card>
+      <PageHeader
+        description="Telusuri perubahan penting lintas modul, lihat detailnya, dan export jejak audit."
+        title="Log Audit"
+      >
+        {canExport ? (
+          <Button onClick={() => void downloadExport()} type="button" variant="outline">
+            <Download className="h-4 w-4" />
+            Export CSV
+          </Button>
+        ) : null}
+      </PageHeader>
 
       {summaryQuery.isLoading ? (
         <OverviewSkeleton />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="stat-strip">
           <StatCard
             icon={ScrollText}
-            label="Total Logs Today"
-            tone="error"
+            label="Total log hari ini"
             value={String(summary?.total_today ?? 0)}
           />
           <StatCard
             icon={CalendarClock}
-            label="Total Logs This Week"
+            label="Total log minggu ini"
             tone="info"
             value={String(summary?.total_week ?? 0)}
           />
           <StatCard
             icon={Shield}
-            label="Most Active Module"
-            tone={moduleTone(mostActiveModule?.key)}
+            label="Modul teraktif"
             value={moduleLabel(mostActiveModule)}
             helper={mostActiveModule ? `${mostActiveModule.count} log tercatat` : "Belum ada data"}
           />
           <StatCard
             icon={UserRound}
-            label="Most Active User"
-            tone="warning"
+            label="Pengguna teraktif"
             value={mostActiveUser?.user_name ?? "-"}
             helper={mostActiveUser ? `${mostActiveUser.count} aksi | ${mostActiveUser.user_email || "tanpa email"}` : "Belum ada data"}
           />
@@ -284,18 +273,18 @@ function AuditLogsPage() {
 
       <div className="flex items-center justify-between gap-3 lg:hidden">
         <div>
-          <p className="text-sm font-semibold text-text-primary">Filters</p>
+          <p className="text-sm font-semibold text-text-primary">Filter</p>
           <p className="text-xs text-text-secondary">Persempit hasil sebelum buka detail log.</p>
         </div>
         <Button onClick={() => setShowFilters((current) => !current)} type="button" variant="outline">
           <Filter className="h-4 w-4" />
-          {showFilters ? "Hide" : "Show"}
+          {showFilters ? "Sembunyikan" : "Tampilkan"}
           {showFilters ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </Button>
       </div>
 
-      <Card className={showFilters ? "p-4 sm:p-5" : "hidden p-4 sm:p-5 lg:block"}>
-        <div className="grid gap-3 xl:grid-cols-[160px_160px_170px_170px_220px_minmax(260px,1fr)]">
+      <div className={showFilters ? undefined : "hidden lg:block"}>
+        <div className="filter-bar">
           <select
             className="field-select"
             onChange={(event) =>
@@ -343,7 +332,7 @@ function AuditLogsPage() {
             }
             value={filters.userId}
           >
-            <option value="">Semua User</option>
+            <option value="">Semua pengguna</option>
             {(usersQuery.data ?? []).map((user) => (
               <option key={user.user_id} value={user.user_id}>
                 {user.user_name} {user.user_email ? `(${user.user_email})` : ""}
@@ -351,12 +340,13 @@ function AuditLogsPage() {
             ))}
           </select>
           <Input
+            className="filter-search"
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Cari action, resource, nilai JSON, atau user"
+            placeholder="Cari aksi, data, nilai JSON, atau pengguna"
             value={searchInput}
           />
         </div>
-      </Card>
+      </div>
 
       {logsQuery.isLoading && !logsQuery.data ? (
         <OverviewSkeleton />
@@ -364,7 +354,7 @@ function AuditLogsPage() {
         <DataTable
           columns={columns}
           data={logsQuery.data?.items ?? []}
-          emptyDescription="Belum ada audit log yang cocok dengan filter aktif."
+          emptyDescription="Belum ada log audit yang cocok dengan filter aktif."
           emptyTitle="Audit log tidak ditemukan"
           getRowId={(row) => row.id}
           loading={logsQuery.isFetching && !logsQuery.data}
@@ -474,20 +464,6 @@ function formatRelativeTime(value: string) {
   return formatFullDate(value);
 }
 
-function moduleTone(moduleID?: string) {
-  switch (moduleID) {
-    case "operational":
-      return "ops" as const;
-    case "hris":
-      return "hr" as const;
-    case "marketing":
-      return "mkt" as const;
-    case "admin":
-      return "error" as const;
-    default:
-      return "info" as const;
-  }
-}
 
 function moduleLabel(bucket: AuditLogSummaryBucket | null) {
   if (!bucket) {

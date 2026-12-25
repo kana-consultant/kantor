@@ -23,6 +23,8 @@ var (
 	ErrKanbanColumnNotFound        = errors.New("kanban column not found")
 	ErrKanbanTaskNotFound          = errors.New("kanban task not found")
 	ErrKanbanTaskAssigneeNotMember = errors.New("task assignee must be a project member")
+	ErrInvalidTaskStartDate        = errors.New("tanggal mulai harus berformat YYYY-MM-DD")
+	ErrTaskStartAfterDue           = errors.New("tanggal mulai tidak boleh setelah deadline")
 )
 
 type kanbanRepository interface {
@@ -195,7 +197,7 @@ func (s *KanbanService) ListMyTasks(ctx context.Context, userID string, status s
 		return nil, err
 	}
 
-	today := time.Now().UTC().Format("2006-01-02")
+	today := time.Now().Format("2006-01-02")
 	items := make([]operationaldto.MyTaskItem, 0, len(rows))
 	for _, row := range rows {
 		computedStatus := computeTaskStatus(row.ColumnType, row.ColumnName, row.DueDate, today)
@@ -210,6 +212,7 @@ func (s *KanbanService) ListMyTasks(ctx context.Context, userID string, status s
 			ProjectName: row.ProjectName,
 			ColumnName:  row.ColumnName,
 			Status:      computedStatus,
+			StartDate:   row.StartDate,
 			DueDate:     row.DueDate,
 			Priority:    row.Priority,
 		})
@@ -229,6 +232,10 @@ func computeTaskStatus(columnType string, columnName string, dueDate string, tod
 }
 
 func (s *KanbanService) CreateTask(ctx context.Context, projectID string, request operationaldto.CreateKanbanTaskRequest, createdBy string) (model.KanbanTask, error) {
+	startDate, err := normalizeTaskStartDate(request.StartDate, request.DueDate)
+	if err != nil {
+		return model.KanbanTask{}, err
+	}
 	assigneeID := normalizeStringPointer(request.AssigneeID)
 
 	// Auto-assign: if no assignee specified, try to auto-assign based on project mode
@@ -242,12 +249,13 @@ func (s *KanbanService) CreateTask(ctx context.Context, projectID string, reques
 	}
 
 	var task model.KanbanTask
-	err := s.repo.WithTx(ctx, func(txCtx context.Context) error {
+	err = s.repo.WithTx(ctx, func(txCtx context.Context) error {
 		created, err := s.repo.CreateTask(txCtx, projectID, operationalrepo.CreateKanbanTaskParams{
 			ColumnID:    request.ColumnID,
 			Title:       strings.TrimSpace(request.Title),
 			Description: normalizeStringPointer(request.Description),
 			AssigneeID:  assigneeID,
+			StartDate:   startDate,
 			DueDate:     normalizeTimePointer(request.DueDate),
 			Priority:    request.Priority,
 			Label:       normalizeStringPointer(request.Label),
@@ -289,6 +297,10 @@ func (s *KanbanService) CreateTask(ctx context.Context, projectID string, reques
 }
 
 func (s *KanbanService) UpdateTask(ctx context.Context, projectID string, taskID string, request operationaldto.UpdateKanbanTaskRequest, actorID string) (model.KanbanTask, error) {
+	startDate, err := normalizeTaskStartDate(request.StartDate, request.DueDate)
+	if err != nil {
+		return model.KanbanTask{}, err
+	}
 	// Fetch old task to detect assignee changes
 	var oldAssigneeID string
 	if old, err := s.repo.GetTask(ctx, projectID, taskID); err == nil && old.AssigneeID != nil {
@@ -308,11 +320,12 @@ func (s *KanbanService) UpdateTask(ctx context.Context, projectID string, taskID
 	}
 
 	var task model.KanbanTask
-	err := s.repo.WithTx(ctx, func(txCtx context.Context) error {
+	err = s.repo.WithTx(ctx, func(txCtx context.Context) error {
 		updated, err := s.repo.UpdateTask(txCtx, projectID, taskID, operationalrepo.UpdateKanbanTaskParams{
 			Title:       strings.TrimSpace(request.Title),
 			Description: normalizeStringPointer(request.Description),
 			AssigneeID:  assigneeID,
+			StartDate:   startDate,
 			DueDate:     normalizeTimePointer(request.DueDate),
 			Priority:    request.Priority,
 			Label:       normalizeStringPointer(request.Label),
@@ -431,6 +444,25 @@ func (s *KanbanService) ensureTaskAssigneeIsProjectMember(ctx context.Context, p
 	}
 
 	return ErrKanbanTaskAssigneeNotMember
+}
+
+// normalizeTaskStartDate checks a YYYY-MM-DD start date against the deadline.
+// nil stays nil (not sent) and "" stays "" (clear it).
+func normalizeTaskStartDate(value *string, dueDate *time.Time) (*string, error) {
+	if value == nil {
+		return nil, nil
+	}
+	trimmed := strings.TrimSpace(*value)
+	if trimmed == "" {
+		return &trimmed, nil
+	}
+	if _, err := time.Parse(time.DateOnly, trimmed); err != nil {
+		return nil, ErrInvalidTaskStartDate
+	}
+	if dueDate != nil && trimmed > dueDate.UTC().Format(time.DateOnly) {
+		return nil, ErrTaskStartAfterDue
+	}
+	return &trimmed, nil
 }
 
 func normalizeTimePointer(value *time.Time) *string {

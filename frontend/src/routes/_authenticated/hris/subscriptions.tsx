@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Banknote, CalendarClock, CreditCard, Plus } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { ExportButton } from "@/components/shared/export-button";
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRBAC } from "@/hooks/use-rbac";
 import { formatIDR } from "@/lib/currency";
-import { extractDateInputValue, formatCalendarDate, getCalendarDayDifference } from "@/lib/date";
+import { extractDateInputValue, formatCalendarDate, formatDateTime, getCalendarDayDifference } from "@/lib/date";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { employeesKeys, listEmployees } from "@/services/hris-employees";
@@ -29,6 +30,12 @@ import {
   updateSubscription,
 } from "@/services/hris-subscriptions";
 import type { Subscription, SubscriptionFormValues } from "@/types/hris";
+
+const billingCycleLabels: Record<Subscription["billing_cycle"], string> = {
+  monthly: "per bulan",
+  quarterly: "per 3 bulan",
+  yearly: "per tahun",
+};
 
 export const Route = createFileRoute("/_authenticated/hris/subscriptions")({
   beforeLoad: async () => {
@@ -101,13 +108,13 @@ function SubscriptionsPage() {
   const columns: Array<DataTableColumn<Subscription>> = [
     {
       id: "name",
-      header: "Subscription",
+      header: "Langganan",
       accessor: "name",
       sortable: true,
       cell: (subscription) => (
         <div className="space-y-1">
           <p className="font-semibold text-text-primary">{subscription.name}</p>
-          <p className="text-[13px] text-text-secondary">
+          <p className="text-sm text-text-secondary">
             {subscription.vendor} | {subscription.category}
           </p>
         </div>
@@ -124,21 +131,21 @@ function SubscriptionsPage() {
     },
     {
       id: "cost",
-      header: "Cost",
+      header: "Biaya",
       accessor: "cost_amount",
       numeric: true,
       align: "right",
       sortable: true,
       cell: (subscription) => (
-        <div className="space-y-1 text-right font-mono tabular-nums">
+        <div className="space-y-1 text-right tabular-nums">
           <p>{formatIDR(subscription.cost_amount)}</p>
-          <p className="text-[12px] text-text-secondary">{subscription.billing_cycle}</p>
+          <p className="text-xs text-text-secondary">{billingCycleLabels[subscription.billing_cycle]}</p>
         </div>
       ),
     },
     {
       id: "renewal",
-      header: "Renewal",
+      header: "Perpanjangan",
       accessor: "renewal_date",
       sortable: true,
       cell: (subscription) => (
@@ -161,7 +168,7 @@ function SubscriptionsPage() {
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (subscription) => (
         <div className="flex justify-end gap-2">
@@ -178,7 +185,7 @@ function SubscriptionsPage() {
               type="button"
               variant="ghost"
             >
-              Delete
+              Hapus
             </Button>
           ) : null}
         </div>
@@ -188,57 +195,46 @@ function SubscriptionsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">
-              HRIS subscriptions
-            </p>
-            <h3 className="text-[28px] font-[700] text-text-primary">Subscription tracking</h3>
-            <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-text-secondary">
-              Track software spend, renewal risk, and the employee responsible for each tool.
-            </p>
-          </div>
+      <PageHeader
+        description="Pantau biaya langganan software, jadwal perpanjangan, dan penanggung jawabnya."
+        title="Langganan"
+      >
+        <PermissionGate permission={permissions.hrisSubscriptionView}>
+          <ExportButton
+            endpoint="/hris/subscriptions/export"
+            filename="subscriptions-report"
+            formats={["pdf", "xlsx"]}
+          />
+        </PermissionGate>
+        <PermissionGate permission={permissions.hrisSubscriptionCreate}>
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Tambah langganan
+          </Button>
+        </PermissionGate>
+      </PageHeader>
 
-          <div className="flex flex-wrap gap-3">
-            <PermissionGate permission={permissions.hrisSubscriptionView}>
-              <ExportButton
-                endpoint="/hris/subscriptions/export"
-                filename="subscriptions-report"
-                formats={["pdf", "xlsx"]}
-              />
-            </PermissionGate>
-            <PermissionGate permission={permissions.hrisSubscriptionCreate}>
-              <Button onClick={() => setIsCreateOpen(true)}>
-                <Plus className="h-4 w-4" />
-                Add subscription
-              </Button>
-            </PermissionGate>
-          </div>
-        </div>
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="stat-strip">
         <StatCard
-          helper="Average monthly subscription spend"
+          helper="Rata-rata biaya langganan per bulan"
           icon={Banknote}
-          label="Total monthly"
+          label="Total bulanan"
           mono
           tone="hr"
           value={formatIDR(summaryQuery.data?.total_monthly_cost ?? 0)}
         />
         <StatCard
-          helper="Projected yearly subscription spend"
+          helper="Perkiraan biaya langganan per tahun"
           icon={CalendarClock}
-          label="Total yearly"
+          label="Total tahunan"
           mono
           tone="hr"
           value={formatIDR(summaryQuery.data?.total_yearly_cost ?? 0)}
         />
         <StatCard
-          helper={`${unreadAlerts.length} unread renewal alert${unreadAlerts.length === 1 ? "" : "s"}`}
+          helper={`${unreadAlerts.length} pengingat perpanjangan belum dibaca`}
           icon={CreditCard}
-          label="Active subscriptions"
+          label="Langganan aktif"
           tone="hr"
           value={String(summaryQuery.data?.active_count ?? 0)}
         />
@@ -247,18 +243,15 @@ function SubscriptionsPage() {
       <Card className="p-6">
         <div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-              Renewal alerts
-            </p>
-            <h4 className="text-[20px] font-[700] text-text-primary">Unread alerts</h4>
+            <h4 className="text-base font-semibold text-text-primary">Belum dibaca</h4>
           </div>
           <StatusBadge
-            status={unreadAlerts.length > 0 ? `${unreadAlerts.length} unread` : "No unread"}
+            status={unreadAlerts.length > 0 ? `${unreadAlerts.length} belum dibaca` : "Tidak ada yang belum dibaca"}
           />
         </div>
         <div className="mt-5 space-y-3">
           {unreadAlerts.length === 0 ? (
-            <p className="text-sm text-text-secondary">No unread renewal alerts right now.</p>
+            <p className="text-sm text-text-secondary">Tidak ada pengingat perpanjangan yang belum dibaca.</p>
           ) : (
             unreadAlerts.map((alert) => (
               <div
@@ -269,8 +262,8 @@ function SubscriptionsPage() {
                   <p className="font-semibold text-text-primary">{alert.subscription_name}</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={alert.alert_type} variant="renewal-alert" />
-                    <span className="text-[13px] text-text-secondary">
-                      {new Date(alert.created_at).toLocaleString("id-ID")}
+                    <span className="text-sm text-text-secondary">
+                      {formatDateTime(alert.created_at)}
                     </span>
                   </div>
                 </div>
@@ -281,7 +274,7 @@ function SubscriptionsPage() {
                   type="button"
                   variant="outline"
                 >
-                  Mark read
+                  Tandai dibaca
                 </Button>
               </div>
             ))
@@ -290,26 +283,26 @@ function SubscriptionsPage() {
       </Card>
 
       <SubscriptionForm
-        description="Capture renewal cadence, software owner, and encrypted credentials without pushing the table down."
+        description="Isi jadwal perpanjangan, penanggung jawab, dan kredensial terenkripsi."
         employees={employeesQuery.data?.items ?? []}
         isOpen={isCreateOpen}
         isSubmitting={createMutation.isPending}
         onCancel={() => setIsCreateOpen(false)}
         onSubmit={(values) => createMutation.mutate(values)}
-        submitLabel="Create subscription"
-        title="New subscription"
+        submitLabel="Buat langganan"
+        title="Langganan baru"
       />
 
       {editingSubscription ? (
         <SubscriptionForm
           defaultValues={toSubscriptionFormValues(editingSubscription)}
-          description="Update ownership, renewal schedule, and secure notes inside the same workflow."
+          description="Perbarui penanggung jawab, jadwal perpanjangan, dan catatan."
           employees={employeesQuery.data?.items ?? []}
           isOpen={Boolean(editingSubscription)}
           isSubmitting={updateMutation.isPending}
           onCancel={() => setEditingSubscription(null)}
           onSubmit={(values) => updateMutation.mutate({ subscriptionId: editingSubscription.id, values })}
-          submitLabel="Save changes"
+          submitLabel="Simpan perubahan"
           title={`Edit ${editingSubscription.name}`}
         />
       ) : null}
@@ -321,9 +314,9 @@ function SubscriptionsPage() {
       <DataTable
         columns={columns}
         data={subscriptionsQuery.data ?? []}
-        emptyActionLabel={hasPermission(permissions.hrisSubscriptionCreate) ? "Add subscription" : undefined}
-        emptyDescription="No subscriptions have been recorded yet. Start by adding the first tool."
-        emptyTitle="No subscriptions found"
+        emptyActionLabel={hasPermission(permissions.hrisSubscriptionCreate) ? "Tambah langganan" : undefined}
+        emptyDescription="Belum ada langganan tercatat. Mulai dengan menambahkan yang pertama."
+        emptyTitle="Langganan tidak ditemukan"
         getRowId={(subscription) => subscription.id}
         loading={subscriptionsQuery.isLoading}
         loadingRows={6}
@@ -331,10 +324,10 @@ function SubscriptionsPage() {
       />
 
       <ConfirmDialog
-        confirmLabel="Hapus subscription"
+        confirmLabel="Hapus langganan"
         description={
           subscriptionToDelete
-            ? `Subscription "${subscriptionToDelete.name}" akan dihapus dari tracker dan alert renewal terkait akan hilang.`
+            ? `Langganan "${subscriptionToDelete.name}" beserta pengingat perpanjangannya akan dihapus.`
             : ""
         }
         isLoading={deleteMutation.isPending}
@@ -345,7 +338,7 @@ function SubscriptionsPage() {
             deleteMutation.mutate(subscriptionToDelete.id);
           }
         }}
-        title={subscriptionToDelete ? `Hapus ${subscriptionToDelete.name}?` : "Hapus subscription?"}
+        title={subscriptionToDelete ? `Hapus ${subscriptionToDelete.name}?` : "Hapus langganan?"}
       />
     </div>
   );

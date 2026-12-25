@@ -1,6 +1,5 @@
 import { redirect } from "@tanstack/react-router";
 
-import { permissions } from "@/lib/permissions";
 import { ensureAuthenticated } from "@/services/auth";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AuthModuleRole, AuthSession } from "@/types/auth";
@@ -122,51 +121,14 @@ export function canAccess(session: AuthSession | null, options: AccessOptions) {
   return false;
 }
 
-// requires: extra permissions the route needs besides `permission` (the
-// payslip endpoints also need hris:salary:view).
-const landingRouteCandidates: ReadonlyArray<{
-  path: string;
-  permission: string;
-  requires?: readonly string[];
-}> = [
-  { path: "/operational/overview", permission: permissions.operationalOverview },
-  { path: "/operational/projects", permission: permissions.operationalProjectView },
-  { path: "/operational/tracker", permission: permissions.operationalTrackerView },
-  { path: "/operational/wa-broadcast", permission: permissions.operationalWAView },
-  { path: "/hris/overview", permission: permissions.hrisOverview },
-  { path: "/hris/employees", permission: permissions.hrisEmployeeView },
-  { path: "/hris/departments", permission: permissions.hrisDepartmentView },
-  { path: "/hris/finance", permission: permissions.hrisFinanceView },
-  { path: "/hris/reimbursements", permission: permissions.hrisReimbursementView },
-  { path: "/hris/subscriptions", permission: permissions.hrisSubscriptionView },
-  {
-    path: "/hris/payslips",
-    permission: permissions.hrisPayslipView,
-    requires: [permissions.hrisSalaryView],
-  },
-  { path: "/hris/contracts", permission: permissions.hrisContractView },
-  { path: "/marketing/overview", permission: permissions.marketingOverview },
-  { path: "/marketing/campaigns", permission: permissions.marketingCampaignView },
-  { path: "/marketing/ads-metrics", permission: permissions.marketingAdsMetricsView },
-  { path: "/marketing/leads", permission: permissions.marketingLeadsView },
-  { path: "/admin/audit-logs", permission: permissions.adminAuditLogView },
-  { path: "/admin/roles", permission: permissions.adminRolesView },
-  { path: "/admin/users", permission: permissions.adminUsersView },
-  { path: "/admin/settings", permission: permissions.adminSettingsView },
-];
-
+/** The page after signing in: what waits for you today. Someone without a role
+ *  yet has nothing there, so they start at their profile. */
 export function getDefaultAuthorizedPath(session: AuthSession | null) {
   if (!session) {
     return "/login";
   }
 
-  const matchedRoute = landingRouteCandidates.find(
-    (candidate) =>
-      hasPermission(session, candidate.permission) &&
-      (candidate.requires ?? []).every((permission) => hasPermission(session, permission)),
-  );
-
-  return matchedRoute?.path ?? "/profile";
+  return session.is_super_admin || session.permissions.length > 0 ? "/today" : "/profile";
 }
 
 export async function ensurePermission(permission: string) {

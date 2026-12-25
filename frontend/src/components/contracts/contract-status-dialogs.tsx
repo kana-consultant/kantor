@@ -107,7 +107,7 @@ export function SignContractDialog({
               type="date"
               {...register("signed_at")}
             />
-            {errors.signed_at?.message ? <p className="text-[12px] text-error">{errors.signed_at.message}</p> : null}
+            {errors.signed_at?.message ? <p className="text-xs text-error">{errors.signed_at.message}</p> : null}
           </DialogBody>
           <DialogFooter>
             <Button disabled={mutation.isPending} onClick={onClose} type="button" variant="ghost">
@@ -202,9 +202,9 @@ export function EndContractDialog({
           </DialogHeader>
           <DialogBody className="space-y-4">
             <div className="space-y-2 rounded-xl border border-border/70 p-3" data-testid="contract-end-checklist">
-              <p className="text-[12px] font-[700] uppercase tracking-[0.08em] text-text-secondary">Checklist</p>
+              <p className="text-xs font-medium text-text-secondary">Checklist</p>
               {pkwt ? (
-                <label className="flex cursor-pointer items-start gap-2 text-[13px] text-text-primary">
+                <label className="flex cursor-pointer items-start gap-2 text-sm text-text-primary">
                   <input className="mt-0.5 h-4 w-4 accent-primary" type="checkbox" {...register("compensation_checked")} />
                   <span>
                     Uang kompensasi PKWT sudah dihitung dan dijadwalkan sebagai baris penyesuaian manual di slip gaji
@@ -213,14 +213,14 @@ export function EndContractDialog({
                 </label>
               ) : null}
               {errors.compensation_checked?.message ? (
-                <p className="text-[12px] text-error">{errors.compensation_checked.message}</p>
+                <p className="text-xs text-error">{errors.compensation_checked.message}</p>
               ) : null}
-              <label className="flex cursor-pointer items-start gap-2 text-[13px] text-text-primary">
+              <label className="flex cursor-pointer items-start gap-2 text-sm text-text-primary">
                 <input className="mt-0.5 h-4 w-4 accent-primary" type="checkbox" {...register("handover_checked")} />
                 <span>Serah terima pekerjaan, aset perusahaan, dan akses akun sudah diatur.</span>
               </label>
               {errors.handover_checked?.message ? (
-                <p className="text-[12px] text-error">{errors.handover_checked.message}</p>
+                <p className="text-xs text-error">{errors.handover_checked.message}</p>
               ) : null}
             </div>
             <div className="space-y-1.5">
@@ -228,21 +228,21 @@ export function EndContractDialog({
                 Tanggal berakhir
               </label>
               <Input disabled={mutation.isPending} id="contract-ended-at" max={jakartaToday()} type="date" {...register("ended_at")} />
-              {errors.ended_at?.message ? <p className="text-[12px] text-error">{errors.ended_at.message}</p> : null}
+              {errors.ended_at?.message ? <p className="text-xs text-error">{errors.ended_at.message}</p> : null}
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-text-primary" htmlFor="contract-end-notes">
                 Catatan (opsional)
               </label>
               <textarea
-                className="min-h-20 w-full rounded-xl border border-border/70 bg-surface-muted/90 px-3.5 py-2 text-[14px] text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-[#4C9AFF] focus-visible:bg-surface focus-visible:shadow-focus"
+                className="min-h-20 w-full rounded-lg border border-border-strong bg-input px-3.5 py-2 text-sm text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field"
                 disabled={mutation.isPending}
                 id="contract-end-notes"
                 maxLength={500}
                 placeholder="mis. Tidak diperpanjang sesuai kesepakatan"
                 {...register("end_notes")}
               />
-              {errors.end_notes?.message ? <p className="text-[12px] text-error">{errors.end_notes.message}</p> : null}
+              {errors.end_notes?.message ? <p className="text-xs text-error">{errors.end_notes.message}</p> : null}
             </div>
           </DialogBody>
           <DialogFooter>

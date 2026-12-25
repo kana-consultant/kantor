@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/kana-consultant/kantor/backend/internal/csvtext"
 	auditrepo "github.com/kana-consultant/kantor/backend/internal/repository/audit"
 )
 
@@ -72,15 +73,15 @@ func (s *Service) ExportCSV(ctx context.Context, params auditrepo.ListParams) ([
 	for _, item := range items {
 		if err := writer.Write([]string{
 			item.CreatedAt.Format("2006-01-02 15:04:05 MST"),
-			item.UserName,
-			item.UserEmail,
+			csvtext.Cell(item.UserName),
+			csvtext.Cell(item.UserEmail),
 			item.Module,
 			item.Action,
 			item.Resource,
-			item.ResourceID,
+			csvtext.Cell(item.ResourceID),
 			item.IPAddress,
-			string(item.OldValue),
-			string(item.NewValue),
+			csvtext.Cell(string(item.OldValue)),
+			csvtext.Cell(string(item.NewValue)),
 		}); err != nil {
 			return nil, err
 		}

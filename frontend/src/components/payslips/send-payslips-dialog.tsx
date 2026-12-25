@@ -134,7 +134,7 @@ export function SendPayslipsDialog({
               )}
 
               {otherSkipped.length > 0 ? (
-                <div className="rounded-xl border border-warning/30 bg-warning-light/60 px-4 py-3 text-[13px] text-text-secondary">
+                <div className="rounded-xl border border-warning/30 bg-warning-light/60 px-4 py-3 text-sm text-text-secondary">
                   <p className="font-semibold text-warning">{otherSkipped.length} slip dilewati</p>
                   <ul className="mt-1 space-y-0.5">
                     {otherSkipped.map((item) => (
@@ -188,7 +188,7 @@ function RecipientRow({ recipient }: { recipient: PayslipRecipient }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text-primary">{recipient.employee_name}</p>
-          <p className="font-mono text-[11px] text-text-tertiary">
+          <p className="font-mono text-xs text-text-tertiary">
             {recipient.doc_number}
             {recipient.status === "sent" ? " · kirim ulang" : ""}
           </p>
@@ -210,13 +210,13 @@ function RecipientRow({ recipient }: { recipient: PayslipRecipient }) {
           ) : null}
         </div>
       </div>
-      <p className="mt-1 flex items-center gap-1.5 text-[13px] text-text-secondary">
+      <p className="mt-1 flex items-center gap-1.5 text-sm text-text-secondary">
         <Mail className="h-3.5 w-3.5" />
         <span className="font-medium text-text-primary">{recipient.recipient}</span>
         <span className="text-text-tertiary">({recipientSourceLabels[recipient.recipient_source]})</span>
       </p>
       {recipient.is_new && recipient.previous_recipient ? (
-        <p className="mt-0.5 text-[12px] text-warning">Sebelumnya dikirim ke {recipient.previous_recipient}</p>
+        <p className="mt-0.5 text-xs text-warning">Sebelumnya dikirim ke {recipient.previous_recipient}</p>
       ) : null}
     </li>
   );

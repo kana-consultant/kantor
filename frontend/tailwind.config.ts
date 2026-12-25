@@ -19,11 +19,14 @@ const config: Config = {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        "border-strong": "hsl(var(--border-strong))",
         module: {
-          DEFAULT: "var(--module-primary)",
-          light: "var(--module-light)",
-          dark: "var(--module-dark)",
+          DEFAULT: "color-mix(in oklab, var(--module-primary) calc(<alpha-value> * 100%), transparent)",
+          light: "color-mix(in oklab, var(--module-light) calc(<alpha-value> * 100%), transparent)",
+          dark: "color-mix(in oklab, var(--module-dark) calc(<alpha-value> * 100%), transparent)",
+          on: "rgb(var(--on-module) / <alpha-value>)",
         },
+        lamp: "rgb(var(--lamp) / <alpha-value>)",
         
         // Base Colors
         surface: {
@@ -87,47 +90,44 @@ const config: Config = {
         // Semantic Colors
         success: {
           DEFAULT: "rgb(var(--success) / <alpha-value>)",
+          vivid: "rgb(var(--success-vivid) / <alpha-value>)",
           light: "rgb(var(--success-light) / <alpha-value>)",
         },
         warning: {
           DEFAULT: "rgb(var(--warning) / <alpha-value>)",
+          vivid: "rgb(var(--warning-vivid) / <alpha-value>)",
           light: "rgb(var(--warning-light) / <alpha-value>)",
         },
         error: {
           DEFAULT: "hsl(var(--error) / <alpha-value>)",
+          foreground: "hsl(var(--error-foreground) / <alpha-value>)",
           light: "rgb(var(--error-light) / <alpha-value>)",
           strong: "rgb(var(--error-strong) / <alpha-value>)",
         },
         info: {
           DEFAULT: "rgb(var(--info) / <alpha-value>)",
+          vivid: "rgb(var(--info-vivid) / <alpha-value>)",
           light: "rgb(var(--info-light) / <alpha-value>)",
         },
 
         // Priority Colors
-        critical: "#FF5630",
-        high: "#FF8B00",
-        medium: "#FFAB00",
-        low: "#36B37E",
+        critical: "hsl(var(--error) / <alpha-value>)",
+        high: {
+          DEFAULT: "rgb(var(--high) / <alpha-value>)",
+          light: "rgb(var(--high-light) / <alpha-value>)",
+        },
+        medium: "rgb(var(--warning) / <alpha-value>)",
+        low: {
+          DEFAULT: "rgb(var(--low) / <alpha-value>)",
+          light: "rgb(var(--low-light) / <alpha-value>)",
+        },
+        // Form validation (required marks, invalid fields).
+        priority: {
+          critical: "hsl(var(--error) / <alpha-value>)",
+          high: "hsl(var(--error) / <alpha-value>)",
+          medium: "rgb(var(--warning) / <alpha-value>)",
+        },
 
-        // Pipeline Colors
-        pipeline: {
-          new: "#00B8D9",
-          contacted: "#4C9AFF",
-          qualified: "#6554C0",
-          proposal: "#FF8B00",
-          negotiation: "#FFAB00",
-          won: "#36B37E",
-          lost: "#97A0AF",
-        },
-        pipelineLight: {
-          new: "#E6FCFF",
-          contacted: "#E8F2FF",
-          qualified: "#EAE6FF",
-          proposal: "#FFF1E6",
-          negotiation: "#FFFAE6",
-          won: "#E3FCEF",
-          lost: "#F4F5F7",
-        },
         platform: {
           meta: "#0866FF",
           instagram: "#E4405F",
@@ -153,26 +153,48 @@ const config: Config = {
         '12': '48px',
         '16': '64px',
       },
+      // Two shapes only: 8px for controls, 12px for containers. The smaller
+      // steps are for things that sit inside a control.
       borderRadius: {
-        lg: "12px",
-        md: "8px",
-        sm: "6px",
         xs: "4px",
+        sm: "5px",
+        md: "6px",
+        lg: "8px",
+        xl: "8px",
+        "2xl": "12px",
+        "3xl": "12px",
       },
+      // Fixed steps, about 1.15 apart.
+      fontSize: {
+        xs: ["13px", "18px"],
+        sm: ["15px", "22px"],
+        base: ["16px", "24px"],
+        lg: ["17px", "26px"],
+        xl: ["19px", "28px"],
+        "2xl": ["23px", "30px"],
+        "3xl": ["26px", "34px"],
+        "4xl": ["30px", "38px"],
+      },
+      // Flat by default: only things that float over the page cast a shadow.
       boxShadow: {
-        xs: "0 1px 2px rgba(23,43,77,0.04)",
-        sm: "0 1px 3px rgba(23,43,77,0.06), 0 1px 2px rgba(23,43,77,0.04)",
-        md: "0 4px 8px -2px rgba(23,43,77,0.08), 0 2px 4px -2px rgba(23,43,77,0.06)",
-        lg: "0 8px 16px -4px rgba(23,43,77,0.08), 0 4px 8px -4px rgba(23,43,77,0.06)",
-        xl: "0 20px 32px -8px rgba(23,43,77,0.12)",
-        card: "0 1px 2px rgba(23,43,77,0.04)",
-        "card-hover": "0 1px 3px rgba(23,43,77,0.06), 0 1px 2px rgba(23,43,77,0.04)",
-        focus: "0 0 0 2px #FFFFFF, 0 0 0 4px #4C9AFF",
+        xs: "0 1px 2px rgba(16,20,32,0.05)",
+        sm: "0 1px 2px rgba(16,20,32,0.06)",
+        md: "0 2px 6px -1px rgba(16,20,32,0.10), 0 1px 2px rgba(16,20,32,0.05)",
+        lg: "0 8px 24px -6px rgba(16,20,32,0.16), 0 2px 6px -2px rgba(16,20,32,0.08)",
+        xl: "0 24px 56px -16px rgba(16,20,32,0.28), 0 4px 12px -4px rgba(16,20,32,0.10)",
+        card: "none",
+        "card-hover": "0 2px 6px -1px rgba(16,20,32,0.10)",
+        panel: "none",
+        focus: "0 0 0 2px hsl(var(--surface)), 0 0 0 4px var(--module-primary)",
+        field: "0 0 0 3px color-mix(in oklab, var(--module-primary) 20%, transparent)",
       },
       fontFamily: {
-        sans: ["Inter", ...defaultTheme.fontFamily.sans],
-        display: ["Sora", ...defaultTheme.fontFamily.sans],
-        mono: ["JetBrains Mono", ...defaultTheme.fontFamily.mono],
+        sans: ["Hanken Grotesk", ...defaultTheme.fontFamily.sans],
+        display: ["Hanken Grotesk", ...defaultTheme.fontFamily.sans],
+        mono: ["Geist Mono", ...defaultTheme.fontFamily.mono],
+      },
+      transitionTimingFunction: {
+        out: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },

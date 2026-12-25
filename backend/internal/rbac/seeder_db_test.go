@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -16,15 +17,16 @@ import (
 
 // TestSeedDefaultsUpgradeOnlyAdds runs SeedDefaults against a migrated
 // database (KANTOR_TEST_DATABASE_URL) inside one rolled-back transaction,
-// on a tenant put back to the previous release's state (baseline v1, no HR
-// document grants, a revoked Admin grant, a custom role) and customised by
-// its admins (description and hierarchy level of two system roles, a system
-// role emptied of every grant). The upgrade start may only ADD the v2 grants
-// to Admin: no grant is removed, the revoked one stays revoked, the emptied
-// role stays empty, the custom role and every role row (customised values
-// and updated_at included) are untouched, and no existing setting row
-// changes (the legacy baseline marker included): v2 is recorded as a new
-// 'rbac_baseline_v2' row.
+// on a tenant put back to the previous release's state (the baseline before
+// the current one, without its grants, a revoked Admin grant, a custom role)
+// and customised by its admins (description and hierarchy level of two system
+// roles, a system role emptied of every grant). The upgrade start may only
+// ADD the current version's grants to Admin: no grant is removed, the revoked
+// one stays revoked, the emptied role stays empty, the custom role and every
+// role row (customised values and updated_at included) are untouched, and no
+// existing setting row changes (the legacy baseline marker included): the
+// version is recorded as a new 'rbac_baseline_v<N>' row. A version that also
+// grants to other roles needs its own expectations here.
 func TestSeedDefaultsUpgradeOnlyAdds(t *testing.T) {
 	dsn := os.Getenv("KANTOR_TEST_DATABASE_URL")
 	if dsn == "" {
@@ -73,10 +75,13 @@ func TestSeedDefaultsUpgradeOnlyAdds(t *testing.T) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	v2 := baselinePermissionVersions[2]
-	mustExec(`DELETE FROM role_permissions WHERE permission_id = ANY($1::text[])`, v2)
+	latest := baselinePermissionVersions[currentBaselineVersion]
+	latestKey := fmt.Sprintf("rbac_baseline_v%d", currentBaselineVersion)
+	mustExec(`DELETE FROM role_permissions WHERE permission_id = ANY($1::text[])`, latest)
 	mustExec(`UPDATE system_settings SET value = '{"version": 1}'::jsonb WHERE key = 'rbac_baseline_version'`)
 	mustExec(`DELETE FROM system_settings WHERE key ~ '^rbac_baseline_v[0-9]+$'`)
+	mustExec(`INSERT INTO system_settings (key, value, description) VALUES ($1, $2::jsonb, 'previous release')`,
+		fmt.Sprintf("rbac_baseline_v%d", currentBaselineVersion-1), fmt.Sprintf(`{"version": %d}`, currentBaselineVersion-1))
 	// An Admin grant revoked by the tenant on purpose.
 	revoked := "hris:salary_safety:view"
 	mustExec(`DELETE FROM role_permissions WHERE role_id = $1::uuid AND permission_id = $2`, adminID, revoked)
@@ -159,13 +164,13 @@ func TestSeedDefaultsUpgradeOnlyAdds(t *testing.T) {
 		}
 	}
 	var wantAdded []string
-	for _, permissionID := range v2 {
+	for _, permissionID := range latest {
 		wantAdded = append(wantAdded, adminID+" "+permissionID)
 	}
 	slices.Sort(added)
 	slices.Sort(wantAdded)
 	if !slices.Equal(added, wantAdded) {
-		t.Errorf("added grants = %v, want exactly Admin x v2 = %v", added, wantAdded)
+		t.Errorf("added grants = %v, want exactly Admin x the latest version = %v", added, wantAdded)
 	}
 	if slices.Contains(after.grants, adminID+" "+revoked) {
 		t.Errorf("revoked Admin grant %s was granted again", revoked)
@@ -184,12 +189,12 @@ func TestSeedDefaultsUpgradeOnlyAdds(t *testing.T) {
 		}
 	}
 	for key := range after.settings {
-		if _, existed := before.settings[key]; !existed && key != "rbac_baseline_v2" {
+		if _, existed := before.settings[key]; !existed && key != latestKey {
 			t.Errorf("unexpected new setting %s", key)
 		}
 	}
-	if got := after.settings["rbac_baseline_v2"]; got == "" || !strings.Contains(got, `"version": 2`) {
-		t.Errorf("baseline v2 marker not recorded: %q", got)
+	if got := after.settings[latestKey]; !strings.Contains(got, fmt.Sprintf(`"version": %d`, currentBaselineVersion)) {
+		t.Errorf("baseline marker %s not recorded: %q", latestKey, got)
 	}
 
 	// A second start changes nothing at all.

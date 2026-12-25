@@ -6,7 +6,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -20,8 +19,10 @@ import {
   CircleDollarSign,
   Megaphone,
   Target,
+  LineChart as LineChartIcon,
 } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OverviewSkeleton } from "@/components/shared/skeletons";
@@ -29,22 +30,15 @@ import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { chartAxis, chartBarCursor, chartBarSize, chartGrid, chartTooltip } from "@/lib/chart-theme";
 import { formatIDR } from "@/lib/currency";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { formatMonthKey } from "@/lib/date";
+import { statusLabel } from "@/lib/status-label";
 import { getMarketingOverview, overviewKeys } from "@/services/overview";
 import type { MarketingTopCampaign } from "@/types/overview";
-
-const pipelineColors: Record<string, string> = {
-  new: "#00B8D9",
-  contacted: "#4C9AFF",
-  qualified: "#6554C0",
-  proposal: "#FF8B00",
-  negotiation: "#FFAB00",
-  won: "#36B37E",
-  lost: "#97A0AF",
-};
 
 export const Route = createFileRoute("/_authenticated/marketing/overview")({
   beforeLoad: async () => {
@@ -80,7 +74,7 @@ function MarketingOverviewPage() {
       },
       {
         id: "spent",
-        header: "Spent",
+        header: "Belanja",
         accessor: "total_spent",
         align: "right",
         numeric: true,
@@ -105,8 +99,8 @@ function MarketingOverviewPage() {
   if (overviewQuery.isError || !overviewQuery.data) {
     return (
       <EmptyState
-        actionLabel="Open campaigns"
-        description="Data overview marketing belum bisa dimuat. Anda masih bisa lanjut dari halaman campaigns, ads metrics, atau leads."
+        actionLabel="Buka campaign"
+        description="Ringkasan marketing belum bisa dimuat. Anda masih bisa lanjut dari halaman Campaign, Metrik Iklan, atau Leads."
         icon={AlertTriangle}
         onAction={() => void navigate({ to: "/marketing/campaigns" })}
         title="Overview tidak tersedia"
@@ -126,131 +120,101 @@ function MarketingOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-mkt">
-            Marketing
-          </p>
-          <h1 className="mt-2 text-[28px] font-bold tracking-tight text-text-primary">
-            Campaign and funnel overview
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-            Pantau campaign aktif, ads spend bulan ini, ROAS trend, dan kondisi funnel leads tanpa pindah halaman.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void navigate({ to: "/marketing/campaigns" })}>
-            {canManageCampaigns ? "Manage Campaigns" : "View Campaigns"}
+      <PageHeader
+        description="Campaign aktif, belanja iklan bulan ini, tren ROAS, dan kondisi pipeline lead."
+        title="Ringkasan Marketing"
+      >
+        <Button onClick={() => void navigate({ to: "/marketing/campaigns" })}>
+          {canManageCampaigns ? "Kelola campaign" : "Lihat campaign"}
+        </Button>
+        {canManageAds && (
+          <Button
+            onClick={() => void navigate({ to: "/marketing/ads-metrics" })}
+            variant="secondary"
+          >
+            Buka metrik iklan
           </Button>
-          {canManageAds && (
-            <Button
-              onClick={() => void navigate({ to: "/marketing/ads-metrics" })}
-              variant="secondary"
-            >
-              Open Ads Metrics
-            </Button>
-          )}
-        </div>
-      </div>
+        )}
+      </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-4">
+      <div className="stat-strip">
         <StatCard
-          helper="Campaign dengan status ideation sampai live."
+          helper="Campaign dari tahap Ideation sampai Live."
           icon={Megaphone}
-          label="Active Campaigns"
+          label="Campaign aktif"
           tone="mkt"
           value={overview.active_campaigns.toLocaleString("id-ID")}
         />
         <StatCard
-          helper="Akumulasi amount spent bulan berjalan."
+          helper="Total belanja iklan bulan ini."
           icon={CircleDollarSign}
-          label="Total Ads Spent"
+          label="Total belanja iklan"
           mono
           tone="mkt"
           value={formatIDR(overview.total_ads_spent)}
         />
         <StatCard
-          helper="Revenue dibandingkan dengan total spend bulan ini."
+          helper="Pendapatan dibagi belanja iklan bulan ini."
           icon={BarChart3}
-          label="Overall ROAS"
+          label="ROAS keseluruhan"
           tone={roasTone}
           value={formatRoas(overview.overall_roas)}
         />
         <StatCard
-          helper={`${overview.conversion_rate.toFixed(2)}% conversion rate`}
+          helper={`Konversi ${overview.conversion_rate.toFixed(2)}%`}
           icon={Target}
-          label="Total Leads"
+          label="Total lead"
           tone="info"
           value={overview.total_leads.toLocaleString("id-ID")}
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card className="p-6">
-          <div className="border-b border-border pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-mkt">
-              Ads Performance
-            </p>
-            <h2 className="mt-2 text-[22px] font-bold text-text-primary">
-              ROAS trend in 6 months
-            </h2>
-          </div>
-          <div className="mt-6 h-[320px]">
-            <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
-              <LineChart data={overview.roas_trend}>
-                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="4 4" vertical={false} />
-                <XAxis dataKey="label" stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} />
-                <YAxis stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--surface))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: 8,
-                    boxShadow: "0 4px 8px -2px rgba(23,43,77,0.08), 0 2px 4px -2px rgba(23,43,77,0.06)",
-                  }}
-                  formatter={(value) => formatRoas(Number(value))}
-                />
-                <Line
-                  dataKey="roas"
-                  dot={{ fill: "#FF5630", r: 4 }}
-                  stroke="#FF5630"
-                  strokeWidth={2}
-                  type="monotone"
-                />
-              </LineChart>
-            </ResponsiveContainer>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="text-base font-semibold text-text-primary">ROAS 6 bulan terakhir</h2>
+          <div className="mt-4 h-[280px]">
+            {overview.roas_trend.some((item) => Number(item.roas) > 0) ? (
+              <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
+                <LineChart data={overview.roas_trend}>
+                  <CartesianGrid {...chartGrid} vertical={false} />
+                  <XAxis dataKey={(point: { key: string }) => formatMonthKey(point.key)} {...chartAxis} />
+                  <YAxis {...chartAxis} />
+                  <Tooltip
+                    {...chartTooltip}
+                    formatter={(value) => formatRoas(Number(value))}
+                  />
+                  <Line
+                    dataKey="roas"
+                    dot={{ fill: "var(--module-primary)", r: 4, stroke: "hsl(var(--surface))", strokeWidth: 2 }}
+                    name="ROAS"
+                    stroke="var(--module-primary)"
+                    strokeWidth={2}
+                    type="monotone"
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyState
+                className="h-full"
+                description="Isi angka iklan di Metrik Iklan, lalu trennya muncul di sini."
+                icon={LineChartIcon}
+                title="Belum ada data ROAS"
+              />
+            )}
           </div>
         </Card>
 
-        <Card className="p-6">
-          <div className="border-b border-border pb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-mkt">
-              Leads Pipeline
-            </p>
-            <h2 className="mt-2 text-[22px] font-bold text-text-primary">
-              Current stage distribution
-            </h2>
-          </div>
-          <div className="mt-6 h-[320px]">
+        <Card className="p-5">
+          <h2 className="text-base font-semibold text-text-primary">Lead per tahap</h2>
+          <div className="mt-4 h-[280px]">
             {overview.leads_by_stage.some((item) => item.lead_count > 0) ? (
               <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
                 <BarChart data={overview.leads_by_stage} layout="vertical" margin={{ left: 24 }}>
-                  <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="4 4" horizontal={false} />
-                  <XAxis allowDecimals={false} stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} type="number" />
-                  <YAxis dataKey="label" stroke="hsl(var(--text-tertiary))" tickLine={false} axisLine={false} type="category" width={96} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--surface))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: 8,
-                      boxShadow: "0 4px 8px -2px rgba(23,43,77,0.08), 0 2px 4px -2px rgba(23,43,77,0.06)",
-                    }}
-                  />
-                  <Bar dataKey="lead_count" radius={[0, 4, 4, 0]}>
-                    {overview.leads_by_stage.map((item) => (
-                      <Cell fill={pipelineColors[item.status] ?? "#97A0AF"} key={item.status} />
-                    ))}
-                  </Bar>
+                  <CartesianGrid {...chartGrid} horizontal={false} />
+                  <XAxis allowDecimals={false} {...chartAxis} type="number" />
+                  <YAxis dataKey={(stage: { status: string }) => statusLabel(stage.status)} {...chartAxis} type="category" width={96} />
+                  <Tooltip {...chartTooltip} cursor={chartBarCursor} />
+                  <Bar dataKey="lead_count" fill="var(--module-primary)" maxBarSize={chartBarSize} name="Leads" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -265,25 +229,18 @@ function MarketingOverviewPage() {
         </Card>
       </div>
 
-      <Card className="p-6">
-        <div className="border-b border-border pb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-mkt">
-            Top Campaigns
-          </p>
-          <h2 className="mt-2 text-[22px] font-bold text-text-primary">
-            Best ROAS this month
-          </h2>
-        </div>
-        <div className="mt-6">
+      <section>
+        <h2 className="text-base font-semibold text-text-primary">Campaign dengan ROAS terbaik bulan ini</h2>
+        <div className="mt-3">
           <DataTable
             columns={topCampaignColumns}
             data={overview.top_campaigns}
-            emptyDescription="Campaign dengan ROAS terbaik akan muncul saat ads metrics bulan ini sudah terisi."
-            emptyTitle="Belum ada campaign ranking"
+            emptyDescription="Campaign dengan ROAS terbaik muncul setelah metrik iklan bulan ini terisi."
+            emptyTitle="Belum ada peringkat campaign"
             getRowId={(row) => row.campaign_id}
           />
         </div>
-      </Card>
+      </section>
     </div>
   );
 }

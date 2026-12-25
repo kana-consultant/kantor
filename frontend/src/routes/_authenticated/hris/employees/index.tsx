@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { ViewTabs } from "@/components/shared/view-tabs";
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { ExportButton } from "@/components/shared/export-button";
@@ -71,7 +73,7 @@ function EmployeesPage() {
   const columns: Array<DataTableColumn<Employee>> = [
     {
       id: "employee",
-      header: "Employee",
+      header: "Karyawan",
       accessor: "full_name",
       sortable: true,
       mobilePrimary: true,
@@ -80,11 +82,11 @@ function EmployeesPage() {
           <ProtectedAvatar
             alt={employee.full_name}
             avatarUrl={employee.avatar_url}
-            className="h-10 w-10 border border-border/70"
+            className="h-8 w-8"
           />
-          <div className="space-y-1">
-            <p className="font-semibold text-text-primary">{employee.full_name}</p>
-            <p className="text-[13px] text-text-secondary">{employee.email}</p>
+          <div className="min-w-0">
+            <p className="font-medium text-text-primary">{employee.full_name}</p>
+            <p className="text-sm text-text-secondary">{employee.email}</p>
           </div>
         </div>
       ),
@@ -95,9 +97,9 @@ function EmployeesPage() {
       accessor: "position",
       sortable: true,
       cell: (employee) => (
-        <div className="space-y-1">
-          <p className="font-medium text-text-primary">{employee.position}</p>
-          <p className="text-[13px] text-text-secondary">{employee.department || "-"}</p>
+        <div>
+          <p className="text-text-primary">{employee.position}</p>
+          <p className="text-sm text-text-secondary">{employee.department || "-"}</p>
         </div>
       ),
     },
@@ -112,7 +114,7 @@ function EmployeesPage() {
     },
     {
       id: "date_joined",
-      header: "Joined",
+      header: "Bergabung",
       accessor: "date_joined",
       sortable: true,
       hideOnMobile: true,
@@ -124,16 +126,16 @@ function EmployeesPage() {
     },
     {
       id: "actions",
-      header: "Actions",
+      header: "Aksi",
       align: "right",
       cell: (employee) => (
         <div className="flex justify-end gap-2">
           <Link
-            className={buttonVariants({ size: "sm" })}
+            className={buttonVariants({ size: "sm", variant: "outline" })}
             params={{ employeeId: employee.id }}
             to="/hris/employees/$employeeId"
           >
-            Open
+            Buka
           </Link>
           {hasPermission(permissions.hrisEmployeeDelete) ? (
             <Button
@@ -143,7 +145,7 @@ function EmployeesPage() {
               type="button"
               variant="ghost"
             >
-              Delete
+              Hapus
             </Button>
           ) : null}
         </div>
@@ -153,106 +155,101 @@ function EmployeesPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-5 sm:p-6 lg:p-7">
-        <div className="flex flex-col gap-4 border-b border-border/80 pb-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">
-              HRIS directory
-            </p>
-            <h3 className="text-[24px] font-[700] text-text-primary sm:text-[28px]">Employees</h3>
-            <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-text-secondary">
-              Employee otomatis terdaftar saat mendaftar akun. Kelola profil, departemen, dan status dari sini.
-            </p>
-          </div>
-          <PermissionGate permission={permissions.hrisEmployeeView}>
-            <ExportButton
-              endpoint="/hris/employees/export"
-              filename="employees-report"
-              className="w-full sm:w-auto"
-              filters={{
-                department: filters.department,
-                search: filters.search,
-                status: filters.status,
-              }}
-              formats={["pdf", "xlsx"]}
-            />
-          </PermissionGate>
-        </div>
-      </Card>
+      <PageHeader
+        description="Karyawan otomatis terdaftar saat membuat akun. Kelola profil, departemen, dan statusnya di sini."
+        title="Karyawan"
+      >
+        <PermissionGate permission={permissions.hrisEmployeeView}>
+          <ExportButton
+            endpoint="/hris/employees/export"
+            filename="employees-report"
+            className="w-full sm:w-auto"
+            filters={{
+              department: filters.department,
+              search: filters.search,
+              status: filters.status,
+            }}
+            formats={["pdf", "xlsx"]}
+          />
+        </PermissionGate>
+      </PageHeader>
 
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={() => setTab("details")} variant={tab === "details" ? "default" : "outline"}>Details</Button>
-        <Button onClick={() => setTab("workhour")} variant={tab === "workhour" ? "default" : "outline"}>Work Hour</Button>
-        <Button onClick={() => setTab("salaries")} variant={tab === "salaries" ? "default" : "outline"}>Salaries</Button>
-      </div>
+      <ViewTabs
+        label="Tampilan data karyawan"
+        onChange={setTab}
+        options={[
+          { value: "details", label: "Detail" },
+          { value: "workhour", label: "Jam kerja" },
+          { value: "salaries", label: "Gaji" },
+        ]}
+        value={tab}
+      />
 
       {tab === "details" ? (
         <>
-      <Card className="p-4 sm:p-5">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Input
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                page: 1,
-                search: event.target.value,
-              }))
-            }
-            placeholder="Search by employee name"
-            value={filters.search}
-          />
-          <select
-            className="field-select"
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                page: 1,
-                department: event.target.value,
-              }))
-            }
-            value={filters.department}
-          >
-            <option value="">All departments</option>
-            {(departmentsQuery.data ?? []).map((department) => (
-              <option key={department.id} value={department.name}>
-                {department.name}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field-select"
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                page: 1,
-                status: event.target.value,
-              }))
-            }
-            value={filters.status}
-          >
-            <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="probation">Probation</option>
-            <option value="resigned">Resigned</option>
-            <option value="terminated">Terminated</option>
-          </select>
-          <select
-            className="field-select"
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                page: 1,
-                perPage: Number(event.target.value),
-              }))
-            }
-            value={filters.perPage}
-          >
-            <option value={10}>10 per page</option>
-            <option value={20}>20 per page</option>
-            <option value={50}>50 per page</option>
-          </select>
-        </div>
-      </Card>
+      <div className="filter-bar">
+        <Input
+          onChange={(event) =>
+            setFilters((current) => ({
+              ...current,
+              page: 1,
+              search: event.target.value,
+            }))
+          }
+          placeholder="Cari nama karyawan"
+          value={filters.search}
+        />
+        <select
+          className="field-select"
+          onChange={(event) =>
+            setFilters((current) => ({
+              ...current,
+              page: 1,
+              department: event.target.value,
+            }))
+          }
+          value={filters.department}
+        >
+          <option value="">Semua departemen</option>
+          {(departmentsQuery.data ?? []).map((department) => (
+            <option key={department.id} value={department.name}>
+              {department.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="field-select"
+          onChange={(event) =>
+            setFilters((current) => ({
+              ...current,
+              page: 1,
+              status: event.target.value,
+            }))
+          }
+          value={filters.status}
+        >
+          <option value="">Semua status</option>
+          <option value="active">Aktif</option>
+          <option value="probation">Masa percobaan</option>
+          <option value="resigned">Resign</option>
+          <option value="terminated">Diberhentikan</option>
+        </select>
+        <select
+          className="field-select"
+          onChange={(event) =>
+            setFilters((current) => ({
+              ...current,
+              page: 1,
+              perPage: Number(event.target.value),
+            }))
+          }
+          value={filters.perPage}
+        >
+          <option value={10}>10 per halaman</option>
+          <option value={20}>20 per halaman</option>
+          <option value={50}>50 per halaman</option>
+        </select>
+      </div>
 
       {employeesQuery.error instanceof Error ? (
         <Card className="p-6 text-sm text-error">{employeesQuery.error.message}</Card>
@@ -261,8 +258,8 @@ function EmployeesPage() {
       <DataTable
         columns={columns}
         data={employees}
-        emptyDescription="Tidak ada employee yang cocok dengan filter. Coba perluas filter."
-        emptyTitle="Tidak ada employee"
+        emptyDescription="Tidak ada karyawan yang cocok dengan filter. Coba perluas filter."
+        emptyTitle="Tidak ada karyawan"
         getRowId={(employee) => employee.id}
         loading={employeesQuery.isLoading}
         loadingRows={6}
@@ -297,10 +294,10 @@ function EmployeesPage() {
       ) : null}
 
       <ConfirmDialog
-        confirmLabel="Hapus employee"
+        confirmLabel="Hapus karyawan"
         description={
           employeeToDelete
-            ? `Data employee "${employeeToDelete.full_name}" akan dihapus dari HRIS.`
+            ? `Data karyawan "${employeeToDelete.full_name}" akan dihapus dari HRIS.`
             : ""
         }
         isLoading={deleteMutation.isPending}
@@ -311,7 +308,7 @@ function EmployeesPage() {
             deleteMutation.mutate(employeeToDelete.id);
           }
         }}
-        title={employeeToDelete ? `Hapus ${employeeToDelete.full_name}?` : "Hapus employee?"}
+        title={employeeToDelete ? `Hapus ${employeeToDelete.full_name}?` : "Hapus karyawan?"}
       />
     </div>
   );

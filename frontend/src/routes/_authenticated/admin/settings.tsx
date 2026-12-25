@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Save, Settings2, UserRoundPlus } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ import { toast } from "@/stores/toast-store";
 import { PolicySettingsCard } from "@/components/compensation-policy/policy-settings-card";
 import { DocumentMailCard } from "@/components/document-mail/document-mail-card";
 import { CompanyProfileCard } from "@/components/company-profile/company-profile-card";
+import { LeadFollowUpCard } from "@/components/marketing/lead-follow-up-card";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   beforeLoad: async () => {
@@ -113,7 +115,7 @@ function describeCronExpression(expression: string) {
     return "Gunakan format 5 bagian: menit jam tanggal bulan hari-minggu. Contoh: 0 9 * * 1-5.";
   }
 
-  const [minute, hour, dayOfMonth, month, dayOfWeek] = parts;
+  const [minute = "", hour = "", dayOfMonth = "", month = "", dayOfWeek = ""] = parts;
 
   if (
     minute.startsWith("*/") &&
@@ -190,11 +192,11 @@ function ReminderCronField({
   return (
     <div className="space-y-3 rounded-md border border-border bg-surface-muted/40 p-4">
       <div className="space-y-1.5">
-        <label className="text-[13px] font-[600] text-text-primary" htmlFor={id}>
+        <label className="text-sm font-semibold text-text-primary" htmlFor={id}>
           {label}
         </label>
         <Input
-          className="h-10 rounded-[6px] border-transparent bg-surface px-3 font-mono text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
+          className="font-mono"
           disabled={disabled}
           id={id}
           onChange={(event) => onChange(event.target.value)}
@@ -204,7 +206,7 @@ function ReminderCronField({
       </div>
 
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+        <p className="text-xs font-medium text-text-secondary">
           Preset cepat
         </p>
         <div className="flex flex-wrap gap-2">
@@ -386,12 +388,12 @@ function AdminSettingsPage() {
   const autoCreateMutation = useMutation({
     mutationFn: updateAutoCreateEmployee,
     onSuccess: async () => {
-      toast.success("Pengaturan auto-create employee berhasil diperbarui");
+      toast.success("Pengaturan profil karyawan otomatis berhasil diperbarui");
       await queryClient.invalidateQueries({ queryKey: adminRbacKeys.settings() });
     },
     onError: (error) => {
       toast.error(
-        "Gagal memperbarui pengaturan employee",
+        "Gagal memperbarui pengaturan karyawan",
         error instanceof Error ? error.message : undefined,
       );
     },
@@ -436,18 +438,10 @@ function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-error">
-          Admin
-        </p>
-        <h1 className="mt-2 font-display text-[28px] font-[700] tracking-[-0.02em] text-text-primary">
-          Settings
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-          Atur default akses user baru dan automasi pembentukan employee record
-          saat register.
-        </p>
-      </div>
+      <PageHeader
+        description="Atur akses awal pengguna baru, profil karyawan otomatis, email, dan pengingat."
+        title="Pengaturan"
+      />
 
       {!canManageSettings ? (
         <Card className="border-warning/30 bg-warning-light p-4">
@@ -461,16 +455,15 @@ function AdminSettingsPage() {
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="space-y-5 p-6">
           <div className="flex items-start gap-3">
-            <div className="rounded-md bg-error-light p-3 text-error">
+            <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
               <Settings2 className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-[18px] font-[700] text-text-primary">
-                Default Role User Baru
+              <h2 className="text-base font-semibold text-text-primary">
+                Role awal pengguna baru
               </h2>
               <p className="mt-1 text-sm text-text-secondary">
-                Saat user register, sistem akan mengisi role per modul sesuai
-                mapping ini.
+                Pengguna yang baru mendaftar langsung mendapat role ini.
               </p>
             </div>
           </div>
@@ -478,13 +471,13 @@ function AdminSettingsPage() {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label
-                className="text-[13px] font-[600] text-text-primary"
+                className="text-sm font-semibold text-text-primary"
                 htmlFor="default-role"
               >
                 Role
               </label>
               <select
-                className="h-10 w-full rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+                className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
                 disabled={!canManageSettings}
                 id="default-role"
                 onChange={(event) => setSelectedDefaultRoleID(event.target.value)}
@@ -498,7 +491,7 @@ function AdminSettingsPage() {
                 ))}
               </select>
               <p className="text-xs text-text-secondary">
-                Sistem akan mengaktifkan modul otomatis berdasarkan permission di role ini.
+                Sistem akan mengaktifkan modul otomatis berdasarkan izin di role ini.
               </p>
             </div>
 
@@ -517,14 +510,14 @@ function AdminSettingsPage() {
                     .map((module) => (
                       <span
                         className={cn(
-                          "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]",
+                          "inline-flex rounded-full px-2 py-0.5 text-xs font-medium ",
                           module.id === "operational"
                             ? "bg-ops-light text-ops"
                             : module.id === "hris"
                               ? "bg-hr-light text-hr"
                               : module.id === "marketing"
                                 ? "bg-mkt-light text-mkt"
-                                : "bg-error-light text-error",
+                                : "bg-surface-muted text-text-secondary",
                         )}
                         key={module.id}
                       >
@@ -543,23 +536,22 @@ function AdminSettingsPage() {
               type="button"
             >
               <Save className="h-4 w-4" />
-              Simpan Default Role
+              Simpan role awal
             </Button>
           </div>
         </Card>
 
         <Card className="space-y-5 p-6">
           <div className="flex items-start gap-3">
-            <div className="rounded-md bg-error-light p-3 text-error">
+            <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
               <UserRoundPlus className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-[18px] font-[700] text-text-primary">
-                Auto-Create Employee
+              <h2 className="text-base font-semibold text-text-primary">
+                Profil karyawan otomatis
               </h2>
               <p className="mt-1 text-sm text-text-secondary">
-                Aktifkan agar user baru langsung mendapatkan record employee saat
-                akun dibuat.
+                Aktifkan agar pengguna baru langsung punya profil karyawan saat akunnya dibuat.
               </p>
             </div>
           </div>
@@ -568,10 +560,10 @@ function AdminSettingsPage() {
             <label className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold text-text-primary">
-                  Buat employee otomatis
+                  Buat profil karyawan otomatis
                 </p>
                 <p className="text-xs text-text-secondary">
-                  Cocok untuk flow register internal tanpa setup manual tambahan.
+                  Tidak perlu lagi membuat profil satu per satu.
                 </p>
               </div>
               <input
@@ -586,19 +578,19 @@ function AdminSettingsPage() {
 
           <div className="space-y-1.5">
             <label
-              className="text-[13px] font-[600] text-text-primary"
+              className="text-sm font-semibold text-text-primary"
               htmlFor="default-department"
             >
-              Default Department
+              Departemen default
             </label>
             <select
-              className="h-10 w-full rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+              className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
               disabled={!canManageSettings || !autoCreateEmployeeEnabled}
               id="default-department"
               onChange={(event) => setDefaultDepartmentID(event.target.value || null)}
               value={defaultDepartmentID ?? ""}
             >
-              <option value="">Tanpa default department</option>
+              <option value="">Tanpa departemen default</option>
               {(departmentsQuery.data ?? []).map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
@@ -606,7 +598,7 @@ function AdminSettingsPage() {
               ))}
             </select>
             <p className="text-xs text-text-secondary">
-              Jika kosong, employee baru tetap dibuat tetapi department tidak diisi.
+              Jika kosong, profil tetap dibuat tanpa departemen.
             </p>
           </div>
 
@@ -629,11 +621,11 @@ function AdminSettingsPage() {
 
         <Card className="space-y-5 p-6 xl:col-span-2">
           <div className="flex items-start gap-3">
-            <div className="rounded-md bg-error-light p-3 text-error">
+            <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
               <Mail className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-[18px] font-[700] text-text-primary">
+              <h2 className="text-base font-semibold text-text-primary">
                 Email Tenant
               </h2>
               <p className="mt-1 text-sm text-text-secondary">
@@ -644,7 +636,7 @@ function AdminSettingsPage() {
             </div>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
             <div className="space-y-4">
               <div className="rounded-md border border-border bg-surface-muted/60 p-4">
                 <label className="flex items-center justify-between gap-4">
@@ -668,22 +660,20 @@ function AdminSettingsPage() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-provider">
+                  <label className="text-sm font-semibold text-text-primary" htmlFor="mail-provider">
                     Provider
                   </label>
                   <Input
-                    className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px]"
                     disabled
                     id="mail-provider"
                     value="Resend"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-sender-name">
-                    Sender Name
+                  <label className="text-sm font-semibold text-text-primary" htmlFor="mail-sender-name">
+                    Nama pengirim
                   </label>
                   <Input
-                    className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                     disabled={!canManageSettings}
                     id="mail-sender-name"
                     onChange={(event) => setSenderName(event.target.value)}
@@ -692,11 +682,10 @@ function AdminSettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-sender-email">
-                    Sender Email
+                  <label className="text-sm font-semibold text-text-primary" htmlFor="mail-sender-email">
+                    Email pengirim
                   </label>
                   <Input
-                    className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                     disabled={!canManageSettings}
                     id="mail-sender-email"
                     onChange={(event) => setSenderEmail(event.target.value)}
@@ -706,11 +695,10 @@ function AdminSettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-reply-to">
-                    Reply-To Email
+                  <label className="text-sm font-semibold text-text-primary" htmlFor="mail-reply-to">
+                    Email balasan
                   </label>
                   <Input
-                    className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                     disabled={!canManageSettings}
                     id="mail-reply-to"
                     onChange={(event) => setReplyToEmail(event.target.value)}
@@ -722,11 +710,10 @@ function AdminSettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[13px] font-[600] text-text-primary" htmlFor="mail-api-key">
+                <label className="text-sm font-semibold text-text-primary" htmlFor="mail-api-key">
                   Resend API Key
                 </label>
                 <Input
-                  className="h-10 rounded-[6px] border-transparent bg-surface-muted px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                   disabled={!canManageSettings || clearMailAPIKey}
                   id="mail-api-key"
                   onChange={(event) => setMailAPIKey(event.target.value)}
@@ -762,14 +749,13 @@ function AdminSettingsPage() {
               <div className="rounded-md border border-border bg-surface px-4 py-3">
                 <p className="text-sm font-semibold text-text-primary">Kesiapan fitur publik</p>
                 <p className="mt-1 text-xs text-text-secondary">
-                  Link lupa kata sandi hanya muncul kalau email tenant aktif, API key ada,
-                  sender email terisi, dan reset password diaktifkan.
+                  Link lupa kata sandi hanya muncul kalau email tenant aktif, API key ada, email pengirim terisi, dan reset kata sandi diaktifkan.
                 </p>
               </div>
 
               <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-surface px-4 py-3">
                 <div>
-                  <p className="text-sm font-semibold text-text-primary">Aktifkan reset password</p>
+                  <p className="text-sm font-semibold text-text-primary">Aktifkan reset kata sandi</p>
                   <p className="text-xs text-text-secondary">
                     Mengizinkan tenant ini mengirim email reset kata sandi.
                   </p>
@@ -784,11 +770,10 @@ function AdminSettingsPage() {
               </label>
 
               <div className="space-y-1.5">
-                <label className="text-[13px] font-[600] text-text-primary" htmlFor="reset-expiry">
+                <label className="text-sm font-semibold text-text-primary" htmlFor="reset-expiry">
                   Masa Berlaku Link Reset (menit)
                 </label>
                 <Input
-                  className="h-10 rounded-[6px] border-transparent bg-surface px-3 text-[14px] focus:border-ops focus:bg-surface focus:ring-2 focus:ring-ops/20"
                   disabled={!canManageSettings || !passwordResetEnabled || !mailDeliveryEnabled}
                   id="reset-expiry"
                   min={5}
@@ -802,7 +787,7 @@ function AdminSettingsPage() {
                 <div>
                   <p className="text-sm font-semibold text-text-primary">Siapkan notifikasi email</p>
                   <p className="text-xs text-text-secondary">
-                    Mengaktifkan email untuk task assigned, status reimbursement, dan weekly digest.
+                    Mengirim email untuk task yang ditugaskan, status reimbursement, dan rangkuman mingguan.
                   </p>
                 </div>
                 <input
@@ -819,8 +804,8 @@ function AdminSettingsPage() {
                 <div className="mt-2 space-y-1 text-text-secondary">
                   <p>Email aktif: {mailDeliveryEnabled ? "Ya" : "Belum"}</p>
                   <p>API key: {settingsQuery.data?.mail_delivery.has_api_key && !clearMailAPIKey ? "Tersimpan" : mailAPIKey.trim() ? "Baru diisi" : "Belum ada"}</p>
-                  <p>Reset password: {passwordResetEnabled ? "Aktif" : "Off"}</p>
-                  <p>Notifikasi email: {notificationEnabled ? "Aktif" : "Off"}</p>
+                  <p>Reset kata sandi: {passwordResetEnabled ? "Aktif" : "Nonaktif"}</p>
+                  <p>Notifikasi email: {notificationEnabled ? "Aktif" : "Nonaktif"}</p>
                 </div>
               </div>
             </div>
@@ -857,16 +842,15 @@ function AdminSettingsPage() {
 
         <Card className="space-y-5 p-6 xl:col-span-2">
           <div className="flex items-start gap-3">
-            <div className="rounded-md bg-error-light p-3 text-error">
+            <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
               <Settings2 className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-[18px] font-[700] text-text-primary">
+              <h2 className="text-base font-semibold text-text-primary">
                 Reminder Reimbursement
               </h2>
               <p className="mt-1 text-sm text-text-secondary">
-                Reminder dikirim otomatis ke user tenant yang punya permission tindakan reimbursement
-                dan juga akses <code>view_all</code>. Review memakai
+                Reminder dikirim otomatis ke pengguna yang punya izin menindak reimbursement dan juga akses <code>view_all</code>. Review memakai
                 <code> hris:reimbursement:approve</code>, pembayaran memakai
                 <code> hris:reimbursement:mark_paid</code>.
               </p>
@@ -898,15 +882,14 @@ function AdminSettingsPage() {
               <div>
                 <p className="text-sm font-semibold text-text-primary">Reminder Review</p>
                 <p className="mt-1 text-xs text-text-secondary">
-                  Untuk reimbursement status <code>submitted</code>. Recipient otomatis:
-                  permission <code>approve</code> + <code>view_all</code>.
+                  Untuk reimbursement status <code>submitted</code>. Penerima otomatis: pengguna dengan izin <code>approve</code> + <code>view_all</code>.
                 </p>
               </div>
 
               <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-surface-muted/50 px-4 py-3">
                 <div>
                   <p className="text-sm font-semibold text-text-primary">Aktifkan reminder review</p>
-                  <p className="text-xs text-text-secondary">Digest pending review akan dikirim sesuai cron.</p>
+                  <p className="text-xs text-text-secondary">Rangkuman yang menunggu review dikirim sesuai jadwal.</p>
                 </div>
                 <input
                   checked={reviewReminderEnabled}
@@ -935,7 +918,7 @@ function AdminSettingsPage() {
                     onChange={(event) => setReviewReminderInApp(event.target.checked)}
                     type="checkbox"
                   />
-                  In-app
+                  Di aplikasi
                 </label>
                 <label className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-text-primary">
                   <input
@@ -964,15 +947,14 @@ function AdminSettingsPage() {
               <div>
                 <p className="text-sm font-semibold text-text-primary">Reminder Pembayaran</p>
                 <p className="mt-1 text-xs text-text-secondary">
-                  Untuk reimbursement status <code>approved</code>. Recipient otomatis:
-                  permission <code>mark_paid</code> + <code>view_all</code>.
+                  Untuk reimbursement yang sudah disetujui. Penerima otomatis: pengguna dengan izin <code>mark_paid</code> + <code>view_all</code>.
                 </p>
               </div>
 
               <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-surface-muted/50 px-4 py-3">
                 <div>
                   <p className="text-sm font-semibold text-text-primary">Aktifkan reminder pembayaran</p>
-                  <p className="text-xs text-text-secondary">Digest approved-not-paid akan dikirim sesuai cron.</p>
+                  <p className="text-xs text-text-secondary">Rangkuman yang disetujui tetapi belum dibayar dikirim sesuai jadwal.</p>
                 </div>
                 <input
                   checked={paymentReminderEnabled}
@@ -1001,7 +983,7 @@ function AdminSettingsPage() {
                     onChange={(event) => setPaymentReminderInApp(event.target.checked)}
                     type="checkbox"
                   />
-                  In-app
+                  Di aplikasi
                 </label>
                 <label className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-text-primary">
                   <input
@@ -1069,6 +1051,8 @@ function AdminSettingsPage() {
             </Button>
           </div>
         </Card>
+
+        {settingsQuery.data ? <LeadFollowUpCard canManage={canManageSettings} setting={settingsQuery.data.lead_follow_up} /> : null}
 
         {hasPermission(permissions.hrisCompensationPolicyView) ? (
           <PolicySettingsCard />

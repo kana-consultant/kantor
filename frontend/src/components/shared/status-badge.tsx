@@ -1,8 +1,11 @@
+import { humanizeValue, statusLabel } from "@/lib/status-label";
 import { cn } from "@/lib/utils";
 
 type StatusVariant =
   | "semantic"
   | "project-status"
+  | "revision-status"
+  | "invoice-state"
   | "priority"
   | "employee-status"
   | "finance-status"
@@ -39,30 +42,26 @@ function tone(bgClassName: string, textClassName: string, dotClassName = textCla
 }
 
 const tones = {
-  success: tone("bg-success-light", "text-success", "bg-success"),
-  warning: tone("bg-warning-light", "text-warning", "bg-warning"),
-  error: tone("bg-error-light", "text-error", "bg-error"),
-  info: tone("bg-info-light", "text-info", "bg-info"),
+  success: tone("bg-success-light", "text-success", "bg-success-vivid"),
+  warning: tone("bg-warning-light", "text-warning", "bg-warning-vivid"),
+  error: tone("bg-error-light", "text-error-strong", "bg-error"),
+  info: tone("bg-info-light", "text-info", "bg-info-vivid"),
   neutral: tone("bg-surface-muted", "text-text-secondary", "bg-text-tertiary"),
-  ops: tone("bg-ops-light", "text-ops", "bg-ops"),
-  contacted: tone("bg-pipelineLight-contacted", "text-pipeline-contacted", "bg-pipeline-contacted"),
-  qualified: tone("bg-hr-light", "text-hr", "bg-hr"),
-  proposal: tone("bg-pipelineLight-proposal", "text-high", "bg-high"),
-  negotiation: tone("bg-warning-light", "text-warning", "bg-warning"),
-  renewal30: tone("bg-warning-light", "text-warning", "bg-warning"),
-  renewal7: tone("bg-pipelineLight-proposal", "text-high", "bg-high"),
-  renewal1: tone("bg-error-light", "text-error", "bg-error"),
-  low: tone("bg-success-light", "text-low", "bg-low"),
-  medium: tone("bg-warning-light", "text-medium", "bg-medium"),
-  high: tone("bg-high/15", "text-high", "bg-high"),
-  critical: tone("bg-error-light", "text-critical", "bg-critical"),
-  draft: tone("bg-ops-light", "text-ops", "bg-ops"),
+  ops: tone("bg-ops-light", "text-ops-dark", "bg-ops"),
+  contacted: tone("bg-ops-light", "text-ops-dark", "bg-ops"),
+  qualified: tone("bg-hr-light", "text-hr-dark", "bg-hr"),
+  proposal: tone("bg-high-light", "text-high", "bg-high"),
+  negotiation: tone("bg-warning-light", "text-warning", "bg-warning-vivid"),
+  renewal30: tone("bg-warning-light", "text-warning", "bg-warning-vivid"),
+  renewal7: tone("bg-high-light", "text-high", "bg-high"),
+  renewal1: tone("bg-error-light", "text-error-strong", "bg-error"),
+  low: tone("bg-low-light", "text-low", "bg-low"),
+  medium: tone("bg-warning-light", "text-warning", "bg-warning-vivid"),
+  high: tone("bg-high-light", "text-high", "bg-high"),
+  critical: tone("bg-error-light", "text-error-strong", "bg-error"),
+  draft: tone("bg-surface-muted", "text-text-secondary", "bg-text-tertiary"),
   archived: tone("bg-surface-muted", "text-text-tertiary", "bg-text-tertiary"),
 };
-
-function normalizeStatusLabel(status: string) {
-  return status.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 function resolveTone(status: string, variant: StatusVariant): Tone {
   const normalized = status.trim().toLowerCase();
@@ -135,6 +134,36 @@ function resolveTone(status: string, variant: StatusVariant): Tone {
         return tones.archived;
       default:
         return tones.neutral;
+    }
+  }
+
+  if (variant === "revision-status") {
+    switch (normalized) {
+      case "new":
+        return tones.info;
+      case "in_progress":
+        return tones.warning;
+      case "done":
+        return tones.success;
+      default:
+        return tones.neutral;
+    }
+  }
+
+  if (variant === "invoice-state") {
+    switch (normalized) {
+      case "issued":
+        return tones.info;
+      case "partial":
+        return tones.warning;
+      case "overdue":
+        return tones.error;
+      case "paid":
+        return tones.success;
+      case "cancelled":
+        return tones.archived;
+      default:
+        return tones.draft;
     }
   }
 
@@ -258,8 +287,6 @@ function resolveTone(status: string, variant: StatusVariant): Tone {
         return tones.qualified;
       case "marketing":
         return tones.proposal;
-      case "admin":
-        return tones.error;
       default:
         return tones.neutral;
     }
@@ -342,14 +369,14 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold",
+        "inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium",
         resolved.bgClassName,
         resolved.textClassName,
         className,
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", resolved.dotClassName)} />
-      <span>{label ?? normalizeStatusLabel(value)}</span>
+      <span aria-hidden="true" className={cn("h-1.5 w-1.5 shrink-0 rounded-full", resolved.dotClassName)} />
+      <span>{label ?? (variant === "campaign-status" ? humanizeValue(value) : statusLabel(value))}</span>
     </span>
   );
 }

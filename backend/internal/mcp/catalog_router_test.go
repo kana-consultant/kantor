@@ -76,6 +76,34 @@ var documentWorkflowTools = map[string]bool{
 	"get_operational_legal_parties_partyid":                false,
 	"put_operational_legal_parties_partyid":                false,
 	"delete_operational_legal_parties_partyid":             false,
+
+	"get_operational_client_invoices":                                 false,
+	"get_operational_client_invoices_summary":                         false,
+	"get_operational_client_invoices_options":                         false,
+	"get_operational_client_invoices_sow_prefill_documentid":          false,
+	"post_operational_client_invoices":                                false,
+	"get_operational_client_invoices_invoiceid":                       false,
+	"put_operational_client_invoices_invoiceid":                       false,
+	"delete_operational_client_invoices_invoiceid":                    false,
+	"post_operational_client_invoices_invoiceid_issue":                false,
+	"post_operational_client_invoices_invoiceid_cancel":               false,
+	"post_operational_client_invoices_invoiceid_payments":             false,
+	"delete_operational_client_invoices_invoiceid_payments_paymentid": false,
+	"post_operational_client_invoices_invoiceid_send":                 true,
+}
+
+// curatedTools are other tools whose fields an AI client cannot guess.
+var curatedTools = []string{
+	"get_today",
+	"get_operational_projects_projectid_contract",
+	"put_operational_projects_projectid_contract",
+	"post_operational_projects_projectid_revisions",
+	"put_operational_projects_projectid_revisions_revisionid",
+	"delete_operational_projects_projectid_revisions_revisionid",
+	"get_operational_projects_projectid_timeline",
+	"post_operational_projects_projectid_tasks",
+	"put_operational_projects_projectid_tasks_taskid",
+	"put_admin_settings_lead_follow_up",
 }
 
 // TestCatalogFromRealRouterExcludesSensitiveRoutes builds the catalog from the
@@ -131,6 +159,16 @@ func TestCatalogFromRealRouterExcludesSensitiveRoutes(t *testing.T) {
 			t.Errorf("%s takes a body but its fields are not documented", name)
 		}
 	}
+	for _, name := range curatedTools {
+		tool, ok := byName[name]
+		if !ok || tool.Meta == nil || tool.Meta.Description == "" {
+			t.Errorf("%s is missing or has no curated description", name)
+			continue
+		}
+		if (tool.Method == http.MethodPost || tool.Method == http.MethodPut) && tool.Meta.Body == "" {
+			t.Errorf("%s takes a body but its fields are not documented", name)
+		}
+	}
 	// Irreversible document actions are flagged for clients that ask before
 	// running destructive tools.
 	for _, name := range []string{
@@ -141,6 +179,8 @@ func TestCatalogFromRealRouterExcludesSensitiveRoutes(t *testing.T) {
 		"patch_hris_contracts_contractid_status",
 		"post_operational_legal_documents_documentid_send",
 		"post_operational_legal_documents_documentid_cancel",
+		"post_operational_client_invoices_invoiceid_send",
+		"post_operational_client_invoices_invoiceid_cancel",
 	} {
 		if tool, ok := byName[name]; ok && (tool.Meta == nil || !tool.Meta.Destructive) {
 			t.Errorf("%s must be marked Destructive", name)
@@ -188,13 +228,13 @@ func TestCatalogFromRealRouterExcludesSensitiveRoutes(t *testing.T) {
 		}
 		executor.calls = 0
 	}
-	if gated != 4 {
-		t.Errorf("expected 4 gated tools in the real catalog, got %d", gated)
+	if gated != 5 {
+		t.Errorf("expected 5 gated tools in the real catalog, got %d", gated)
 	}
 
 	for _, tool := range tools {
 		if !strings.Contains(tool.PathTemplate, "/hris/payslips") && !strings.Contains(tool.PathTemplate, "/hris/contracts") &&
-			!strings.Contains(tool.PathTemplate, "/operational/legal-") {
+			!strings.Contains(tool.PathTemplate, "/operational/legal-") && !strings.Contains(tool.PathTemplate, "/operational/client-invoices") {
 			if tool.Meta != nil && tool.Meta.RequireConfirm {
 				t.Errorf("unexpected confirm gate on %s", tool.Name)
 			}
@@ -238,6 +278,7 @@ func TestCatalogFromRealRouterExcludesSensitiveRoutes(t *testing.T) {
 		"GET /api/v1/operational/legal-documents",
 		"POST /api/v1/operational/legal-documents/{documentID}/send",
 		"GET /api/v1/operational/legal-parties",
+		"GET /api/v1/operational/client-invoices/{invoiceID}/pdf",
 		"GET /api/v1/hris/employees/{employeeID}/hr-profile",
 		"PUT /api/v1/hris/employees/{employeeID}/hr-profile",
 		"GET /api/v1/hris/payslips",

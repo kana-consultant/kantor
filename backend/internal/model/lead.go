@@ -21,6 +21,12 @@ type Lead struct {
 	CreatedByName    *string   `json:"created_by_name,omitempty"`
 	CreatedAt        time.Time `json:"created_at"`
 	UpdatedAt        time.Time `json:"updated_at"`
+	// LastActivityAt is the last edit, move or logged activity.
+	LastActivityAt time.Time `json:"last_activity_at"`
+	// IdleDays counts calendar days since then; always 0 for won and lost.
+	IdleDays int `json:"idle_days"`
+	// NeedsFollowUp: open, and idle for the number of days set in Settings.
+	NeedsFollowUp bool `json:"needs_follow_up"`
 }
 
 type LeadActivity struct {

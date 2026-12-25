@@ -21,7 +21,7 @@ export async function fetchProtectedFileBlob(
   const token = session?.tokens.access_token;
 
   if (!token) {
-    throw new ApiError(401, "Session is not available");
+    throw new ApiError(401, "Sesi tidak tersedia");
   }
 
   const response = await fetch(
@@ -35,7 +35,7 @@ export async function fetchProtectedFileBlob(
   );
 
   if (!response.ok) {
-    let message = "Request failed";
+    let message = "Permintaan gagal";
     let code: string | undefined;
 
     try {
@@ -46,7 +46,7 @@ export async function fetchProtectedFileBlob(
       message = payload.error?.message ?? message;
       code = payload.error?.code;
     } catch {
-      message = "File request failed";
+      message = "Gagal mengambil file";
     }
 
     throw new ApiError(response.status, message, code);

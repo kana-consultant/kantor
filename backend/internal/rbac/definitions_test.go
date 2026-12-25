@@ -57,13 +57,30 @@ var legalDocumentPermissions = []string{
 	"operational:legal_document:send",
 }
 
+var invoicePermissions = []string{
+	"operational:invoice:view",
+	"operational:invoice:manage",
+	"operational:invoice:send",
+}
+
 func TestLegalDocumentPermissionsAreSensitiveAndAdminOnly(t *testing.T) {
+	assertSensitiveAdminOnly(t, legalDocumentPermissions, 3)
+}
+
+func TestInvoicePermissionsAreSensitiveAndAdminOnly(t *testing.T) {
+	assertSensitiveAdminOnly(t, invoicePermissions, 6)
+}
+
+// assertSensitiveAdminOnly checks operational permissions that only Admin gets
+// by default and that baseline version adds.
+func assertSensitiveAdminOnly(t *testing.T, permissions []string, version int) {
+	t.Helper()
 	defined := map[string]PermissionDefinition{}
 	for _, permission := range DefaultPermissions() {
 		defined[permission.ID] = permission
 	}
 	admin := SystemRolePermissionIDs(RoleAdmin)
-	for _, id := range legalDocumentPermissions {
+	for _, id := range permissions {
 		permission, ok := defined[id]
 		if !ok {
 			t.Fatalf("permission %s is not defined", id)
@@ -80,18 +97,18 @@ func TestLegalDocumentPermissionsAreSensitiveAndAdminOnly(t *testing.T) {
 			}
 		}
 	}
-	got := slices.Clone(baselinePermissionVersions[3])
-	want := slices.Clone(legalDocumentPermissions)
+	got := slices.Clone(baselinePermissionVersions[version])
+	want := slices.Clone(permissions)
 	slices.Sort(got)
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
-		t.Fatalf("baseline v3 = %v, want %v", got, want)
+		t.Fatalf("baseline v%d = %v, want %v", version, got, want)
 	}
 }
 
 func TestBaselineV2GrantsHRDocumentPermissions(t *testing.T) {
-	if currentBaselineVersion != 5 {
-		t.Fatalf("currentBaselineVersion = %d, want 5", currentBaselineVersion)
+	if currentBaselineVersion != 6 {
+		t.Fatalf("currentBaselineVersion = %d, want 6", currentBaselineVersion)
 	}
 	got := slices.Clone(baselinePermissionVersions[2])
 	want := slices.Clone(hrDocumentPermissions)

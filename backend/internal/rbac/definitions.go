@@ -147,6 +147,11 @@ func DefaultPermissions() []PermissionDefinition {
 		{ID: "operational:legal_document:view", ModuleID: ModuleOperational, Resource: "legal_document", Action: "view", Description: "Melihat dokumen legal (freelance, subkontrak, SOW, SLA, BAST), PDF-nya, dan daftar pihak", IsSensitive: true},
 		{ID: "operational:legal_document:manage", ModuleID: ModuleOperational, Resource: "legal_document", Action: "manage", Description: "Membuat, mengubah, generate, menandai ditandatangani, dan membatalkan dokumen legal, serta mengelola daftar pihak (NIK, NPWP, rekening)", IsSensitive: true},
 		{ID: "operational:legal_document:send", ModuleID: ModuleOperational, Resource: "legal_document", Action: "send", Description: "Mengirim dokumen legal lewat email ke pihak luar", IsSensitive: true},
+		// Invoice klien: amounts billed to clients. Sensitive and Admin-only by
+		// default, like the SOWs they are made from.
+		{ID: "operational:invoice:view", ModuleID: ModuleOperational, Resource: "invoice", Action: "view", Description: "Melihat invoice klien, PDF-nya, dan status pembayarannya", IsSensitive: true},
+		{ID: "operational:invoice:manage", ModuleID: ModuleOperational, Resource: "invoice", Action: "manage", Description: "Membuat, mengubah, menerbitkan, dan membatalkan invoice klien, serta mencatat pembayarannya", IsSensitive: true},
+		{ID: "operational:invoice:send", ModuleID: ModuleOperational, Resource: "invoice", Action: "send", Description: "Mengirim invoice lewat email ke klien", IsSensitive: true},
 		{ID: "operational:tracker:view", ModuleID: ModuleOperational, Resource: "tracker", Action: "view", Description: "Melihat aktivitas tracker sendiri"},
 		{ID: "operational:tracker:view_team", ModuleID: ModuleOperational, Resource: "tracker", Action: "view_team", Description: "Melihat aktivitas tracker seluruh tim", IsSensitive: true},
 		{ID: "operational:tracker:manage_domains", ModuleID: ModuleOperational, Resource: "tracker", Action: "manage_domains", Description: "Mengelola domain categories tracker"},
@@ -284,6 +289,10 @@ var managerExcludedPermissions = map[string]struct{}{
 	"operational:legal_document:view":   {},
 	"operational:legal_document:manage": {},
 	"operational:legal_document:send":   {},
+
+	"operational:invoice:view":   {},
+	"operational:invoice:manage": {},
+	"operational:invoice:send":   {},
 
 	"hris:debt:view_all": {},
 	"hris:debt:manage":   {},

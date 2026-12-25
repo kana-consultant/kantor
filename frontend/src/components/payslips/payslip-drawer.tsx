@@ -154,7 +154,7 @@ function PayslipDrawerContent({
     <>
       <DrawerHeader className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">
+          <p className="text-sm font-semibold text-text-primary">
             Slip Gaji · {formatPayslipPeriod(year, month)}
           </p>
           <DrawerTitle className="mt-1 truncate">{item.employee_name}</DrawerTitle>
@@ -164,7 +164,7 @@ function PayslipDrawerContent({
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <PayslipStatusPill blocked={item.blocked} status={item.status} />
             <PayslipProgress item={item} pdfAvailable={pdfAvailable} />
-            {item.doc_number ? <span className="font-mono text-[12px] text-text-secondary">{item.doc_number}</span> : null}
+            {item.doc_number ? <span className="font-mono text-xs text-text-secondary">{item.doc_number}</span> : null}
           </div>
         </div>
         <DrawerClose />
@@ -172,7 +172,7 @@ function PayslipDrawerContent({
 
       <DrawerBody className="space-y-6">
         {detail?.replaces_doc_number ? (
-          <p className="rounded-xl bg-info-light px-3 py-2 text-[13px] text-info">
+          <p className="rounded-xl bg-info-light px-3 py-2 text-sm text-info">
             Menggantikan slip No. {detail.replaces_doc_number} yang dibatalkan.
           </p>
         ) : null}
@@ -257,7 +257,7 @@ function PayslipDrawerContent({
 
             {detail ? (
               <Section title="Rincian">
-                <dl className="mb-3 grid gap-2 text-[13px] sm:grid-cols-2">
+                <dl className="mb-3 grid gap-2 text-sm sm:grid-cols-2">
                   <Info label="Tanggal bayar" value={formatLongDate(detail.pay_date)} />
                   <Info label="Status kerja" value={detail.header.status_kerja || "-"} />
                   <Info label="Rekening" value={[detail.header.bank, detail.header.account_masked].filter(Boolean).join(" · ") || "-"} />
@@ -279,10 +279,10 @@ function PayslipDrawerContent({
                 ) : null}
                 <TotalsTable totals={totals} />
                 {detail.header.total_in_words ? (
-                  <p className="mt-2 text-[12px] italic text-text-secondary">Terbilang: {detail.header.total_in_words}</p>
+                  <p className="mt-2 text-xs italic text-text-secondary">Terbilang: {detail.header.total_in_words}</p>
                 ) : null}
                 {detail.status !== "draft" && detail.note ? (
-                  <p className="mt-2 text-[13px] text-text-secondary">Catatan: {detail.note}</p>
+                  <p className="mt-2 text-sm text-text-secondary">Catatan: {detail.note}</p>
                 ) : null}
               </Section>
             ) : null}
@@ -319,7 +319,7 @@ function PayslipDrawerContent({
 
             {detail && detail.status === "sent" && canManage ? (
               <Section title="Koreksi slip terkirim">
-                <p className="text-[13px] text-text-secondary">
+                <p className="text-sm text-text-secondary">
                   Slip yang sudah terkirim tidak dapat diubah. Batalkan lalu terbitkan slip pengganti bila ada kesalahan.
                 </p>
                 <div className="mt-3 flex justify-end">
@@ -350,7 +350,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[12px] font-[700] uppercase tracking-[0.08em] text-text-secondary">{title}</h3>
+        <h3 className="text-xs font-medium text-text-secondary">{title}</h3>
         {action}
       </div>
       {children}
@@ -361,7 +361,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-surface-muted/60 px-3 py-2">
-      <dt className="text-[11px] uppercase tracking-[0.08em] text-text-tertiary">{label}</dt>
+      <dt className="text-xs text-text-tertiary">{label}</dt>
       <dd className="mt-0.5 font-medium text-text-primary">{value}</dd>
     </div>
   );
@@ -370,20 +370,20 @@ function Info({ label, value }: { label: string; value: string }) {
 function LinesTable({ title, lines, emptyLabel }: { title: string; lines: PayslipLine[]; emptyLabel: string }) {
   return (
     <div className="mb-3 overflow-hidden rounded-xl border border-border/70">
-      <p className="bg-surface-muted px-3 py-1.5 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-secondary">{title}</p>
+      <p className="bg-surface-muted px-3 py-1.5 text-xs font-medium text-text-secondary">{title}</p>
       {lines.length === 0 ? (
-        <p className="px-3 py-2 text-[13px] text-text-secondary">{emptyLabel}</p>
+        <p className="px-3 py-2 text-sm text-text-secondary">{emptyLabel}</p>
       ) : (
-        <table className="w-full text-[13px]">
+        <table className="w-full text-sm">
           <tbody>
             {lines.map((line, index) => (
               <tr className="border-t border-border/60 first:border-t-0" key={`${line.kind}-${line.label}-${index}`}>
                 <td className="px-3 py-1.5 text-text-primary">
                   {line.label}
-                  {line.kind === "manual" ? <span className="ml-1.5 text-[11px] text-hr">(penyesuaian)</span> : null}
-                  {line.keterangan ? <span className="block text-[11px] text-text-tertiary">{line.keterangan}</span> : null}
+                  {line.kind === "manual" ? <span className="ml-1.5 text-xs text-hr">(penyesuaian)</span> : null}
+                  {line.keterangan ? <span className="block text-xs text-text-tertiary">{line.keterangan}</span> : null}
                 </td>
-                <td className="px-3 py-1.5 text-right font-mono tabular-nums text-text-primary">{formatAmount(line.amount)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums text-text-primary">{formatAmount(line.amount)}</td>
               </tr>
             ))}
           </tbody>
@@ -401,11 +401,11 @@ function TotalsTable({ totals }: { totals: PayslipTotals }) {
     ["Total diterima", totals.total_diterima, true],
   ];
   return (
-    <dl className="divide-y divide-border/60 rounded-xl border border-border/70 text-[13px]" data-testid="payslip-totals">
+    <dl className="divide-y divide-border/60 rounded-xl border border-border/70 text-sm" data-testid="payslip-totals">
       {rows.map(([label, value, strong]) => (
         <div className="flex items-center justify-between px-3 py-1.5" key={label}>
           <dt className={strong ? "font-semibold text-text-primary" : "text-text-secondary"}>{label}</dt>
-          <dd className={strong ? "font-mono font-semibold tabular-nums text-text-primary" : "font-mono tabular-nums text-text-primary"}>
+          <dd className={strong ? "font-mono font-semibold tabular-nums text-text-primary" : "tabular-nums text-text-primary"}>
             {formatAmount(value)}
           </dd>
         </div>

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ChevronRight, Globe, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,6 +21,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+import { statusLabel } from "@/lib/status-label";
 import { deleteDomain, domainKeys, listDomains } from "@/services/operational-domains";
 import { toast } from "@/stores/toast-store";
 import type { Domain, DomainListFilters } from "@/types/domain";
@@ -34,9 +36,9 @@ export const Route = createFileRoute("/_authenticated/operational/domains/")({
 
 const STATUS_OPTIONS = [
   { value: "", label: "Semua status" },
-  { value: "active", label: "Active" },
-  { value: "expired", label: "Expired" },
-  { value: "transferring", label: "Transferring" },
+  { value: "active", label: "Aktif" },
+  { value: "expired", label: "Kedaluwarsa" },
+  { value: "transferring", label: "Proses transfer" },
   { value: "parked", label: "Parked" },
 ];
 
@@ -71,62 +73,53 @@ function DomainListPage() {
   const totals = aggregate(domains);
 
   return (
-    <div className="space-y-5 p-6">
-      <header className="flex items-start justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <Globe className="h-5 w-5" /> Domains
-          </h1>
-          <p className="text-sm text-text-secondary">
-            Inventaris domain + renewal alert + DNS check + WHOIS auto-sync. Klik domain untuk detail.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => listQuery.refetch()}>
-            <RefreshCw className={cn("mr-1 h-4 w-4", listQuery.isFetching && "animate-spin")} /> Refresh
+    <div className="space-y-6">
+      <PageHeader
+        description="Daftar domain, pengingat perpanjangan, cek DNS, dan sinkron WHOIS. Klik domain untuk detail."
+        title="Domain"
+      >
+        <Button variant="ghost" size="sm" onClick={() => listQuery.refetch()}>
+          <RefreshCw className={cn("h-4 w-4", listQuery.isFetching && "animate-spin")} /> Muat ulang
+        </Button>
+        {canCreate && (
+          <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
+            <Plus className="h-4 w-4" /> Tambah Domain
           </Button>
-          {canCreate && (
-            <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
-              <Plus className="mr-1 h-4 w-4" /> Tambah Domain
-            </Button>
-          )}
-        </div>
-      </header>
+        )}
+      </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="stat-strip">
         <SummaryCard label="Total" value={totals.total} tone="neutral" />
-        <SummaryCard label="Expiring ≤30 hari" value={totals.expiringSoon} tone="warning" />
+        <SummaryCard label="Habis ≤30 hari" value={totals.expiringSoon} tone="warning" />
         <SummaryCard label="DNS Down" value={totals.dnsDown} tone="error" />
-        <SummaryCard label="Expired" value={totals.expired} tone="error" />
+        <SummaryCard label="Kedaluwarsa" value={totals.expired} tone="error" />
       </div>
 
-      <Card className="p-3">
-        <div className="grid gap-2 md:grid-cols-4">
-          <Input
-            placeholder="Cari nama / registrar"
-            value={filters.search ?? ""}
-            onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-          />
-          <Select
-            value={filters.status ?? ""}
-            options={STATUS_OPTIONS}
-            onValueChange={(v) => setFilters((f) => ({ ...f, status: v as DomainListFilters["status"] }))}
-          />
-          <Input
-            placeholder="Registrar"
-            value={filters.registrar ?? ""}
-            onChange={(e) => setFilters((f) => ({ ...f, registrar: e.target.value }))}
-          />
-          <Input
-            placeholder="Tag"
-            value={filters.tag ?? ""}
-            onChange={(e) => setFilters((f) => ({ ...f, tag: e.target.value }))}
-          />
-        </div>
-      </Card>
+      <div className="filter-bar">
+        <Input
+          placeholder="Cari nama / registrar"
+          value={filters.search ?? ""}
+          onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+        />
+        <Select
+          value={filters.status ?? ""}
+          options={STATUS_OPTIONS}
+          onValueChange={(v) => setFilters((f) => ({ ...f, status: v as DomainListFilters["status"] }))}
+        />
+        <Input
+          placeholder="Registrar"
+          value={filters.registrar ?? ""}
+          onChange={(e) => setFilters((f) => ({ ...f, registrar: e.target.value }))}
+        />
+        <Input
+          placeholder="Tag"
+          value={filters.tag ?? ""}
+          onChange={(e) => setFilters((f) => ({ ...f, tag: e.target.value }))}
+        />
+      </div>
 
       {listQuery.isLoading && (
-        <Card className="p-8 text-center text-text-tertiary">Loading…</Card>
+        <Card className="p-8 text-center text-text-tertiary">Memuat…</Card>
       )}
 
       {!listQuery.isLoading && domains.length === 0 && (
@@ -194,9 +187,9 @@ function SummaryCard({ label, value, tone }: { label: string; value: number; ton
     error: "text-error",
   };
   return (
-    <Card className="p-3">
-      <div className="text-xs uppercase text-text-tertiary">{label}</div>
-      <div className={cn("text-2xl font-semibold", toneCls[tone])}>{value}</div>
+    <Card className="p-4">
+      <div className="text-sm text-text-secondary">{label}</div>
+      <div className={cn("mt-2 text-xl font-semibold sm:text-2xl", value > 0 ? toneCls[tone] : "text-text-primary")}>{value}</div>
     </Card>
   );
 }
@@ -219,8 +212,8 @@ function DomainCard({
     : "text-text-secondary";
   const expiryLabel =
     days === null ? "—"
-    : days < 0 ? `Expired ${-days} hari lalu`
-    : days === 0 ? "Expired hari ini"
+    : days < 0 ? `Kedaluwarsa ${-days} hari lalu`
+    : days === 0 ? "Kedaluwarsa hari ini"
     : `${days} hari lagi (${domain.expiry_date})`;
 
   return (
@@ -240,10 +233,10 @@ function DomainCard({
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <InfoRow label="Status" value={<span className="capitalize">{domain.status}</span>} />
-        <InfoRow label="Renewal" valueClass={expiryTone} value={expiryLabel} />
-        <InfoRow label="Last DNS check" value={relativeTime(domain.dns_last_check_at)} />
-        <InfoRow label="WHOIS sync" value={domain.whois_sync_enabled ? relativeTime(domain.whois_last_sync_at) : "Off"} />
+        <InfoRow label="Status" value={statusLabel(domain.status)} />
+        <InfoRow label="Perpanjangan" valueClass={expiryTone} value={expiryLabel} />
+        <InfoRow label="Cek DNS terakhir" value={relativeTime(domain.dns_last_check_at)} />
+        <InfoRow label="Sinkron WHOIS" value={domain.whois_sync_enabled ? relativeTime(domain.whois_last_sync_at) : "Nonaktif"} />
       </div>
 
       {domain.dns_alert_active && (
@@ -253,7 +246,7 @@ function DomainCard({
       {domain.tags.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {domain.tags.map((t) => (
-            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] uppercase text-text-tertiary">{t}</span>
+            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs text-text-tertiary">{t}</span>
           ))}
         </div>
       )}
@@ -299,12 +292,12 @@ function EmptyState({ onCreate }: { onCreate?: () => void }) {
       <div>
         <h3 className="text-base font-semibold">Belum ada domain terdaftar</h3>
         <p className="mt-1 max-w-md text-sm text-text-secondary">
-          Tambah domain pertama untuk mulai monitor renewal, DNS resolution, dan auto-sync expiry dari WHOIS.
+          Tambah domain pertama untuk memantau perpanjangan, DNS, dan tanggal kedaluwarsanya.
         </p>
       </div>
       {onCreate && (
         <Button onClick={onCreate}>
-          <Plus className="mr-1 h-4 w-4" /> Tambah Domain pertama
+          <Plus className="h-4 w-4" /> Tambah Domain pertama
         </Button>
       )}
     </Card>

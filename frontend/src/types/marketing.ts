@@ -222,6 +222,11 @@ export interface Lead {
   created_by_name?: string | null;
   created_at: string;
   updated_at: string;
+  /** The last note, call or status change; idle_days counts from it. */
+  last_activity_at: string;
+  idle_days: number;
+  /** An open lead that has been quiet for longer than the setting allows. */
+  needs_follow_up: boolean;
 }
 
 export interface LeadActivity {
@@ -252,6 +257,7 @@ export interface LeadFilters {
   dateFrom: string;
   dateTo: string;
   search: string;
+  needsFollowUp?: boolean;
 }
 
 export interface LeadFormValues {

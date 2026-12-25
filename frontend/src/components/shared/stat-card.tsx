@@ -19,75 +19,47 @@ interface StatCardProps {
   };
 }
 
-const toneClasses: Record<StatTone, { border: string; icon: string; iconBg: string }> = {
-  ops: { border: "border-t-ops", icon: "text-ops", iconBg: "bg-ops-light" },
-  hr: { border: "border-t-hr", icon: "text-hr", iconBg: "bg-hr-light" },
-  mkt: { border: "border-t-mkt", icon: "text-mkt", iconBg: "bg-mkt-light" },
-  success: { border: "border-t-success", icon: "text-success", iconBg: "bg-success-light" },
-  warning: { border: "border-t-warning", icon: "text-warning", iconBg: "bg-warning-light" },
-  error: { border: "border-t-error", icon: "text-error", iconBg: "bg-error-light" },
-  info: { border: "border-t-info", icon: "text-info", iconBg: "bg-info-light" },
+// Colour is kept for the figures that need attention. A total is only a total.
+const toneClasses: Partial<Record<StatTone, string>> = {
+  warning: "text-warning",
+  error: "text-error",
 };
 
-export function StatCard({
-  label,
-  value,
-  icon: Icon,
-  tone = "ops",
-  mono = false,
-  helper,
-  trend,
-}: StatCardProps) {
-  const style = toneClasses[tone];
+export function StatCard({ label, value, icon: Icon, tone = "ops", helper, trend }: StatCardProps) {
+  // Nothing waiting and nothing failed is not something to warn about.
+  const attention = value === "0" ? undefined : toneClasses[tone];
 
   return (
-    <Card className={cn("border-t-[3px] p-4 sm:p-5", style.border)}>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-text-secondary">
-            {label}
-          </p>
-          <p
-            className={cn(
-              "mt-3 text-[24px] font-bold leading-none text-text-primary sm:text-[28px]",
-              mono ? "font-mono tabular-nums" : "font-display",
-            )}
-          >
-            {value}
-          </p>
-          {helper ? <p className="mt-2 max-w-[24ch] text-[13px] leading-5 text-text-secondary">{helper}</p> : null}
-        </div>
-        <div className={cn("flex h-11 w-11 items-center justify-center rounded-xl shadow-inner", style.iconBg)}>
-          <Icon className={cn("h-5 w-5", style.icon)} />
-        </div>
+    <Card className="flex min-w-0 flex-col p-4">
+      <div className="flex items-start gap-2 text-sm text-text-secondary">
+        <Icon className={cn("mt-[3px] h-4 w-4 shrink-0", attention ?? "text-text-tertiary")} strokeWidth={1.75} />
+        <span className="min-w-0 text-pretty">{label}</span>
       </div>
-      {trend ? <TrendBadge direction={trend.direction} value={trend.value} /> : null}
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <p className={cn("text-xl font-semibold tracking-[-0.015em] sm:text-2xl", attention ?? "text-text-primary")}>
+          {value}
+        </p>
+        {trend ? <TrendBadge direction={trend.direction} value={trend.value} /> : null}
+      </div>
+      {helper ? <p className="mt-1 text-xs text-text-tertiary">{helper}</p> : null}
     </Card>
   );
 }
 
-function TrendBadge({
-  direction,
-  value,
-}: {
-  direction: "up" | "down" | "neutral";
-  value: string;
-}) {
-  const isPositive = direction === "up";
-  const isNegative = direction === "down";
-  const Icon = isNegative ? ArrowDownRight : ArrowUpRight;
+function TrendBadge({ direction, value }: { direction: "up" | "down" | "neutral"; value: string }) {
+  const Icon = direction === "down" ? ArrowDownRight : ArrowUpRight;
 
   return (
-    <div
+    <span
       className={cn(
-        "mt-4 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold",
-        isPositive && "bg-success-light text-success",
-        isNegative && "bg-error-light text-error",
-        direction === "neutral" && "bg-surface-muted text-text-secondary",
+        "inline-flex items-center gap-0.5 text-xs font-medium tabular-nums",
+        direction === "up" && "text-success",
+        direction === "down" && "text-error",
+        direction === "neutral" && "text-text-tertiary",
       )}
     >
       {direction === "neutral" ? null : <Icon className="h-3.5 w-3.5" />}
-      <span>{value}</span>
-    </div>
+      {value}
+    </span>
   );
 }

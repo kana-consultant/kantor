@@ -60,7 +60,7 @@ export function GeneratePayslipsDialog({
   month,
   targets,
   defaultPayDate,
-  title = "Generate Draft",
+  title = "Generate draf",
   onGenerated,
 }: {
   open: boolean;
@@ -138,7 +138,7 @@ export function GeneratePayslipsDialog({
         </label>
         <Input id="payslip-pay-date" max={max} min={min} type="date" {...form.register("pay_date")} />
         {form.formState.errors.pay_date?.message ? (
-          <p className="text-[12px] font-[500] text-priority-high">{form.formState.errors.pay_date.message}</p>
+          <p className="text-xs font-medium text-priority-high">{form.formState.errors.pay_date.message}</p>
         ) : (
           <p className="text-xs text-text-secondary">
             {formatLongDate(payDate)}. Bawaan: tanggal gajian perusahaan, dimundurkan ke hari kerja sebelumnya bila jatuh di akhir pekan.
@@ -151,10 +151,10 @@ export function GeneratePayslipsDialog({
           {targets.length} karyawan
           {regenerateCount > 0 ? ` (${regenerateCount} draf dibuat ulang)` : ""}
         </p>
-        <p className="mt-1 max-h-24 overflow-y-auto text-[13px] leading-5">
+        <p className="mt-1 max-h-24 overflow-y-auto text-sm leading-5">
           {targets.map((target) => target.employee_name).join(", ")}
         </p>
-        <p className="mt-3 text-[13px] leading-5">
+        <p className="mt-3 text-sm leading-5">
           Data gaji, bonus yang disetujui, dan reimbursement yang sudah dibayar diambil saat ini. Draf yang sudah ada
           dibuat ulang dengan catatan dan baris penyesuaiannya tetap. Slip yang sudah terkirim tidak diubah.
         </p>

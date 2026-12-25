@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import {
   Outlet,
   createRootRouteWithContext,
@@ -13,37 +15,37 @@ function RootComponent() {
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="rounded-[28px] border border-border bg-card/80 p-8 text-center shadow-panel">
-        <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">
-          404
-        </p>
-        <h1 className="mt-3 text-3xl font-bold">Halaman tidak ditemukan</h1>
-      </div>
-    </div>
+    <FullPageMessage
+      action={
+        <Button onClick={() => window.location.assign("/")}>Ke halaman utama</Button>
+      }
+      description="Alamatnya mungkin salah ketik, atau halamannya sudah dipindah."
+      title="Halaman tidak ditemukan"
+    />
   );
 }
 
 function RootErrorComponent({ error }: ErrorComponentProps) {
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="rounded-[28px] border border-border bg-card/80 p-8 text-center shadow-panel max-w-md">
-        <p className="text-sm uppercase tracking-[0.3em] text-destructive">
-          Galat
-        </p>
-        <h1 className="mt-3 text-2xl font-bold">Terjadi masalah</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {import.meta.env.DEV
-            ? error.message || "Terjadi kesalahan yang tidak terduga"
-            : "Terjadi kesalahan yang tidak terduga"}
-        </p>
-        <Button
-          variant="outline"
-          className="mt-6"
-          onClick={() => window.location.reload()}
-        >
-          Muat Ulang
-        </Button>
+    <FullPageMessage
+      action={<Button onClick={() => window.location.reload()}>Muat ulang</Button>}
+      description={
+        import.meta.env.DEV
+          ? error.message || "Terjadi kesalahan yang tidak terduga"
+          : "Terjadi kesalahan yang tidak terduga. Coba muat ulang halaman ini."
+      }
+      title="Terjadi masalah"
+    />
+  );
+}
+
+function FullPageMessage({ title, description, action }: { title: string; description: string; action: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-surface p-6" data-module="ops">
+      <div className="max-w-md">
+        <h1 className="text-2xl font-semibold text-text-primary">{title}</h1>
+        <p className="mt-2 text-pretty text-sm text-text-secondary">{description}</p>
+        <div className="mt-6">{action}</div>
       </div>
     </div>
   );

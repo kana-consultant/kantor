@@ -47,7 +47,7 @@ export function ContractTypeBadge({ type, recordOnly }: { type: ContractType; re
     <span className="inline-flex flex-wrap items-center gap-1">
       <span
         className={cn(
-          "inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-[700] tracking-[0.04em]",
+          "inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold tracking-[0.04em]",
           type === "PKWT" ? "bg-hr-light text-hr" : "bg-surface-muted text-text-secondary",
         )}
         title={contractTypeDescriptions[type]}
@@ -55,7 +55,7 @@ export function ContractTypeBadge({ type, recordOnly }: { type: ContractType; re
         {contractTypeLabels[type]}
       </span>
       {recordOnly ? (
-        <span className="text-[11px] text-text-tertiary" title="Catatan saja, tanpa dokumen">
+        <span className="text-xs text-text-tertiary" title="Catatan saja, tanpa dokumen">
           catatan
         </span>
       ) : null}
@@ -150,7 +150,7 @@ export function ContractDeadlineBadges({
     <span className={cn("inline-flex flex-wrap gap-1", className)}>
       {item.expired ? (
         <span
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-error-light px-2 py-0.5 text-[11px] font-semibold text-error"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-error-light px-2 py-0.5 text-xs font-semibold text-error"
           data-testid="contract-expired-badge"
           title="Tanggal berakhir sudah lewat; perpanjang atau akhiri kontrak ini"
         >
@@ -160,7 +160,7 @@ export function ContractDeadlineBadges({
       ) : null}
       {item.notice_alert && !item.expired && item.notice_deadline ? (
         <span
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-warning-light px-2 py-0.5 text-[11px] font-semibold text-warning"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-warning-light px-2 py-0.5 text-xs font-semibold text-warning"
           data-testid="contract-notice-badge"
           title={`Pemberitahuan perpanjangan atau pengakhiran paling lambat ${item.notice_days} hari sebelum kontrak berakhir`}
         >

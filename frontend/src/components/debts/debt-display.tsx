@@ -92,7 +92,7 @@ export function DebtProgress({ debt, compact = false }: { debt: Pick<Debt, "prin
         />
       </div>
       {compact ? (
-        <p className="text-[12px] text-text-secondary">
+        <p className="text-xs text-text-secondary">
           Sisa <span className="font-semibold text-text-primary">{formatIDR(debt.outstanding_amount)}</span>
         </p>
       ) : null}
@@ -111,7 +111,7 @@ export function ProofList({
   emptyLabel?: string;
 }) {
   if (files.length === 0) {
-    return <p className="text-[13px] text-text-tertiary">{emptyLabel}</p>;
+    return <p className="text-sm text-text-tertiary">{emptyLabel}</p>;
   }
   return (
     <ul className="flex flex-wrap gap-2">
@@ -122,7 +122,7 @@ export function ProofList({
         return (
           <li key={path}>
             <button
-              className="inline-flex max-w-[260px] items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-text-primary transition-colors hover:border-hr/40 hover:bg-hr-light/40 focus-visible:outline-none focus-visible:shadow-focus"
+              className="inline-flex max-w-[260px] items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-primary transition-colors hover:border-hr/40 hover:bg-hr-light/40 focus-visible:outline-none focus-visible:shadow-focus"
               onClick={() =>
                 void openProtectedFile("debts", debtId, name).catch(() => toast.error("Bukti tidak bisa dibuka", name))
               }
@@ -187,11 +187,11 @@ export function ProofPicker({ files, onChange, hint }: { files: File[]; onChange
   const [inputKey, setInputKey] = useState(0);
   return (
     <div className="space-y-2">
-      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-surface-muted/50 px-4 py-3 text-[13px] text-text-secondary transition-colors hover:border-hr/50 hover:bg-hr-light/30 focus-within:shadow-focus">
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-surface-muted/50 px-4 py-3 text-sm text-text-secondary transition-colors hover:border-hr/50 hover:bg-hr-light/30 focus-within:shadow-focus">
         <Paperclip className="h-4 w-4 shrink-0 text-hr" />
         <span>
           <span className="font-semibold text-text-primary">Pilih file</span> (gambar atau PDF, maks. 10 MB, 5 file)
-          {hint ? <span className="block text-[12px] text-text-tertiary">{hint}</span> : null}
+          {hint ? <span className="block text-xs text-text-tertiary">{hint}</span> : null}
         </span>
         <input
           accept={acceptedProofTypes}
@@ -209,7 +209,7 @@ export function ProofPicker({ files, onChange, hint }: { files: File[]; onChange
         <ul className="flex flex-wrap gap-2">
           {files.map((file, index) => (
             <li
-              className="inline-flex items-center gap-2 rounded-lg bg-surface-muted px-2.5 py-1 text-[12px] text-text-primary"
+              className="inline-flex items-center gap-2 rounded-lg bg-surface-muted px-2.5 py-1 text-xs text-text-primary"
               key={`${file.name}-${index}`}
             >
               <span className="max-w-[200px] truncate">{file.name}</span>

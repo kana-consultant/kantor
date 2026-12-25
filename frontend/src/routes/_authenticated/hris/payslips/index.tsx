@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileClock, FilePen, FilePlus2, Info, MailCheck, Search, Send, TriangleAlert, Users, X } from "lucide-react";
 import { z } from "zod";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { MonthYearPicker } from "@/components/compensation-policy/month-year-picker";
 import { GeneratePayslipsDialog, type GenerateTarget } from "@/components/payslips/generate-payslips-dialog";
 import {
@@ -19,7 +20,6 @@ import { SendPayslipsDialog } from "@/components/payslips/send-payslips-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { StatCard } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
@@ -219,8 +219,8 @@ function PayslipsPage() {
       cell: (item) => (
         <div className="min-w-[140px] space-y-0.5">
           <p className="font-semibold text-text-primary">{item.employee_name}</p>
-          <p className="text-[12px] text-text-secondary">{item.department || "Tanpa departemen"}</p>
-          {item.doc_number ? <p className="font-mono text-[11px] text-text-tertiary">{item.doc_number}</p> : null}
+          <p className="text-xs text-text-secondary">{item.department || "Tanpa departemen"}</p>
+          {item.doc_number ? <p className="font-mono text-xs text-text-tertiary">{item.doc_number}</p> : null}
         </div>
       ),
     },
@@ -237,11 +237,11 @@ function PayslipsPage() {
       cell: (item) => (
         <div className="min-w-[96px] space-y-0.5">
           {item.job_title ? (
-            <p className="text-[13px]">{item.job_title}</p>
+            <p className="text-sm">{item.job_title}</p>
           ) : (
-            <p className="text-[12px] text-text-tertiary">Belum diisi</p>
+            <p className="text-xs text-text-tertiary">Belum diisi</p>
           )}
-          <p className="whitespace-nowrap font-mono text-[11px] text-text-secondary">{item.employee_code || "Kode belum ada"}</p>
+          <p className="whitespace-nowrap font-mono text-xs text-text-secondary">{item.employee_code || "Kode belum ada"}</p>
         </div>
       ),
     },
@@ -251,15 +251,15 @@ function PayslipsPage() {
       align: "right",
       numeric: true,
       cell: (item) => (
-        <div className="space-y-0.5 whitespace-nowrap text-[13px]">
+        <div className="space-y-0.5 whitespace-nowrap text-sm">
           <p title="Total gaji">{formatAmount(item.totals.total_gaji)}</p>
           {item.totals.total_potongan > 0 ? (
-            <p className="text-[11px] text-text-tertiary" title="Total potongan">
+            <p className="text-xs text-text-tertiary" title="Total potongan">
               −{formatAmount(item.totals.total_potongan)}
             </p>
           ) : null}
           {item.totals.total_reimbursement > 0 ? (
-            <p className="text-[11px] text-text-secondary" title="Reimbursement">
+            <p className="text-xs text-text-secondary" title="Reimbursement">
               +{formatAmount(item.totals.total_reimbursement)} reimb.
             </p>
           ) : null}
@@ -272,7 +272,7 @@ function PayslipsPage() {
       align: "right",
       numeric: true,
       cell: (item) => (
-        <span className="whitespace-nowrap text-[13px] font-semibold">{formatAmount(item.totals.total_diterima)}</span>
+        <span className="whitespace-nowrap text-sm font-semibold">{formatAmount(item.totals.total_diterima)}</span>
       ),
     },
     {
@@ -287,19 +287,12 @@ function PayslipsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-hr">HRIS slip gaji</p>
-            <h3 className="text-[28px] font-[700] text-text-primary">Slip Gaji {formatPayslipPeriod(year, month)}</h3>
-            <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-text-secondary">
-              Buat draf slip dari data gaji, bonus yang disetujui, dan reimbursement yang sudah dibayar. Periksa
-              pratinjau PDF, lalu kirim ke email login karyawan.
-            </p>
-          </div>
-          <MonthYearPicker current={today} onChange={setPeriod} value={{ year, month }} yearsBack={PAYSLIP_YEARS_BACK} />
-        </div>
-      </Card>
+      <PageHeader
+        description="Buat draf slip dari data gaji, bonus yang disetujui, dan reimbursement yang sudah dibayar. Periksa pratinjau PDF, lalu kirim ke email login karyawan."
+        title={<>Slip Gaji {formatPayslipPeriod(year, month)}</>}
+      >
+        <MonthYearPicker current={today} onChange={setPeriod} value={{ year, month }} yearsBack={PAYSLIP_YEARS_BACK} />
+      </PageHeader>
 
       {data ? (
         <div className="space-y-3">
@@ -335,7 +328,7 @@ function PayslipsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="stat-strip">
         <StatCard helper="Karyawan aktif/probation periode ini" icon={Users} label="Total" tone="hr" value={String(summary?.total ?? 0)} />
         <StatCard
           helper={summary && summary.blocked > 0 ? `${summary.blocked} diblokir data gaji` : "Belum ada draf"}
@@ -349,14 +342,14 @@ function PayslipsPage() {
         <StatCard helper="PDF atau email gagal" icon={TriangleAlert} label="Gagal" tone="error" value={String(summary?.failed ?? 0)} />
       </div>
 
-      <Card className="space-y-4 p-6">
+      <section className="space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative w-full sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
               <Input
                 aria-label="Cari karyawan"
-                className="h-10 pl-9"
+                className="h-9 pl-9"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Cari nama, kode, nomor slip"
                 value={query}
@@ -376,7 +369,7 @@ function PayslipsPage() {
               <option value="warning">Ada peringatan</option>
             </select>
             {search.employee ? (
-              <span className="inline-flex items-center gap-2 rounded-full bg-hr-light px-3 py-1 text-[12px] font-semibold text-hr">
+              <span className="inline-flex items-center gap-2 rounded-full bg-hr-light px-3 py-1 text-xs font-semibold text-hr">
                 {filterEmployee?.employee_name ?? "Karyawan terpilih"}
                 <button
                   aria-label="Tampilkan semua karyawan"
@@ -405,13 +398,13 @@ function PayslipsPage() {
               <Button
                 disabled={generateTargets.length === 0}
                 onClick={() =>
-                  setGenerateState({ targets: generateTargets, payDate: null, title: "Generate Draft" })
+                  setGenerateState({ targets: generateTargets, payDate: null, title: "Generate draf" })
                 }
                 size="sm"
                 type="button"
               >
                 <FilePlus2 className="h-4 w-4" />
-                Generate Draft ({generateTargets.length})
+                Generate draf ({generateTargets.length})
               </Button>
             ) : null}
             {canSend ? (
@@ -451,7 +444,7 @@ function PayslipsPage() {
             selectedRowId={drawerOpen ? drawerEmployeeId : null}
           />
         )}
-      </Card>
+      </section>
 
       <PayslipDrawer
         allowDocxSend={data?.allow_docx_send ?? false}
@@ -506,10 +499,10 @@ function StatusEmailCell({ item, pdfAvailable }: { item: PayslipListItem; pdfAva
       <PayslipProgress item={item} pdfAvailable={pdfAvailable} />
       {delivery ? (
         <div className="w-full">
-          <p className="truncate text-[12px] text-text-primary" title={delivery.recipient}>
+          <p className="truncate text-xs text-text-primary" title={delivery.recipient}>
             {delivery.recipient}
           </p>
-          <p className="text-[11px] text-text-tertiary">
+          <p className="text-xs text-text-tertiary">
             {failed
               ? `Gagal ${formatDateTime(delivery.created_at)}`
               : item.status === "sent" && item.last_sent_at
@@ -517,11 +510,11 @@ function StatusEmailCell({ item, pdfAvailable }: { item: PayslipListItem; pdfAva
                 : formatDateTime(delivery.sent_at ?? delivery.created_at)}
           </p>
           {failed && item.status === "sent" && item.last_sent_at ? (
-            <p className="text-[11px] text-text-tertiary">Terkirim {formatDateTime(item.last_sent_at)}</p>
+            <p className="text-xs text-text-tertiary">Terkirim {formatDateTime(item.last_sent_at)}</p>
           ) : null}
         </div>
       ) : item.status !== "none" ? (
-        <p className="text-[11px] text-text-tertiary">Belum dikirim</p>
+        <p className="text-xs text-text-tertiary">Belum dikirim</p>
       ) : null}
     </div>
   );

@@ -176,7 +176,7 @@ export function EmployeeForm({
     };
   }, [avatarFile]);
 
-  const formControlClass = "flex h-[44px] w-full rounded-[6px] border border-transparent bg-surface-muted px-3 py-2 text-[14px] text-text-primary shadow-sm outline-none transition-all placeholder:text-text-tertiary focus-visible:border-hr focus-visible:bg-surface focus-visible:ring-4 focus-visible:ring-hr/10 disabled:cursor-not-allowed disabled:opacity-50";
+  const formControlClass = "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
   const richTextareaClass = cn(formControlClass, "h-auto min-h-[96px] py-3");
   const employeeRoleOptions = [
     { value: "", label: "Pilih role" },
@@ -194,7 +194,7 @@ export function EmployeeForm({
   ];
   const employmentStatusOptions = [
     { value: "active", label: "Aktif" },
-    { value: "probation", label: "Probation" },
+    { value: "probation", label: "Masa percobaan" },
     { value: "resigned", label: "Resign" },
     { value: "terminated", label: "Diberhentikan" },
   ];
@@ -240,7 +240,7 @@ export function EmployeeForm({
               type="email"
             />
             {emailLocked ? (
-              <p className="text-[12px] text-text-tertiary">
+              <p className="text-xs text-text-tertiary">
                 Email login akun. Hanya pemilik akun yang dapat mengubahnya di Profil (dengan kata sandi).
               </p>
             ) : null}
@@ -318,16 +318,16 @@ export function EmployeeForm({
           </Field>
           <Field error={avatarError ?? undefined} label="Foto profil">
             <div className="space-y-2">
-              <div className="flex items-center gap-3 rounded-[12px] border border-border/70 bg-background/70 p-3">
+              <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 p-3">
                 <ProtectedAvatar
-                  alt={defaultValues?.full_name || "Employee avatar"}
+                  alt={defaultValues?.full_name || ""}
                   avatarUrl={existingAvatarPath}
                   className="h-16 w-16 border border-border/70"
                   srcOverride={selectedAvatarPreview}
                 />
-                <div className="space-y-1 text-[12px] text-text-secondary">
+                <div className="space-y-1 text-xs text-text-secondary">
                   <p className="font-medium text-text-primary">
-                    {selectedAvatarPreview ? "Preview avatar baru" : existingAvatarPath ? "Avatar saat ini" : "Belum ada avatar"}
+                    {selectedAvatarPreview ? "Pratinjau avatar baru" : existingAvatarPath ? "Avatar saat ini" : "Belum ada avatar"}
                   </p>
                   <p>Gunakan gambar JPG, PNG, atau WebP dengan ukuran maksimal 5 MB.</p>
                 </div>
@@ -336,13 +336,13 @@ export function EmployeeForm({
                 accept="image/jpeg,image/png,image/webp"
                 className={cn(
                   formControlClass,
-                  "px-3 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-hr/10 file:px-3 file:py-2 file:text-[13px] file:font-medium file:text-hr",
+                  "px-3 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-hr/10 file:px-3 file:py-2 file:text-sm file:font-medium file:text-hr",
                 )}
                 key={avatarInputKey}
                 onChange={(event) => handleAvatarChange(event.target.files?.[0] ?? null)}
                 type="file"
               />
-              <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-secondary">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
                 <span>{avatarFile ? "Avatar baru siap di-upload saat disimpan." : "Jika tidak memilih file baru, avatar yang ada akan tetap dipakai."}</span>
                 {avatarFile ? (
                   <Button onClick={() => onAvatarFileChange(null)} size="sm" type="button" variant="ghost">
@@ -369,7 +369,7 @@ export function EmployeeForm({
 
         <Field error={errors.ssh_keys?.message} label="Kunci SSH">
           <textarea
-            className={cn(richTextareaClass, "min-h-[120px] font-mono text-[13px]")}
+            className={cn(richTextareaClass, "min-h-[120px] font-mono text-sm")}
             {...register("ssh_keys")}
             placeholder="Tempel public key SSH. Jika lebih dari satu, pisahkan per baris."
           />
@@ -418,12 +418,12 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5 flex flex-col">
-      <label className="text-[13px] font-[500] text-text-secondary">
+      <label className="text-sm font-medium text-text-secondary">
         {label}
         {required ? <span className="ml-0.5 text-priority-high">*</span> : null}
       </label>
       {children}
-      {error ? <p className="text-[12px] text-priority-high mt-1 font-[500]">{error}</p> : null}
+      {error ? <p className="text-xs text-priority-high mt-1 font-medium">{error}</p> : null}
     </div>
   );
 }

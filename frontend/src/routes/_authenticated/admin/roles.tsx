@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -251,9 +252,9 @@ function AdminRolesPage() {
           <div className="flex items-center gap-2">
             <span className="font-medium text-text-primary">{role.name}</span>
             {role.is_system ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary">
                 <Lock className="h-3 w-3" />
-                System
+                Bawaan
               </span>
             ) : null}
           </div>
@@ -273,7 +274,7 @@ function AdminRolesPage() {
     },
     {
       id: "permissions_count",
-      header: "Permissions",
+      header: "Izin",
       accessor: "permissions_count",
       sortable: true,
       numeric: true,
@@ -281,7 +282,7 @@ function AdminRolesPage() {
     },
     {
       id: "users_count",
-      header: "Users",
+      header: "Pengguna",
       accessor: "users_count",
       sortable: true,
       numeric: true,
@@ -352,28 +353,19 @@ function AdminRolesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-error">
-            Admin
-          </p>
-          <h1 className="mt-2 font-display text-[28px] font-[700] tracking-[-0.02em] text-text-primary">
-            Roles
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">
-            Buat custom role, edit permission system role, dan kelola akses lintas
-            modul tanpa kembali ke role flat lama.
-          </p>
-        </div>
+      <PageHeader
+        description="Buat role sendiri, ubah izin role bawaan, dan kelola akses tiap modul."
+        title="Role"
+      >
         {canManageRoles ? (
           <Button onClick={() => setModalState({ mode: "create" })} type="button">
             <Plus className="h-4 w-4" />
             Buat Role
           </Button>
         ) : null}
-      </div>
+      </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_180px_180px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_180px_180px]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
           <Input
@@ -392,7 +384,7 @@ function AdminRolesPage() {
           />
         </div>
         <select
-          className="h-10 rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+          className="h-9 rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
           onChange={(event) =>
             setFilters((current) => ({
               ...current,
@@ -405,11 +397,11 @@ function AdminRolesPage() {
           value={filters.isSystem == null ? "" : String(filters.isSystem)}
         >
           <option value="">Semua Tipe</option>
-          <option value="true">System</option>
+          <option value="true">Bawaan</option>
           <option value="false">Custom</option>
         </select>
         <select
-          className="h-10 rounded-sm border-[1.5px] border-transparent bg-surface-muted px-3 text-[14px] text-text-primary outline-none transition-all focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+          className="h-9 rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
           onChange={(event) =>
             setFilters((current) => ({
               ...current,
@@ -439,7 +431,7 @@ function AdminRolesPage() {
       />
 
       <FormModal
-        error={selectedPermissionIDs.length === 0 ? "Pilih minimal satu permission." : null}
+        error={selectedPermissionIDs.length === 0 ? "Pilih minimal satu izin." : null}
         isLoading={isSubmitting}
         isOpen={canManageRoles && modalState !== null}
         onClose={() => setModalState(null)}
@@ -450,12 +442,12 @@ function AdminRolesPage() {
           (modalState?.mode === "edit" && selectedRoleQuery.isLoading)
         }
         submitLabel={modalState?.mode === "edit" ? "Simpan Perubahan" : "Buat Role"}
-        subtitle="System role tidak bisa dihapus, tetapi permission-nya tetap bisa diperbarui."
+        subtitle="Role bawaan tidak bisa dihapus, tetapi izinnya tetap bisa diperbarui."
         title={modalState?.mode === "edit" ? "Edit Role" : "Buat Role Baru"}
       >
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-1.5">
-            <label className="text-[13px] font-[600] text-text-primary" htmlFor="role-name">
+            <label className="text-sm font-semibold text-text-primary" htmlFor="role-name">
               Nama Role<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input
@@ -470,7 +462,7 @@ function AdminRolesPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[13px] font-[600] text-text-primary" htmlFor="role-slug">
+            <label className="text-sm font-semibold text-text-primary" htmlFor="role-slug">
               Slug<span className="ml-0.5 text-priority-high">*</span>
             </label>
             <Input
@@ -487,13 +479,13 @@ function AdminRolesPage() {
 
         <div className="space-y-1.5">
           <label
-            className="text-[13px] font-[600] text-text-primary"
+            className="text-sm font-semibold text-text-primary"
             htmlFor="role-description"
           >
             Deskripsi
           </label>
           <textarea
-            className="min-h-28 w-full rounded-[6px] border-[1.5px] border-transparent bg-surface-muted px-3 py-2 text-[14px] text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-[#4C9AFF] focus:bg-surface focus:shadow-focus"
+            className="min-h-28 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field"
             id="role-description"
             placeholder="Role khusus untuk approval reimbursement dan finance."
             {...form.register("description")}
@@ -503,9 +495,9 @@ function AdminRolesPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[13px] font-[600] text-text-primary">Permission Picker</p>
+              <p className="text-sm font-semibold text-text-primary">Pilih izin</p>
               <p className="text-xs text-text-secondary">
-                {selectedPermissionIDs.length} permission dipilih
+                {selectedPermissionIDs.length} izin dipilih
               </p>
             </div>
           </div>
@@ -521,9 +513,9 @@ function AdminRolesPage() {
             </div>
           ) : permissionMatrices.length === 0 ? (
             <EmptyState
-              description="Belum ada permission yang bisa dipilih."
+              description="Belum ada izin yang bisa dipilih."
               icon={Shield}
-              title="Permission kosong"
+              title="Belum ada izin"
             />
           ) : (
             <div className="space-y-4">
@@ -557,12 +549,12 @@ function AdminRolesPage() {
                       <table className="min-w-full border-collapse">
                         <thead className="bg-surface-muted">
                           <tr>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-text-secondary">
-                              Resource
+                            <th className="px-4 py-3 text-left text-xs font-medium text-text-secondary">
+                              Data
                             </th>
                             {matrix.actions.map((action) => (
                               <th
-                                className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-[0.08em] text-text-secondary"
+                                className="px-3 py-3 text-center text-xs font-medium text-text-secondary"
                                 key={action}
                               >
                                 {action}
@@ -595,7 +587,7 @@ function AdminRolesPage() {
                                       {row.resource}
                                     </button>
                                     <p className="text-xs text-text-secondary">
-                                      {allRowSelected ? "Semua action dipilih" : "Pilih per action atau per baris"}
+                                      {allRowSelected ? "Semua aksi dipilih" : "Pilih per aksi atau per baris"}
                                     </p>
                                   </div>
                                 </td>
@@ -632,7 +624,7 @@ function AdminRolesPage() {
                                         type="button"
                                       >
                                         <span className="inline-flex flex-col items-center justify-center gap-2 px-2 py-2 text-xs">
-                                          <span className="font-semibold uppercase tracking-[0.08em]">
+                                          <span className="font-medium ">
                                             {permission.action}
                                           </span>
                                           {permission.is_sensitive ? (
@@ -661,7 +653,7 @@ function AdminRolesPage() {
         confirmLabel="Hapus"
         description={
           deleteTarget?.users_count
-            ? `Role ini masih dipakai ${deleteTarget.users_count} user. Reassign dulu sebelum menghapus.`
+            ? `Role ini masih dipakai ${deleteTarget.users_count} pengguna. Pindahkan dulu ke role lain sebelum menghapus.`
             : `Role ${deleteTarget?.name ?? ""} akan dihapus permanen.`
         }
         isLoading={deleteMutation.isPending}

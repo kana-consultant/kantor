@@ -43,6 +43,7 @@ function ConsentPage() {
   const session = useAuthStore((state) => state.session);
 
   const approveMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: approveOAuthGrant,
     onSuccess: (result) => {
       window.location.href = result.redirect_uri;
@@ -76,11 +77,11 @@ function ConsentPage() {
     <div className="flex min-h-dvh items-center justify-center bg-surface-muted p-4">
       <Card className="w-full max-w-md space-y-6 p-8">
         <div className="flex items-start gap-3">
-          <div className="rounded-md bg-error-light p-3 text-error">
+          <div className="rounded-lg bg-surface-muted p-2.5 text-text-secondary">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-display text-[22px] font-[700] text-text-primary">
+            <h1 className="font-display text-2xl font-semibold text-text-primary">
               Izinkan akses MCP?
             </h1>
             <p className="mt-1 text-sm leading-6 text-text-secondary">

@@ -60,7 +60,7 @@ function ValueInput({ id, type, value, onChange, disabled, invalid, placeholder,
     id,
     disabled,
     "aria-invalid": invalid || undefined,
-    className: cn(compact ? "h-9 text-[13px]" : undefined),
+    className: cn(compact ? "h-9 text-sm" : undefined),
   };
   switch (type) {
     case "textarea":
@@ -105,7 +105,7 @@ function ValueInput({ id, type, value, onChange, disabled, invalid, placeholder,
           onValueChange={(next) => onChange(next)}
           options={options ?? []}
           placeholder="Pilih"
-          triggerClassName={compact ? "h-9 text-[13px]" : undefined}
+          triggerClassName={compact ? "h-9 text-sm" : undefined}
           value={typeof value === "string" ? value : ""}
         />
       );
@@ -156,8 +156,8 @@ function ListField({
   return (
     <div className="space-y-2">
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[560px] text-left text-[13px]">
-          <thead className="bg-surface-muted text-[12px] text-text-secondary">
+        <table className="w-full min-w-[560px] text-left text-sm">
+          <thead className="bg-surface-muted text-xs text-text-secondary">
             <tr>
               <th className="w-10 px-3 py-2 font-medium">No</th>
               {columns.map((column) => (
@@ -195,7 +195,7 @@ function ListField({
                         type={column.type}
                         value={row[column.key]}
                       />
-                      {errors[errorKey] ? <p className="mt-1 text-[12px] text-error-strong">{errors[errorKey]}</p> : null}
+                      {errors[errorKey] ? <p className="mt-1 text-xs text-error-strong">{errors[errorKey]}</p> : null}
                     </td>
                   );
                 })}
@@ -260,7 +260,7 @@ export function LegalFieldForm({
     <div className="space-y-8">
       {sections.map((section) => (
         <section className="space-y-4" key={section.name}>
-          <h3 className="border-b border-border pb-2 text-[15px] font-semibold text-text-primary">{section.name}</h3>
+          <h3 className="border-b border-border pb-2 text-base font-semibold text-text-primary">{section.name}</h3>
           <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
             {section.fields.map((field) => {
               const wide = field.type === "textarea" || field.type === "list";
@@ -269,7 +269,7 @@ export function LegalFieldForm({
               return (
                 <div className={cn("space-y-1.5", wide && "md:col-span-2")} key={field.key}>
                   {field.type !== "bool" ? (
-                    <label className="block text-[13px] font-medium text-text-secondary" htmlFor={id}>
+                    <label className="block text-sm font-medium text-text-secondary" htmlFor={id}>
                       {field.label}
                       {field.required ? <span className="text-error"> *</span> : null}
                     </label>
@@ -296,9 +296,9 @@ export function LegalFieldForm({
                     />
                   )}
                   {error ? (
-                    <p className="text-[12px] text-error-strong">{error}</p>
+                    <p className="text-xs text-error-strong">{error}</p>
                   ) : field.help ? (
-                    <p className="text-[12px] text-text-secondary">{field.help}</p>
+                    <p className="text-xs text-text-secondary">{field.help}</p>
                   ) : null}
                 </div>
               );

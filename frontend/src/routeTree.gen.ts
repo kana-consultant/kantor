@@ -16,6 +16,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/today'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedForbiddenRouteImport } from './routes/_authenticated/forbidden'
 import { Route as AuthenticatedOperationalIndexRouteImport } from './routes/_authenticated/operational/index'
@@ -41,6 +42,7 @@ import { Route as AuthenticatedAdminAuditLogsRouteImport } from './routes/_authe
 import { Route as AuthenticatedOperationalVpsIndexRouteImport } from './routes/_authenticated/operational/vps/index'
 import { Route as AuthenticatedOperationalProjectsIndexRouteImport } from './routes/_authenticated/operational/projects/index'
 import { Route as AuthenticatedOperationalLegalDocumentsIndexRouteImport } from './routes/_authenticated/operational/legal-documents/index'
+import { Route as AuthenticatedOperationalInvoicesIndexRouteImport } from './routes/_authenticated/operational/invoices/index'
 import { Route as AuthenticatedOperationalDomainsIndexRouteImport } from './routes/_authenticated/operational/domains/index'
 import { Route as AuthenticatedHrisReimbursementsIndexRouteImport } from './routes/_authenticated/hris/reimbursements/index'
 import { Route as AuthenticatedHrisPayslipsIndexRouteImport } from './routes/_authenticated/hris/payslips/index'
@@ -50,6 +52,7 @@ import { Route as AuthenticatedHrisContractsIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedOperationalVpsVpsIDRouteImport } from './routes/_authenticated/operational/vps/$vpsID'
 import { Route as AuthenticatedOperationalProjectsProjectIdRouteImport } from './routes/_authenticated/operational/projects/$projectId'
 import { Route as AuthenticatedOperationalLegalDocumentsDocumentIdRouteImport } from './routes/_authenticated/operational/legal-documents/$documentId'
+import { Route as AuthenticatedOperationalInvoicesInvoiceIdRouteImport } from './routes/_authenticated/operational/invoices/$invoiceId'
 import { Route as AuthenticatedOperationalDomainsDomainIDRouteImport } from './routes/_authenticated/operational/domains/$domainID'
 import { Route as AuthenticatedHrisReimbursementsReimbursementIdRouteImport } from './routes/_authenticated/hris/reimbursements/$reimbursementId'
 import { Route as AuthenticatedHrisKasbonDebtIdRouteImport } from './routes/_authenticated/hris/kasbon/$debtId'
@@ -90,6 +93,11 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
   id: '/oauth/consent',
   path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedTodayRoute = AuthenticatedTodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
@@ -236,6 +244,12 @@ const AuthenticatedOperationalLegalDocumentsIndexRoute =
     path: '/operational/legal-documents/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOperationalInvoicesIndexRoute =
+  AuthenticatedOperationalInvoicesIndexRouteImport.update({
+    id: '/operational/invoices/',
+    path: '/operational/invoices/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedOperationalDomainsIndexRoute =
   AuthenticatedOperationalDomainsIndexRouteImport.update({
     id: '/operational/domains/',
@@ -290,6 +304,12 @@ const AuthenticatedOperationalLegalDocumentsDocumentIdRoute =
     path: '/operational/legal-documents/$documentId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOperationalInvoicesInvoiceIdRoute =
+  AuthenticatedOperationalInvoicesInvoiceIdRouteImport.update({
+    id: '/operational/invoices/$invoiceId',
+    path: '/operational/invoices/$invoiceId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedOperationalDomainsDomainIDRoute =
   AuthenticatedOperationalDomainsDomainIDRouteImport.update({
     id: '/operational/domains/$domainID',
@@ -335,6 +355,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/forbidden': typeof AuthenticatedForbiddenRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/today': typeof AuthenticatedTodayRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/admin/audit-logs': typeof AuthenticatedAdminAuditLogsRoute
   '/admin/registration': typeof AuthenticatedAdminRegistrationRoute
@@ -362,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/hris/kasbon/$debtId': typeof AuthenticatedHrisKasbonDebtIdRoute
   '/hris/reimbursements/$reimbursementId': typeof AuthenticatedHrisReimbursementsReimbursementIdRoute
   '/operational/domains/$domainID': typeof AuthenticatedOperationalDomainsDomainIDRoute
+  '/operational/invoices/$invoiceId': typeof AuthenticatedOperationalInvoicesInvoiceIdRoute
   '/operational/legal-documents/$documentId': typeof AuthenticatedOperationalLegalDocumentsDocumentIdRoute
   '/operational/projects/$projectId': typeof AuthenticatedOperationalProjectsProjectIdRoute
   '/operational/vps/$vpsID': typeof AuthenticatedOperationalVpsVpsIDRoute
@@ -371,6 +393,7 @@ export interface FileRoutesByFullPath {
   '/hris/payslips/': typeof AuthenticatedHrisPayslipsIndexRoute
   '/hris/reimbursements/': typeof AuthenticatedHrisReimbursementsIndexRoute
   '/operational/domains/': typeof AuthenticatedOperationalDomainsIndexRoute
+  '/operational/invoices/': typeof AuthenticatedOperationalInvoicesIndexRoute
   '/operational/legal-documents/': typeof AuthenticatedOperationalLegalDocumentsIndexRoute
   '/operational/projects/': typeof AuthenticatedOperationalProjectsIndexRoute
   '/operational/vps/': typeof AuthenticatedOperationalVpsIndexRoute
@@ -383,6 +406,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/forbidden': typeof AuthenticatedForbiddenRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/today': typeof AuthenticatedTodayRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/admin/audit-logs': typeof AuthenticatedAdminAuditLogsRoute
   '/admin/registration': typeof AuthenticatedAdminRegistrationRoute
@@ -410,6 +434,7 @@ export interface FileRoutesByTo {
   '/hris/kasbon/$debtId': typeof AuthenticatedHrisKasbonDebtIdRoute
   '/hris/reimbursements/$reimbursementId': typeof AuthenticatedHrisReimbursementsReimbursementIdRoute
   '/operational/domains/$domainID': typeof AuthenticatedOperationalDomainsDomainIDRoute
+  '/operational/invoices/$invoiceId': typeof AuthenticatedOperationalInvoicesInvoiceIdRoute
   '/operational/legal-documents/$documentId': typeof AuthenticatedOperationalLegalDocumentsDocumentIdRoute
   '/operational/projects/$projectId': typeof AuthenticatedOperationalProjectsProjectIdRoute
   '/operational/vps/$vpsID': typeof AuthenticatedOperationalVpsVpsIDRoute
@@ -419,6 +444,7 @@ export interface FileRoutesByTo {
   '/hris/payslips': typeof AuthenticatedHrisPayslipsIndexRoute
   '/hris/reimbursements': typeof AuthenticatedHrisReimbursementsIndexRoute
   '/operational/domains': typeof AuthenticatedOperationalDomainsIndexRoute
+  '/operational/invoices': typeof AuthenticatedOperationalInvoicesIndexRoute
   '/operational/legal-documents': typeof AuthenticatedOperationalLegalDocumentsIndexRoute
   '/operational/projects': typeof AuthenticatedOperationalProjectsIndexRoute
   '/operational/vps': typeof AuthenticatedOperationalVpsIndexRoute
@@ -433,6 +459,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/forbidden': typeof AuthenticatedForbiddenRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/today': typeof AuthenticatedTodayRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/_authenticated/admin/audit-logs': typeof AuthenticatedAdminAuditLogsRoute
   '/_authenticated/admin/registration': typeof AuthenticatedAdminRegistrationRoute
@@ -460,6 +487,7 @@ export interface FileRoutesById {
   '/_authenticated/hris/kasbon/$debtId': typeof AuthenticatedHrisKasbonDebtIdRoute
   '/_authenticated/hris/reimbursements/$reimbursementId': typeof AuthenticatedHrisReimbursementsReimbursementIdRoute
   '/_authenticated/operational/domains/$domainID': typeof AuthenticatedOperationalDomainsDomainIDRoute
+  '/_authenticated/operational/invoices/$invoiceId': typeof AuthenticatedOperationalInvoicesInvoiceIdRoute
   '/_authenticated/operational/legal-documents/$documentId': typeof AuthenticatedOperationalLegalDocumentsDocumentIdRoute
   '/_authenticated/operational/projects/$projectId': typeof AuthenticatedOperationalProjectsProjectIdRoute
   '/_authenticated/operational/vps/$vpsID': typeof AuthenticatedOperationalVpsVpsIDRoute
@@ -469,6 +497,7 @@ export interface FileRoutesById {
   '/_authenticated/hris/payslips/': typeof AuthenticatedHrisPayslipsIndexRoute
   '/_authenticated/hris/reimbursements/': typeof AuthenticatedHrisReimbursementsIndexRoute
   '/_authenticated/operational/domains/': typeof AuthenticatedOperationalDomainsIndexRoute
+  '/_authenticated/operational/invoices/': typeof AuthenticatedOperationalInvoicesIndexRoute
   '/_authenticated/operational/legal-documents/': typeof AuthenticatedOperationalLegalDocumentsIndexRoute
   '/_authenticated/operational/projects/': typeof AuthenticatedOperationalProjectsIndexRoute
   '/_authenticated/operational/vps/': typeof AuthenticatedOperationalVpsIndexRoute
@@ -483,6 +512,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/forbidden'
     | '/profile'
+    | '/today'
     | '/oauth/consent'
     | '/admin/audit-logs'
     | '/admin/registration'
@@ -510,6 +540,7 @@ export interface FileRouteTypes {
     | '/hris/kasbon/$debtId'
     | '/hris/reimbursements/$reimbursementId'
     | '/operational/domains/$domainID'
+    | '/operational/invoices/$invoiceId'
     | '/operational/legal-documents/$documentId'
     | '/operational/projects/$projectId'
     | '/operational/vps/$vpsID'
@@ -519,6 +550,7 @@ export interface FileRouteTypes {
     | '/hris/payslips/'
     | '/hris/reimbursements/'
     | '/operational/domains/'
+    | '/operational/invoices/'
     | '/operational/legal-documents/'
     | '/operational/projects/'
     | '/operational/vps/'
@@ -531,6 +563,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/forbidden'
     | '/profile'
+    | '/today'
     | '/oauth/consent'
     | '/admin/audit-logs'
     | '/admin/registration'
@@ -558,6 +591,7 @@ export interface FileRouteTypes {
     | '/hris/kasbon/$debtId'
     | '/hris/reimbursements/$reimbursementId'
     | '/operational/domains/$domainID'
+    | '/operational/invoices/$invoiceId'
     | '/operational/legal-documents/$documentId'
     | '/operational/projects/$projectId'
     | '/operational/vps/$vpsID'
@@ -567,6 +601,7 @@ export interface FileRouteTypes {
     | '/hris/payslips'
     | '/hris/reimbursements'
     | '/operational/domains'
+    | '/operational/invoices'
     | '/operational/legal-documents'
     | '/operational/projects'
     | '/operational/vps'
@@ -580,6 +615,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/forbidden'
     | '/_authenticated/profile'
+    | '/_authenticated/today'
     | '/oauth/consent'
     | '/_authenticated/admin/audit-logs'
     | '/_authenticated/admin/registration'
@@ -607,6 +643,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hris/kasbon/$debtId'
     | '/_authenticated/hris/reimbursements/$reimbursementId'
     | '/_authenticated/operational/domains/$domainID'
+    | '/_authenticated/operational/invoices/$invoiceId'
     | '/_authenticated/operational/legal-documents/$documentId'
     | '/_authenticated/operational/projects/$projectId'
     | '/_authenticated/operational/vps/$vpsID'
@@ -616,6 +653,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hris/payslips/'
     | '/_authenticated/hris/reimbursements/'
     | '/_authenticated/operational/domains/'
+    | '/_authenticated/operational/invoices/'
     | '/_authenticated/operational/legal-documents/'
     | '/_authenticated/operational/projects/'
     | '/_authenticated/operational/vps/'
@@ -681,6 +719,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/consent'
       preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/today': {
+      id: '/_authenticated/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof AuthenticatedTodayRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
@@ -857,6 +902,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOperationalLegalDocumentsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/operational/invoices/': {
+      id: '/_authenticated/operational/invoices/'
+      path: '/operational/invoices'
+      fullPath: '/operational/invoices/'
+      preLoaderRoute: typeof AuthenticatedOperationalInvoicesIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/operational/domains/': {
       id: '/_authenticated/operational/domains/'
       path: '/operational/domains'
@@ -920,6 +972,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOperationalLegalDocumentsDocumentIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/operational/invoices/$invoiceId': {
+      id: '/_authenticated/operational/invoices/$invoiceId'
+      path: '/operational/invoices/$invoiceId'
+      fullPath: '/operational/invoices/$invoiceId'
+      preLoaderRoute: typeof AuthenticatedOperationalInvoicesInvoiceIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/operational/domains/$domainID': {
       id: '/_authenticated/operational/domains/$domainID'
       path: '/operational/domains/$domainID'
@@ -968,6 +1027,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedForbiddenRoute: typeof AuthenticatedForbiddenRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedTodayRoute: typeof AuthenticatedTodayRoute
   AuthenticatedAdminAuditLogsRoute: typeof AuthenticatedAdminAuditLogsRoute
   AuthenticatedAdminRegistrationRoute: typeof AuthenticatedAdminRegistrationRoute
   AuthenticatedAdminRolesRoute: typeof AuthenticatedAdminRolesRoute
@@ -994,6 +1054,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedHrisKasbonDebtIdRoute: typeof AuthenticatedHrisKasbonDebtIdRoute
   AuthenticatedHrisReimbursementsReimbursementIdRoute: typeof AuthenticatedHrisReimbursementsReimbursementIdRoute
   AuthenticatedOperationalDomainsDomainIDRoute: typeof AuthenticatedOperationalDomainsDomainIDRoute
+  AuthenticatedOperationalInvoicesInvoiceIdRoute: typeof AuthenticatedOperationalInvoicesInvoiceIdRoute
   AuthenticatedOperationalLegalDocumentsDocumentIdRoute: typeof AuthenticatedOperationalLegalDocumentsDocumentIdRoute
   AuthenticatedOperationalProjectsProjectIdRoute: typeof AuthenticatedOperationalProjectsProjectIdRoute
   AuthenticatedOperationalVpsVpsIDRoute: typeof AuthenticatedOperationalVpsVpsIDRoute
@@ -1003,6 +1064,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedHrisPayslipsIndexRoute: typeof AuthenticatedHrisPayslipsIndexRoute
   AuthenticatedHrisReimbursementsIndexRoute: typeof AuthenticatedHrisReimbursementsIndexRoute
   AuthenticatedOperationalDomainsIndexRoute: typeof AuthenticatedOperationalDomainsIndexRoute
+  AuthenticatedOperationalInvoicesIndexRoute: typeof AuthenticatedOperationalInvoicesIndexRoute
   AuthenticatedOperationalLegalDocumentsIndexRoute: typeof AuthenticatedOperationalLegalDocumentsIndexRoute
   AuthenticatedOperationalProjectsIndexRoute: typeof AuthenticatedOperationalProjectsIndexRoute
   AuthenticatedOperationalVpsIndexRoute: typeof AuthenticatedOperationalVpsIndexRoute
@@ -1011,6 +1073,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedForbiddenRoute: AuthenticatedForbiddenRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedTodayRoute: AuthenticatedTodayRoute,
   AuthenticatedAdminAuditLogsRoute: AuthenticatedAdminAuditLogsRoute,
   AuthenticatedAdminRegistrationRoute: AuthenticatedAdminRegistrationRoute,
   AuthenticatedAdminRolesRoute: AuthenticatedAdminRolesRoute,
@@ -1042,6 +1105,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedHrisReimbursementsReimbursementIdRoute,
   AuthenticatedOperationalDomainsDomainIDRoute:
     AuthenticatedOperationalDomainsDomainIDRoute,
+  AuthenticatedOperationalInvoicesInvoiceIdRoute:
+    AuthenticatedOperationalInvoicesInvoiceIdRoute,
   AuthenticatedOperationalLegalDocumentsDocumentIdRoute:
     AuthenticatedOperationalLegalDocumentsDocumentIdRoute,
   AuthenticatedOperationalProjectsProjectIdRoute:
@@ -1055,6 +1120,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedHrisReimbursementsIndexRoute,
   AuthenticatedOperationalDomainsIndexRoute:
     AuthenticatedOperationalDomainsIndexRoute,
+  AuthenticatedOperationalInvoicesIndexRoute:
+    AuthenticatedOperationalInvoicesIndexRoute,
   AuthenticatedOperationalLegalDocumentsIndexRoute:
     AuthenticatedOperationalLegalDocumentsIndexRoute,
   AuthenticatedOperationalProjectsIndexRoute:

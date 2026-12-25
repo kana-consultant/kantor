@@ -42,11 +42,11 @@ function initialState(party: LegalParty | null, partyType: LegalPartyType): Form
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label className="block text-[13px] font-medium text-text-secondary" htmlFor={id}>
+      <label className="block text-sm font-medium text-text-secondary" htmlFor={id}>
         {label}
       </label>
       {children}
-      {hint ? <p className="text-[12px] text-text-secondary">{hint}</p> : null}
+      {hint ? <p className="text-xs text-text-secondary">{hint}</p> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { OctagonAlert, TriangleAlert, LoaderCircle } from "lucide-react";
 
+import { formatDateTime as formatLocalDateTime } from "@/lib/date";
 import { formatIDR } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import type {
@@ -50,23 +51,9 @@ export function formatLongDate(value: string | null | undefined) {
   }).format(date);
 }
 
-/** Timestamp in Asia/Jakarta, e.g. "25 Sep 2026 14.05". */
+/** Timestamp in Asia/Jakarta, e.g. "25 Sep 2026, 14.05". */
 export function formatDateTime(value: string | null | undefined) {
-  if (!value) {
-    return "-";
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "-";
-  }
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta",
-  }).format(date);
+  return formatLocalDateTime(value, "Asia/Jakarta");
 }
 
 export function formatAmount(value: number) {
@@ -109,7 +96,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold",
         classes.box,
         className,
       )}
@@ -237,7 +224,7 @@ export function WarningChips({
       ))}
       {hidden.length > 0 ? (
         <span
-          className="inline-flex items-center rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-text-secondary"
+          className="inline-flex items-center rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary"
           title={hidden.map((warning) => warning.message).join("\n")}
         >
           +{hidden.length} lainnya
@@ -261,7 +248,7 @@ export function WarningChip({ warning }: { warning: PayslipWarning }) {
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-start gap-1 rounded-[10px] px-2 py-0.5 text-[11px] font-semibold leading-4",
+        "inline-flex max-w-full items-start gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold leading-4",
         warning.blocking ? "bg-error-light text-error" : "bg-warning-light text-warning",
       )}
       title={warning.message}
@@ -284,7 +271,7 @@ export function WarningList({ warnings }: { warnings: PayslipWarning[] }) {
         return (
           <li
             className={cn(
-              "flex items-start gap-2 rounded-xl px-3 py-2 text-[13px] leading-5",
+              "flex items-start gap-2 rounded-xl px-3 py-2 text-sm leading-5",
               warning.blocking ? "bg-error-light text-error" : "bg-warning-light text-warning",
             )}
             key={warning.code}

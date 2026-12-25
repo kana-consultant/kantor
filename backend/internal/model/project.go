@@ -6,6 +6,7 @@ type Project struct {
 	ID               string     `json:"id"`
 	Name             string     `json:"name"`
 	Description      *string    `json:"description,omitempty"`
+	StartDate        *string    `json:"start_date,omitempty"`
 	Deadline         *time.Time `json:"deadline,omitempty"`
 	Status           string     `json:"status"`
 	Priority         string     `json:"priority"`
@@ -15,6 +16,10 @@ type Project struct {
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`
 	MemberCount      int        `json:"member_count,omitempty"`
+	// RevisionQuota is how many client revisions the contract includes (nil:
+	// not agreed); RevisionsUsed counts the logged ones that were not rejected.
+	RevisionQuota *int `json:"revision_quota,omitempty"`
+	RevisionsUsed int  `json:"revisions_used"`
 }
 
 type ProjectMember struct {

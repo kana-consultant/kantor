@@ -25,6 +25,7 @@ type ListLeadsQuery struct {
 	DateFrom       string `validate:"omitempty,datetime=2006-01-02"`
 	DateTo         string `validate:"omitempty,datetime=2006-01-02"`
 	Search         string `validate:"omitempty,max=180"`
+	NeedsFollowUp  bool
 }
 
 type MoveLeadStatusRequest struct {

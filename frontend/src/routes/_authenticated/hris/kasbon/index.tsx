@@ -4,6 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Building2, Clock3, HandCoins, Plus, Search, Wallet } from "lucide-react";
 import { z } from "zod";
 
+import { ViewTabs } from "@/components/shared/view-tabs";
+import { PageHeader } from "@/components/shared/page-header";
 import { formatShortDate } from "@/components/contracts/contract-display";
 import {
   DebtProgress,
@@ -16,7 +18,6 @@ import { DebtFormDialog } from "@/components/debts/debt-form-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { StatCard } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -24,7 +25,6 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { formatIDR } from "@/lib/currency";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
-import { cn } from "@/lib/utils";
 import { debtsKeys, getDebtSummary, listDebts } from "@/services/hris-debts";
 import type { Debt, DebtKind, DebtStatus } from "@/types/debts";
 
@@ -74,7 +74,7 @@ function KasbonPage() {
       cell: (debt) => (
         <div className="min-w-[180px] space-y-0.5">
           <p className="font-semibold text-text-primary">{debtPartyName(debt)}</p>
-          <p className="line-clamp-1 text-[12px] text-text-secondary">{debt.title}</p>
+          <p className="line-clamp-1 text-xs text-text-secondary">{debt.title}</p>
         </div>
       ),
     },
@@ -92,11 +92,11 @@ function KasbonPage() {
           <div className="space-y-1">
             <DebtProgress compact debt={debt} />
             {debt.pending_installment_count > 0 ? (
-              <p className="text-[12px] font-semibold text-warning">{debt.pending_installment_count} bukti cicilan menunggu verifikasi</p>
+              <p className="text-xs font-semibold text-warning">{debt.pending_installment_count} bukti cicilan menunggu verifikasi</p>
             ) : null}
           </div>
         ) : (
-          <span className="text-[12px] text-text-tertiary">Belum berjalan</span>
+          <span className="text-xs text-text-tertiary">Belum berjalan</span>
         ),
     },
     {
@@ -118,35 +118,26 @@ function KasbonPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h3 className="text-[28px] font-[700] text-text-primary">Kasbon</h3>
-            <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-text-secondary">
-              {seesAll
-                ? "Pinjaman karyawan dan utang kantor ke pihak luar: pengajuan, persetujuan, pencairan, sampai cicilan terakhir, lengkap dengan bukti transfer."
-                : "Ajukan kasbon ke kantor dan pantau sisa cicilanmu. Bukti pencairan dan setiap cicilan tersimpan di sini."}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {canManage ? (
-              <Button onClick={() => setDialog("external")} type="button" variant="outline">
-                <Building2 className="h-4 w-4" />
-                Catat utang kantor
-              </Button>
-            ) : null}
-            {canCreate ? (
-              <Button onClick={() => setDialog("employee")} type="button" variant="hr">
-                <Plus className="h-4 w-4" />
-                {canManage ? "Kasbon baru" : "Ajukan kasbon"}
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      </Card>
+      <PageHeader
+        description={seesAll ? "Pinjaman karyawan dan utang kantor ke pihak luar: pengajuan, persetujuan, pencairan, sampai cicilan terakhir, lengkap dengan bukti transfer." : "Ajukan kasbon ke kantor dan pantau sisa cicilanmu. Bukti pencairan dan setiap cicilan tersimpan di sini."}
+        title="Kasbon"
+      >
+        {canManage ? (
+          <Button onClick={() => setDialog("external")} type="button" variant="outline">
+            <Building2 className="h-4 w-4" />
+            Catat utang kantor
+          </Button>
+        ) : null}
+        {canCreate ? (
+          <Button onClick={() => setDialog("employee")} type="button" variant="hr">
+            <Plus className="h-4 w-4" />
+            {canManage ? "Kasbon baru" : "Ajukan kasbon"}
+          </Button>
+        ) : null}
+      </PageHeader>
 
       {summary ? (
-        <div className={cn("grid gap-4 sm:grid-cols-2", seesAll ? "2xl:grid-cols-4" : "xl:grid-cols-3")}>
+        <div className="stat-strip">
           <StatCard
             helper={`${summary.employee_active} kasbon berjalan`}
             icon={HandCoins}
@@ -187,37 +178,24 @@ function KasbonPage() {
       ) : null}
 
       {seesAll ? (
-        <div className="flex gap-1 border-b border-border" role="tablist">
-          {(
-            [
-              ["employee", "Kasbon karyawan"],
-              ["external", "Utang kantor"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              aria-selected={tab === value}
-              className={cn(
-                "-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
-                tab === value ? "border-hr text-hr" : "border-transparent text-text-secondary hover:text-text-primary",
-              )}
-              key={value}
-              onClick={() => setSearch({ tab: value === "employee" ? undefined : value, status: undefined })}
-              role="tab"
-              type="button"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <ViewTabs
+          label="Jenis kasbon"
+          onChange={(value) => setSearch({ tab: value === "employee" ? undefined : value, status: undefined })}
+          options={[
+            { value: "employee", label: "Kasbon karyawan" },
+            { value: "external", label: "Utang kantor" },
+          ]}
+          value={tab}
+        />
       ) : null}
 
-      <Card className="space-y-4 p-6">
+      <section className="space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative w-full lg:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
             <Input
               aria-label="Cari kasbon"
-              className="h-10 pl-9"
+              className="h-9 pl-9"
               onChange={(event) => {
                 setQuery(event.target.value);
                 if (search.page) setSearch({});
@@ -264,7 +242,7 @@ function KasbonPage() {
           />
         )}
         {pages > 1 ? (
-          <div className="flex items-center justify-between gap-3 text-[13px] text-text-secondary">
+          <div className="flex items-center justify-between gap-3 text-sm text-text-secondary">
             <span>
               Halaman {page} dari {pages} · {total} data
             </span>
@@ -278,7 +256,7 @@ function KasbonPage() {
             </div>
           </div>
         ) : null}
-      </Card>
+      </section>
 
       <DebtFormDialog
         canManage={canManage}

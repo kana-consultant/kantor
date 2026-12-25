@@ -163,7 +163,10 @@ func (r *ProjectsRepository) ListProjects(ctx context.Context, params ListProjec
 			projects.created_by::text,
 			projects.created_at,
 			projects.updated_at,
-			COUNT(project_members.user_id)::int AS member_count
+			COUNT(project_members.user_id)::int AS member_count,
+			to_char(projects.start_date, 'YYYY-MM-DD'),
+			projects.revision_quota,
+			(SELECT COUNT(*) FROM project_revisions pr WHERE pr.project_id = projects.id AND pr.status <> 'rejected')::int
 		FROM projects
 		LEFT JOIN project_members ON project_members.project_id = projects.id
 		WHERE %s
@@ -194,6 +197,9 @@ func (r *ProjectsRepository) ListProjects(ctx context.Context, params ListProjec
 			&project.CreatedAt,
 			&project.UpdatedAt,
 			&project.MemberCount,
+			&project.StartDate,
+			&project.RevisionQuota,
+			&project.RevisionsUsed,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -240,7 +246,10 @@ func (r *ProjectsRepository) GetProjectByID(ctx context.Context, projectID strin
 			projects.created_by::text,
 			projects.created_at,
 			projects.updated_at,
-			COUNT(project_members.user_id)::int AS member_count
+			COUNT(project_members.user_id)::int AS member_count,
+			to_char(projects.start_date, 'YYYY-MM-DD'),
+			projects.revision_quota,
+			(SELECT COUNT(*) FROM project_revisions pr WHERE pr.project_id = projects.id AND pr.status <> 'rejected')::int
 		FROM projects
 		LEFT JOIN project_members ON project_members.project_id = projects.id
 		WHERE projects.id = $1::uuid
@@ -261,6 +270,9 @@ func (r *ProjectsRepository) GetProjectByID(ctx context.Context, projectID strin
 		&project.CreatedAt,
 		&project.UpdatedAt,
 		&project.MemberCount,
+		&project.StartDate,
+		&project.RevisionQuota,
+		&project.RevisionsUsed,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

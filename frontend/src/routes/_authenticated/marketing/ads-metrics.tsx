@@ -9,11 +9,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -22,6 +19,9 @@ import {
 import { z } from "zod";
 import { BarChart3, CircleDollarSign, Info, Plus, Ratio, TrendingUp } from "lucide-react";
 
+import { BreakdownBars, ChartLegend } from "@/components/shared/chart-parts";
+import { ViewTabs } from "@/components/shared/view-tabs";
+import { PageHeader } from "@/components/shared/page-header";
 import { ChannelBadge, PlatformMismatchNote } from "@/components/shared/channel-badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
@@ -35,6 +35,7 @@ import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { useRBAC } from "@/hooks/use-rbac";
+import { chartAxis, chartBarCursor, chartBarSize, chartColors, chartGrid, chartTooltip } from "@/lib/chart-theme";
 import { formatIDR } from "@/lib/currency";
 import { extractDateInputValue, formatCalendarDate, formatDateInputValue } from "@/lib/date";
 import {
@@ -104,7 +105,6 @@ const defaultFilters: AdsMetricFilters = {
   dateTo: "",
 };
 
-const summaryColors = ["#FF5630", "#36B37E", "#0065FF", "#6554C0", "#FF8B00", "#00B8D9"];
 
 // ?campaign=<id> is the table's campaign filter, kept in the URL so a link to
 // the plain page (the sidebar) clears it and a reload keeps it. A campaign's
@@ -183,6 +183,7 @@ function AdsMetricsPage() {
   // Form submits show their error in the dialog (FormModal banner) and keep
   // the values; actions without a form use a toast.
   const createMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: createAdsMetric,
     onSuccess: async () => {
       resetSingleForm();
@@ -193,6 +194,7 @@ function AdsMetricsPage() {
   });
 
   const updateMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (payload: { metricId: string; values: AdsMetricFormValues }) =>
       updateAdsMetric(payload.metricId, payload.values),
     onSuccess: async () => {
@@ -220,6 +222,7 @@ function AdsMetricsPage() {
   });
 
   const batchMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: batchCreateAdsMetrics,
     onSuccess: async (_, rows) => {
       resetBatchRows();
@@ -346,7 +349,7 @@ function AdsMetricsPage() {
       cell: (item) => (
         <div className="space-y-1">
           <p className="font-semibold text-text-primary">{item.campaign_name ?? "Campaign tidak ditemukan"}</p>
-          <p className="text-[13px] text-text-secondary">
+          <p className="text-sm text-text-secondary">
             {item.impressions.toLocaleString("id-ID")} impresi · {item.clicks.toLocaleString("id-ID")} klik
           </p>
         </div>
@@ -387,7 +390,7 @@ function AdsMetricsPage() {
       numeric: true,
       align: "right",
       sortable: true,
-      cell: (item) => <span className="font-mono tabular-nums">{formatIDR(item.amount_spent)}</span>,
+      cell: (item) => <span className="tabular-nums">{formatIDR(item.amount_spent)}</span>,
     },
     {
       id: "revenue",
@@ -396,7 +399,7 @@ function AdsMetricsPage() {
       numeric: true,
       align: "right",
       sortable: true,
-      cell: (item) => <span className="font-mono tabular-nums">{formatIDR(item.revenue)}</span>,
+      cell: (item) => <span className="tabular-nums">{formatIDR(item.revenue)}</span>,
     },
     {
       id: "cpr",
@@ -405,7 +408,7 @@ function AdsMetricsPage() {
       numeric: true,
       align: "right",
       sortable: true,
-      cell: (item) => <span className="font-mono tabular-nums">{formatMetricCurrency(item.cpr)}</span>,
+      cell: (item) => <span className="tabular-nums">{formatMetricCurrency(item.cpr)}</span>,
     },
     {
       id: "roas",
@@ -415,7 +418,7 @@ function AdsMetricsPage() {
       align: "right",
       sortable: true,
       cell: (item) => (
-        <span className={`font-mono tabular-nums ${metricTone(item.roas, "roas")}`}>{formatMetricRatio(item.roas)}</span>
+        <span className={`tabular-nums ${metricTone(item.roas, "roas")}`}>{formatMetricRatio(item.roas)}</span>
       ),
     },
     {
@@ -426,7 +429,7 @@ function AdsMetricsPage() {
       align: "right",
       sortable: true,
       cell: (item) => (
-        <span className={`font-mono tabular-nums ${metricTone(item.ctr, "ctr")}`}>{formatMetricPercent(item.ctr)}</span>
+        <span className={`tabular-nums ${metricTone(item.ctr, "ctr")}`}>{formatMetricPercent(item.ctr)}</span>
       ),
     },
     {
@@ -482,55 +485,79 @@ function AdsMetricsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-8">
-        <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-mkt">
-              Analitik marketing
-            </p>
-            <h3 className="text-[28px] font-[700] text-text-primary">Metrik iklan</h3>
-            <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-text-secondary">
-              Catat belanja dan hasil iklan, bandingkan ROAS antar campaign, lalu ekspor laporannya.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => setActiveTab("input")} variant={activeTab === "input" ? undefined : "outline"}>
-              Input
+      <PageHeader
+        description="Catat belanja dan hasil iklan, bandingkan ROAS antar campaign, lalu ekspor laporannya."
+        title="Metrik Iklan"
+      >
+        <PermissionGate permission={permissions.marketingAdsMetricsView}>
+          <ExportButton
+            endpoint="/marketing/ads-metrics/export"
+            filename="ads-metrics-report"
+            filters={
+              activeTab === "input"
+                ? {
+                    campaign_id: filters.campaignId,
+                    date_from: filters.dateFrom,
+                    date_to: filters.dateTo,
+                    platform: filters.platform,
+                  }
+                : {
+                    date_from: dashboardRange.dateFrom,
+                    date_to: dashboardRange.dateTo,
+                  }
+            }
+            formats={["csv", "pdf", "xlsx"]}
+          />
+        </PermissionGate>
+        {activeTab === "input" ? (
+          <PermissionGate permission={permissions.marketingAdsMetricsCreate}>
+            <Button
+              onClick={() => {
+                batchMutation.reset();
+                setShowBatchForm(true);
+                setShowForm(false);
+                setEditingMetric(null);
+                resetSingleForm();
+              }}
+              type="button"
+              variant="outline"
+            >
+              Input massal
             </Button>
-            <Button onClick={() => setActiveTab("dashboard")} variant={activeTab === "dashboard" ? undefined : "outline"}>
-              Dashboard
+            <Button
+              onClick={() => {
+                setEditingMetric(null);
+                resetSingleForm();
+                createMutation.reset();
+                updateMutation.reset();
+                setShowForm(true);
+                setShowBatchForm(false);
+              }}
+              type="button"
+            >
+              <Plus className="h-4 w-4" />
+              Metrik baru
             </Button>
-            <PermissionGate permission={permissions.marketingAdsMetricsView}>
-              <ExportButton
-                endpoint="/marketing/ads-metrics/export"
-                filename="ads-metrics-report"
-                filters={
-                  activeTab === "input"
-                    ? {
-                        campaign_id: filters.campaignId,
-                        date_from: filters.dateFrom,
-                        date_to: filters.dateTo,
-                        platform: filters.platform,
-                      }
-                    : {
-                        date_from: dashboardRange.dateFrom,
-                        date_to: dashboardRange.dateTo,
-                      }
-                }
-                formats={["csv", "pdf", "xlsx"]}
-              />
-            </PermissionGate>
-          </div>
-        </div>
-      </Card>
+          </PermissionGate>
+        ) : null}
+      </PageHeader>
+
+      <ViewTabs
+        label="Tampilan metrik iklan"
+        onChange={setActiveTab}
+        options={[
+          { value: "input", label: "Input" },
+          { value: "dashboard", label: "Dashboard" },
+        ]}
+        value={activeTab}
+      />
 
       {activeTab === "input" ? (
         <div className="space-y-6">
-          <Card className="p-6">
-            <div className="grid gap-3 lg:grid-cols-5">
+            <div className="filter-bar">
               <select
                 aria-label="Filter campaign"
-                className="field-select w-full min-w-0"
+                className="field-select"
                 onChange={(event) => setCampaignFilter(event.target.value)}
                 value={filters.campaignId}
               >
@@ -548,7 +575,7 @@ function AdsMetricsPage() {
               </select>
               <select
                 aria-label="Filter platform"
-                className="field-select w-full min-w-0"
+                className="field-select"
                 onChange={(event) => setFilters((previous) => ({ ...previous, platform: event.target.value, page: 1 }))}
                 value={filters.platform}
               >
@@ -567,43 +594,11 @@ function AdsMetricsPage() {
                   setCampaignFilter("");
                 }}
                 type="button"
-                variant="outline"
+                variant="ghost"
               >
                 Reset filter
               </Button>
             </div>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <PermissionGate permission={permissions.marketingAdsMetricsCreate}>
-                <Button
-                  onClick={() => {
-                    setEditingMetric(null);
-                    resetSingleForm();
-                    createMutation.reset();
-                    updateMutation.reset();
-                    setShowForm(true);
-                    setShowBatchForm(false);
-                  }}
-                  type="button"
-                >
-                  <Plus className="h-4 w-4" />
-                  Metrik baru
-                </Button>
-                <Button
-                  onClick={() => {
-                    batchMutation.reset();
-                    setShowBatchForm(true);
-                    setShowForm(false);
-                    setEditingMetric(null);
-                    resetSingleForm();
-                  }}
-                  type="button"
-                  variant="outline"
-                >
-                  Input massal
-                </Button>
-              </PermissionGate>
-            </div>
-          </Card>
 
           <DataTable
             columns={metricColumns}
@@ -923,125 +918,129 @@ function AdsMetricsPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <Card className="p-6">
-            <div className="grid gap-3 lg:grid-cols-4">
-              <Input onChange={(event) => setDashboardRange((previous) => ({ ...previous, dateFrom: event.target.value }))} type="date" value={dashboardRange.dateFrom} />
-              <Input onChange={(event) => setDashboardRange((previous) => ({ ...previous, dateTo: event.target.value }))} type="date" value={dashboardRange.dateTo} />
-              <div className="flex flex-wrap gap-3 lg:col-span-2">
-              </div>
-            </div>
-          </Card>
+          <div className="filter-bar">
+            <Input onChange={(event) => setDashboardRange((previous) => ({ ...previous, dateFrom: event.target.value }))} type="date" value={dashboardRange.dateFrom} />
+            <Input onChange={(event) => setDashboardRange((previous) => ({ ...previous, dateTo: event.target.value }))} type="date" value={dashboardRange.dateTo} />
+          </div>
 
-          <div className="grid gap-4 lg:grid-cols-4">
+          <div className="stat-strip">
             <StatCard
-              helper="Spend across the selected period"
+              helper="Belanja selama periode terpilih"
               icon={CircleDollarSign}
-              label="Total spent"
+              label="Total belanja"
               mono
               tone="mkt"
               value={formatIDR(totals.spent)}
             />
             <StatCard
-              helper="Revenue attributed to paid traffic"
+              helper="Pendapatan dari trafik berbayar"
               icon={TrendingUp}
-              label="Total revenue"
+              label="Total pendapatan"
               mono
               tone="success"
               value={formatIDR(totals.revenue)}
             />
             <StatCard
-              helper="Return on ad spend"
+              helper="Pendapatan per rupiah iklan"
               icon={Ratio}
-              label="Overall ROAS"
+              label="ROAS keseluruhan"
               tone={metricTone(overallROAS, "roas").includes("success") ? "success" : metricTone(overallROAS, "roas").includes("warning") ? "warning" : "error"}
               value={formatMetricRatio(overallROAS)}
             />
             <StatCard
-              helper="Click-through rate"
+              helper="Rasio klik per tayangan"
               icon={BarChart3}
-              label="Overall CTR"
+              label="CTR keseluruhan"
               tone={metricTone(overallCTR, "ctr").includes("success") ? "success" : metricTone(overallCTR, "ctr").includes("warning") ? "warning" : "error"}
               value={formatMetricPercent(overallCTR)}
             />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[2fr,1fr]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card className="p-6">
-              <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-                Campaign comparison
-              </p>
-              <h4 className="text-[20px] font-[700] text-text-primary">Spent vs revenue per campaign</h4>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-base font-semibold text-text-primary">Belanja dan pendapatan per campaign</h4>
+                <ChartLegend items={[{ label: "Belanja", color: chartColors.outcome }, { label: "Pendapatan", color: chartColors.income }]} />
+              </div>
               <div className="mt-6 h-[320px]">
                 <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
                   <BarChart data={campaignRows.slice(0, 8)}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="group_label" tick={{ fontSize: 12 }} />
-                    <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 1000000)} jt`} />
-                    <Tooltip formatter={(value) => formatIDR(Number(value))} />
-                    <Bar dataKey="total_spent" fill="#FF5630" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="total_revenue" fill="#36B37E" radius={[4, 4, 0, 0]} />
+                    <CartesianGrid {...chartGrid} vertical={false} />
+                    <XAxis {...chartAxis} dataKey="group_label" />
+                    <YAxis {...chartAxis} tickFormatter={(value) => `${Math.round(Number(value) / 1000000)} jt`} />
+                    <Tooltip {...chartTooltip} cursor={chartBarCursor} formatter={(value) => formatIDR(Number(value))} />
+                    <Bar dataKey="total_spent" fill={chartColors.outcome} maxBarSize={chartBarSize} name="Belanja" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="total_revenue" fill={chartColors.income} maxBarSize={chartBarSize} name="Pendapatan" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </Card>
 
             <Card className="p-6">
-              <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-                Platform mix
-              </p>
-              <h4 className="text-[20px] font-[700] text-text-primary">Spent breakdown</h4>
-              <div className="mt-6 h-[260px]">
-                <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
-                  <PieChart>
-                    <Pie cx="50%" cy="50%" data={platformRows.map((row) => ({ ...row, group_label: platformLabel(row.group_key, row.group_label) }))} dataKey="total_spent" nameKey="group_label" innerRadius={55} outerRadius={90} paddingAngle={3}>
-                      {platformRows.map((row, index) => (
-                        <Cell fill={summaryColors[index % summaryColors.length]} key={row.group_key} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value) => formatIDR(Number(value))} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="space-y-2">
-                {platformRows.map((row, index) => (
-                  <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface-muted px-4 py-3" key={row.group_key}>
-                    <div className="flex items-center gap-3">
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: summaryColors[index % summaryColors.length] }} />
-                      <span className="text-sm font-medium text-text-primary">{platformLabel(row.group_key, row.group_label)}</span>
-                    </div>
-                    <span className="font-mono text-sm tabular-nums text-text-secondary">{formatIDR(row.total_spent)}</span>
-                  </div>
-                ))}
+              <h4 className="text-base font-semibold text-text-primary">Belanja per platform</h4>
+              <div className="mt-5">
+                <BreakdownBars
+                  formatValue={formatIDR}
+                  rows={platformRows.map((row) => ({
+                    key: row.group_key,
+                    label: platformLabel(row.group_key, row.group_label),
+                    value: row.total_spent,
+                  }))}
+                />
               </div>
             </Card>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[2fr,1fr]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card className="p-6">
-              <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-                Trendline
-              </p>
-              <h4 className="text-[20px] font-[700] text-text-primary">Monthly CTR and ROAS</h4>
-              <div className="mt-6 h-[320px]">
-                <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
-                  <LineChart data={monthlyRows}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="group_label" />
-                    <YAxis tickFormatter={(value) => `${Number(value).toFixed(1)}`} yAxisId="left" />
-                    <YAxis orientation="right" tickFormatter={(value) => `${Number(value).toFixed(1)}%`} yAxisId="right" />
-                    <Tooltip formatter={(value, name) => (name === "ctr" ? `${Number(value).toFixed(2)}%` : Number(value).toFixed(2))} />
-                    <Line dataKey="roas" name="roas" stroke="#36B37E" strokeWidth={2} type="monotone" yAxisId="left" />
-                    <Line dataKey="ctr" name="ctr" stroke="#FF5630" strokeWidth={2} type="monotone" yAxisId="right" />
-                  </LineChart>
-                </ResponsiveContainer>
+              <div className="grid gap-6 md:grid-cols-2">
+                <div>
+                  <h4 className="text-base font-semibold text-text-primary">ROAS per bulan</h4>
+                  <div className="mt-4 h-[220px]">
+                    <ResponsiveContainer height="100%" minHeight={180} minWidth={1} width="100%">
+                      <LineChart data={monthlyRows}>
+                        <CartesianGrid {...chartGrid} vertical={false} />
+                        <XAxis {...chartAxis} dataKey="group_label" />
+                        <YAxis {...chartAxis} tickFormatter={(value) => `${Number(value).toFixed(1)}x`} width={44} />
+                        <Tooltip {...chartTooltip} formatter={(value) => `${Number(value).toFixed(2)}x`} />
+                        <Line
+                          dataKey="roas"
+                          dot={{ fill: "var(--module-primary)", r: 4, stroke: "hsl(var(--surface))", strokeWidth: 2 }}
+                          name="ROAS"
+                          stroke="var(--module-primary)"
+                          strokeWidth={2}
+                          type="monotone"
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="text-base font-semibold text-text-primary">CTR per bulan</h4>
+                  <div className="mt-4 h-[220px]">
+                    <ResponsiveContainer height="100%" minHeight={180} minWidth={1} width="100%">
+                      <LineChart data={monthlyRows}>
+                        <CartesianGrid {...chartGrid} vertical={false} />
+                        <XAxis {...chartAxis} dataKey="group_label" />
+                        <YAxis {...chartAxis} tickFormatter={(value) => `${Number(value).toFixed(1)}%`} width={44} />
+                        <Tooltip {...chartTooltip} formatter={(value) => `${Number(value).toFixed(2)}%`} />
+                        <Line
+                          dataKey="ctr"
+                          dot={{ fill: "var(--module-primary)", r: 4, stroke: "hsl(var(--surface))", strokeWidth: 2 }}
+                          name="CTR"
+                          stroke="var(--module-primary)"
+                          strokeWidth={2}
+                          type="monotone"
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
               </div>
             </Card>
 
             <Card className="p-6">
-              <p className="mb-1 text-[11px] font-[700] uppercase tracking-[0.08em] text-text-tertiary">
-                Ranking
-              </p>
-              <h4 className="text-[20px] font-[700] text-text-primary">Best ROAS campaigns</h4>
+              <h4 className="text-base font-semibold text-text-primary">Campaign dengan ROAS terbaik</h4>
               <div className="mt-5 space-y-3">
                 {campaignRows.slice(0, 8).map((row) => (
                   <div className="rounded-md border border-border bg-surface-muted p-4" key={row.group_key}>
@@ -1049,7 +1048,7 @@ function AdsMetricsPage() {
                       <div>
                         <p className="font-semibold text-text-primary">{row.group_label}</p>
                         <p className="mt-1 text-xs text-text-secondary">
-                          {formatIDR(row.total_spent)} spent | {formatIDR(row.total_revenue)} revenue
+                          {formatIDR(row.total_spent)} belanja | {formatIDR(row.total_revenue)} revenue
                         </p>
                       </div>
                       <div className={`text-right font-mono text-sm tabular-nums ${metricTone(row.roas, "roas")}`}>
@@ -1088,7 +1087,7 @@ function campaignOptionLabel(campaign: { name: string; channel: string }) {
 
 function PlatformMismatchHint({ id, message }: { id: string; message: string }) {
   return (
-    <p className="flex gap-2 rounded-xl border border-info/30 bg-info-light px-3 py-2 text-[13px] text-text-primary" id={id} role="status">
+    <p className="flex gap-2 rounded-xl border border-info/30 bg-info-light px-3 py-2 text-sm text-text-primary" id={id} role="status">
       <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-info" />
       <span>{message}</span>
     </p>

@@ -43,7 +43,7 @@ export function MonthYearPicker({ value, current, onChange, yearsBack = 1 }: Mon
     <div className="flex gap-2">
       <select
         aria-label="Bulan"
-        className="h-9 rounded-sm border-[1.5px] border-transparent bg-surface-muted px-2 text-[13px] text-text-primary outline-none focus:border-[#4C9AFF] focus:bg-surface"
+        className="h-9 rounded-lg border border-border-strong bg-input px-2 text-sm text-text-primary outline-none focus:border-module focus:bg-surface"
         onChange={(event) =>
           onChange({ year: value.year, month: Number(event.target.value) })
         }
@@ -61,7 +61,7 @@ export function MonthYearPicker({ value, current, onChange, yearsBack = 1 }: Mon
       </select>
       <select
         aria-label="Tahun"
-        className="h-9 rounded-sm border-[1.5px] border-transparent bg-surface-muted px-2 text-[13px] text-text-primary outline-none focus:border-[#4C9AFF] focus:bg-surface"
+        className="h-9 rounded-lg border border-border-strong bg-input px-2 text-sm text-text-primary outline-none focus:border-module focus:bg-surface"
         onChange={(event) => {
           const nextYear = Number(event.target.value);
           // Switching back to the current year may leave a future month

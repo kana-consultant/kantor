@@ -16,7 +16,10 @@ func NewOverviewRepository(db repository.DBTX) *OverviewRepository {
 	return &OverviewRepository{db: db}
 }
 
-func (r *OverviewRepository) GetOverview(ctx context.Context, now time.Time) (model.OperationalOverview, error) {
+// GetOverview returns workspace-wide totals plus the latest task updates. The
+// updates name tasks and projects, so with restrictToRequester set they cover
+// only projects the requester belongs to or created, like the project list.
+func (r *OverviewRepository) GetOverview(ctx context.Context, now time.Time, requesterID string, restrictToRequester bool) (model.OperationalOverview, error) {
 	ctx, cancel := repository.QueryContext(ctx)
 	defer cancel()
 	overview := model.OperationalOverview{}
@@ -55,7 +58,7 @@ func (r *OverviewRepository) GetOverview(ctx context.Context, now time.Time) (mo
 	}
 	overview.CompletedByWeek = completedByWeek
 
-	recentTasks, err := r.listRecentTasks(ctx)
+	recentTasks, err := r.listRecentTasks(ctx, requesterID, restrictToRequester)
 	if err != nil {
 		return model.OperationalOverview{}, err
 	}
@@ -109,7 +112,9 @@ func (r *OverviewRepository) listCompletedByWeek(ctx context.Context, now time.T
 	return points, nil
 }
 
-func (r *OverviewRepository) listRecentTasks(ctx context.Context) ([]model.OperationalRecentTask, error) {
+func (r *OverviewRepository) listRecentTasks(ctx context.Context, requesterID string, restrictToRequester bool) ([]model.OperationalRecentTask, error) {
+	visibleProjects, args := visibleProjectsFilter(requesterID, restrictToRequester)
+
 	rows, err := repository.DB(ctx, r.db).Query(ctx, `
 		SELECT
 			kanban_tasks.id::text,
@@ -126,10 +131,10 @@ func (r *OverviewRepository) listRecentTasks(ctx context.Context) ([]model.Opera
 		FROM kanban_tasks
 		INNER JOIN projects ON projects.id = kanban_tasks.project_id
 		INNER JOIN kanban_columns ON kanban_columns.id = kanban_tasks.column_id
-		LEFT JOIN users ON users.id = kanban_tasks.assignee_id
+		LEFT JOIN users ON users.id = kanban_tasks.assignee_id`+visibleProjects+`
 		ORDER BY kanban_tasks.updated_at DESC
 		LIMIT 5
-	`)
+	`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -157,6 +162,17 @@ func (r *OverviewRepository) listRecentTasks(ctx context.Context) ([]model.Opera
 	}
 
 	return items, rows.Err()
+}
+
+// visibleProjectsFilter limits a query on projects to the ones the requester is
+// a member of or created: the rule of ListProjects and RequireProjectAccess.
+func visibleProjectsFilter(requesterID string, restrictToRequester bool) (string, []interface{}) {
+	if !restrictToRequester {
+		return "", nil
+	}
+	return `
+		WHERE projects.created_by = $1::uuid
+		   OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = projects.id AND pm.user_id = $1::uuid)`, []interface{}{requesterID}
 }
 
 func startOfWeek(value time.Time) time.Time {

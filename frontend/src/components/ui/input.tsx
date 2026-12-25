@@ -7,12 +7,12 @@ export type InputProps = React.ComponentPropsWithoutRef<"input">;
 // The look of every text control (Input, Textarea, the "field" CurrencyInput),
 // so they share one border, fill and focus style.
 export const inputBaseClassName =
-  "flex w-full rounded-xl border border-border/70 bg-surface-muted/90 px-3.5 text-[14px] text-text-primary shadow-none outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-[#4C9AFF] focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
+  "flex w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary hover:border-text-tertiary/60 focus-visible:border-module focus-visible:shadow-field aria-[invalid=true]:border-error disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type = "text", ...props }, ref) => (
     <input
-      className={cn(inputBaseClassName, "h-11 py-2", className)}
+      className={cn(inputBaseClassName, "h-9 py-1.5", className)}
       ref={ref}
       type={type}
       {...props}
