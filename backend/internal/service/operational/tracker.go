@@ -3,7 +3,6 @@ package operational
 import (
 	"context"
 	"errors"
-	"sort"
 	"strings"
 	"time"
 
@@ -24,6 +23,7 @@ type trackerRepository interface {
 	StartSession(ctx context.Context, userID string, params operationalrepo.TrackerStartSessionParams) (model.ActivitySession, error)
 	EndSession(ctx context.Context, userID string, sessionID string, endedAt time.Time) (model.ActivitySession, error)
 	RecordHeartbeat(ctx context.Context, params operationalrepo.TrackerHeartbeatParams) (model.ActivityEntry, model.ActivitySession, error)
+	RecordOfflineBeats(ctx context.Context, params operationalrepo.TrackerOfflineParams) (int, error)
 	GetActivityOverview(ctx context.Context, userID string, activityRange operationalrepo.TrackerActivityRange) (model.TrackerActivityOverview, error)
 	GetTeamActivity(ctx context.Context, activityRange operationalrepo.TrackerActivityRange, userID *string) (model.TrackerTeamOverview, error)
 	GetDailySummary(ctx context.Context, date time.Time) (model.TrackerDailySummary, error)
@@ -140,34 +140,47 @@ func (s *TrackerService) RecordHeartbeat(ctx context.Context, userID string, req
 	return entry, session, err
 }
 
-func (s *TrackerService) RecordBatch(ctx context.Context, userID string, request operationaldto.TrackerBatchEntriesRequest, now time.Time) (TrackerBatchResult, error) {
-	if err := s.requireConsent(ctx, userID); err != nil {
+// trackerOfflineMaxAge is how far back kept heartbeats still count.
+const trackerOfflineMaxAge = 30 * 24 * time.Hour
+
+// RecordBatch stores the heartbeats the extension kept while it could not reach
+// the server. The extension drops its queue once this succeeds, so beats that
+// cannot be used are skipped instead of failing the batch.
+func (s *TrackerService) RecordBatch(ctx context.Context, userID string, entries []operationaldto.TrackerHeartbeatRequest, now time.Time) (TrackerBatchResult, error) {
+	consent, err := s.GetConsent(ctx, userID)
+	if err != nil {
 		return TrackerBatchResult{}, err
 	}
-
-	entries := append([]operationaldto.TrackerHeartbeatRequest(nil), request.Entries...)
-	sortHeartbeats(entries)
-
-	result := TrackerBatchResult{}
-	var currentSessionID string
-	for _, entry := range entries {
-		// If an earlier entry's session was rotated/recreated server-side (e.g. a
-		// stale-gap close), route the remaining replayed beats to the new session
-		// instead of the now-closed original so post-gap activity is not dropped.
-		if currentSessionID != "" {
-			entry.SessionID = currentSessionID
-		}
-		_, session, err := s.RecordHeartbeat(ctx, userID, entry, now)
-		if err != nil {
-			result.Skipped++
-			continue
-		}
-		if session.ID != "" {
-			currentSessionID = session.ID
-		}
-		result.Processed++
+	if !consent.Consented {
+		return TrackerBatchResult{}, ErrConsentRequired
 	}
-	return result, nil
+
+	notBefore := now.Add(-min(trackerOfflineMaxAge, time.Duration(s.retentionDays)*24*time.Hour))
+	if consent.ConsentedAt != nil && consent.ConsentedAt.After(notBefore) {
+		notBefore = *consent.ConsentedAt
+	}
+	beats := make([]operationalrepo.TrackerOfflineBeat, 0, len(entries))
+	for _, entry := range entries {
+		beats = append(beats, operationalrepo.TrackerOfflineBeat{
+			URL:                   strings.TrimSpace(entry.URL),
+			Domain:                strings.ToLower(strings.TrimSpace(entry.Domain)),
+			PageTitle:             entry.PageTitle,
+			IsIdle:                entry.IsIdle,
+			Timestamp:             entry.Timestamp,
+			TimezoneOffsetMinutes: entry.TimezoneOffsetMinutes,
+			TimezoneName:          entry.TimezoneName,
+		})
+	}
+	processed, err := s.repo.RecordOfflineBeats(ctx, operationalrepo.TrackerOfflineParams{
+		UserID:    userID,
+		Beats:     beats,
+		NotBefore: notBefore,
+		Now:       now,
+	})
+	if err != nil {
+		return TrackerBatchResult{}, err
+	}
+	return TrackerBatchResult{Processed: processed, Skipped: len(entries) - processed}, nil
 }
 
 func (s *TrackerService) GetMyActivity(ctx context.Context, userID string, dateFrom time.Time, dateTo time.Time) (model.TrackerActivityOverview, error) {
@@ -267,13 +280,4 @@ func normalizedRange(dateFrom time.Time, dateTo time.Time) operationalrepo.Track
 		end = start
 	}
 	return operationalrepo.TrackerActivityRange{DateFrom: start, DateTo: end}
-}
-
-func sortHeartbeats(entries []operationaldto.TrackerHeartbeatRequest) {
-	if len(entries) < 2 {
-		return
-	}
-	sort.Slice(entries, func(i int, j int) bool {
-		return entries[i].Timestamp.Before(entries[j].Timestamp)
-	})
 }

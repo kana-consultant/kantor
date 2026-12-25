@@ -2,6 +2,7 @@ package operational
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -162,7 +163,13 @@ func (h *TrackerHandler) heartbeat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var request operationaldto.TrackerHeartbeatRequest
-	if !h.decodeAndValidate(w, r, &request) {
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_JSON", "Request body must be valid JSON", nil)
+		return
+	}
+	request.Clean()
+	if err := h.validator.Struct(request); err != nil {
+		response.WriteError(w, http.StatusBadRequest, "VALIDATION_ERROR", "Request validation failed", httputil.ValidationDetails(err))
 		return
 	}
 
@@ -190,11 +197,20 @@ func (h *TrackerHandler) batchEntries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.service.RecordBatch(r.Context(), principal.UserID, request, time.Now())
+	entries := make([]operationaldto.TrackerHeartbeatRequest, 0, len(request.Entries))
+	for _, entry := range request.Entries {
+		entry.Clean()
+		if h.validator.Struct(entry) == nil {
+			entries = append(entries, entry)
+		}
+	}
+	result, err := h.service.RecordBatch(r.Context(), principal.UserID, entries, time.Now())
 	if err != nil {
 		h.writeError(r.Context(), w, err)
 		return
 	}
+	result.Skipped += len(request.Entries) - len(entries)
+	slog.InfoContext(r.Context(), "tracker offline activity received", "processed", result.Processed, "skipped", result.Skipped)
 
 	response.WriteJSON(w, http.StatusOK, result, nil)
 }

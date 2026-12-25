@@ -1,6 +1,9 @@
 package operational
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type TrackerStartSessionRequest struct {
 	Timestamp             *time.Time `json:"timestamp,omitempty"`
@@ -21,8 +24,28 @@ type TrackerHeartbeatRequest struct {
 	ExtensionVersion      *string   `json:"extension_version,omitempty" validate:"omitempty,max=32"`
 }
 
+// TrackerBatchEntriesRequest holds the whole offline queue of the extension. Its
+// maximum matches MAX_QUEUED_ENTRIES in extension/background.js: with a lower
+// one a long queue is refused every time and never empties. The entries are
+// validated one by one by the handler, so a bad one does not block the others.
 type TrackerBatchEntriesRequest struct {
-	Entries []TrackerHeartbeatRequest `json:"entries" validate:"required,min=1,max=500,dive"`
+	Entries []TrackerHeartbeatRequest `json:"entries" validate:"required,min=1,max=5000"`
+}
+
+const trackerPageTitleMax = 500
+
+// Clean fits what a browser reports into what can be stored: page titles have
+// no length limit, and PostgreSQL text cannot hold NUL bytes.
+func (r *TrackerHeartbeatRequest) Clean() {
+	r.URL = strings.ReplaceAll(r.URL, "\x00", "")
+	r.Domain = strings.ReplaceAll(r.Domain, "\x00", "")
+	if r.PageTitle != nil {
+		title := strings.ToValidUTF8(strings.ReplaceAll(*r.PageTitle, "\x00", ""), "")
+		if runes := []rune(title); len(runes) > trackerPageTitleMax {
+			title = string(runes[:trackerPageTitleMax])
+		}
+		r.PageTitle = &title
+	}
 }
 
 type TrackerConsentRequest struct{}
