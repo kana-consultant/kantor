@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kana-consultant/kantor/backend/internal/csvtext"
 	shareddto "github.com/kana-consultant/kantor/backend/internal/dto"
 	hrisdto "github.com/kana-consultant/kantor/backend/internal/dto/hris"
 	"github.com/kana-consultant/kantor/backend/internal/model"
@@ -193,10 +194,10 @@ func (s *FinanceService) ExportCSV(ctx context.Context, year int, month int) ([]
 	for _, item := range items {
 		if err := writer.Write([]string{
 			item.ID,
-			item.CategoryName,
+			csvtext.Cell(item.CategoryName),
 			item.Type,
 			strconv.FormatInt(item.Amount, 10),
-			item.Description,
+			csvtext.Cell(item.Description),
 			item.RecordDate.Format("2006-01-02"),
 			item.ApprovalStatus,
 		}); err != nil {

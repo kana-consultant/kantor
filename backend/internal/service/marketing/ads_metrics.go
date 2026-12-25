@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kana-consultant/kantor/backend/internal/csvtext"
 	shareddto "github.com/kana-consultant/kantor/backend/internal/dto"
 	marketingdto "github.com/kana-consultant/kantor/backend/internal/dto/marketing"
 	"github.com/kana-consultant/kantor/backend/internal/model"
@@ -210,7 +211,7 @@ func (s *AdsMetricsService) ExportCSV(ctx context.Context, format string, dateFr
 	for _, item := range items {
 		if err := writer.Write([]string{
 			item.ID,
-			derefString(item.CampaignName),
+			csvtext.Cell(derefString(item.CampaignName)),
 			item.Platform,
 			item.PeriodStart.Format("2006-01-02"),
 			item.PeriodEnd.Format("2006-01-02"),
@@ -224,7 +225,7 @@ func (s *AdsMetricsService) ExportCSV(ctx context.Context, format string, dateFr
 			formatOptionalFloat(item.CTR),
 			formatOptionalFloat(item.CPC),
 			formatOptionalFloat(item.CPM),
-			derefString(item.Notes),
+			csvtext.Cell(derefString(item.Notes)),
 		}); err != nil {
 			return nil, err
 		}

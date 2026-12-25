@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
 
+	"github.com/kana-consultant/kantor/backend/internal/csvtext"
 	hrisdto "github.com/kana-consultant/kantor/backend/internal/dto/hris"
 	exportreport "github.com/kana-consultant/kantor/backend/internal/export"
 	"github.com/kana-consultant/kantor/backend/internal/exportutil"
@@ -414,10 +415,10 @@ func renderFinanceCSV(items []model.FinanceRecord) ([]byte, error) {
 	for _, item := range items {
 		if err := writer.Write([]string{
 			item.ID,
-			item.CategoryName,
+			csvtext.Cell(item.CategoryName),
 			item.Type,
 			strconv.FormatInt(item.Amount, 10),
-			item.Description,
+			csvtext.Cell(item.Description),
 			item.RecordDate.Format("2006-01-02"),
 			item.ApprovalStatus,
 		}); err != nil {

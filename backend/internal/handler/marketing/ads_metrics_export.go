@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kana-consultant/kantor/backend/internal/csvtext"
 	exportreport "github.com/kana-consultant/kantor/backend/internal/export"
 	"github.com/kana-consultant/kantor/backend/internal/exportutil"
 	platformmiddleware "github.com/kana-consultant/kantor/backend/internal/middleware"
@@ -84,7 +85,7 @@ func renderAdsMetricsCSV(items []model.AdsMetric) ([]byte, error) {
 	for _, item := range items {
 		if err := writer.Write([]string{
 			item.ID,
-			exportutil.OptionalString(item.CampaignName, ""),
+			csvtext.Cell(exportutil.OptionalString(item.CampaignName, "")),
 			item.Platform,
 			item.PeriodStart.Format("2006-01-02"),
 			item.PeriodEnd.Format("2006-01-02"),
@@ -98,7 +99,7 @@ func renderAdsMetricsCSV(items []model.AdsMetric) ([]byte, error) {
 			formatMetricFloat(item.CTR),
 			formatMetricFloat(item.CPC),
 			formatMetricFloat(item.CPM),
-			exportutil.OptionalString(item.Notes, ""),
+			csvtext.Cell(exportutil.OptionalString(item.Notes, "")),
 		}); err != nil {
 			return nil, err
 		}
