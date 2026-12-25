@@ -109,14 +109,16 @@ const pageGuides: Record<string, PageGuide> = {
     steps: [
       { spot: HEADER, title: "Jam kerja, dicatat otomatis", body: "Yang dicatat cuma alamat dan judul halaman. Ketikan dan kata sandimu aman." },
       {
-        spot: { button: "Download (Chrome)" },
+        spot: { button: "Unduh ekstensi" },
         title: "Pasang dulu, sekali aja",
         body: "Cuma tiga langkah:",
-        order: ["Unduh, lalu extract ZIP-nya.", "Buka chrome://extensions, nyalakan Developer mode.", "Klik Load unpacked, pilih foldernya."],
+        order: ["Unduh, lalu buka ZIP-nya.", "Buka chrome://extensions, nyalakan Developer mode.", "Klik Load unpacked, pilih foldernya."],
       },
-      { spot: { button: "Cek Extension" }, title: "Sudah kebaca belum?", body: "Klik ini buat mastiin. Belum? Muat ulang halamannya, coba lagi." },
+      { spot: { button: "Sudah kupasang" }, title: "Sudah dipasang?", body: "Klik ini. Habis itu tinggal klik Hubungkan & Aktifkan, beres." },
       { spot: { button: "Hubungkan & Aktifkan" }, title: "Nyalakan", body: "Satu klik, langsung jalan. Bisa kamu matikan kapan aja." },
-      { spot: TABS, title: "Intip hasilnya", body: "Buka Aktivitas saya buat lihat jam aktif dan situs favoritmu." },
+      { spot: { button: "Kelola tracker" }, title: "Mau berhenti dulu?", body: "Matikan dari sini. Data nggak masuk? Sambungkan lagi juga di sini." },
+      { spot: FILTERS, title: "Pilih harinya", body: "Hari ini, seminggu terakhir, atau tanggal yang kamu mau." },
+      { spot: TABS, title: "Punya tim?", body: "Lihat jam kerja mereka di Aktivitas tim. Situs mana yang produktif diatur di Kategori situs." },
     ],
   },
   "/operational/wa-broadcast": {

@@ -1511,7 +1511,8 @@ func (r *TrackerRepository) listTopDomains(ctx context.Context, userID string, a
 			e.domain,
 			COALESCE(MAX(dc.category), 'uncategorized') AS category,
 			COALESCE(SUM(e.duration_seconds), 0)::bigint AS duration_seconds,
-			COALESCE(BOOL_OR(dc.is_productive), FALSE) AS is_productive
+			COALESCE(BOOL_OR(dc.is_productive), FALSE) AS is_productive,
+			BOOL_OR(dc.category IS NOT NULL) AS is_rated
 		FROM activity_entries e
 		INNER JOIN activity_sessions s ON s.id = e.session_id
 		LEFT JOIN LATERAL (
@@ -1535,7 +1536,7 @@ func (r *TrackerRepository) listTopDomains(ctx context.Context, userID string, a
 	items := make([]model.TrackerTopDomain, 0)
 	for rows.Next() {
 		var item model.TrackerTopDomain
-		if err := rows.Scan(&item.Domain, &item.Category, &item.DurationSeconds, &item.IsProductive); err != nil {
+		if err := rows.Scan(&item.Domain, &item.Category, &item.DurationSeconds, &item.IsProductive, &item.IsRated); err != nil {
 			return nil, err
 		}
 		if totalActive > 0 {
@@ -1552,7 +1553,8 @@ func (r *TrackerRepository) listDomainsByProductivity(ctx context.Context, activ
 			e.domain,
 			COALESCE(MAX(dc.category), 'uncategorized') AS category,
 			COALESCE(SUM(e.duration_seconds), 0)::bigint AS duration_seconds,
-			COALESCE(BOOL_OR(dc.is_productive), FALSE) AS is_productive
+			COALESCE(BOOL_OR(dc.is_productive), FALSE) AS is_productive,
+			BOOL_OR(dc.category IS NOT NULL) AS is_rated
 		FROM activity_entries e
 		INNER JOIN activity_sessions s ON s.id = e.session_id
 		LEFT JOIN LATERAL (
@@ -1577,7 +1579,7 @@ func (r *TrackerRepository) listDomainsByProductivity(ctx context.Context, activ
 	var total int64
 	for rows.Next() {
 		var item model.TrackerTopDomain
-		if err := rows.Scan(&item.Domain, &item.Category, &item.DurationSeconds, &item.IsProductive); err != nil {
+		if err := rows.Scan(&item.Domain, &item.Category, &item.DurationSeconds, &item.IsProductive, &item.IsRated); err != nil {
 			return nil, err
 		}
 		total += item.DurationSeconds

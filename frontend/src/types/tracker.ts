@@ -25,6 +25,8 @@ export interface TrackerTopDomain {
   category: string;
   duration_seconds: number;
   is_productive: boolean;
+  /** False when no rule covers the site, so it only counts as not productive. */
+  is_rated: boolean;
   percentage: number;
 }
 

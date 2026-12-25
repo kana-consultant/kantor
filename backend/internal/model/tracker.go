@@ -93,11 +93,14 @@ type TrackerHourlyBreakdown struct {
 }
 
 type TrackerTopDomain struct {
-	Domain          string  `json:"domain"`
-	Category        string  `json:"category"`
-	DurationSeconds int64   `json:"duration_seconds"`
-	IsProductive    bool    `json:"is_productive"`
-	Percentage      float64 `json:"percentage"`
+	Domain          string `json:"domain"`
+	Category        string `json:"category"`
+	DurationSeconds int64  `json:"duration_seconds"`
+	IsProductive    bool   `json:"is_productive"`
+	// IsRated is false for a site no rule covers: it counts as not productive,
+	// but nobody decided that.
+	IsRated    bool    `json:"is_rated"`
+	Percentage float64 `json:"percentage"`
 }
 
 type TrackerActivityOverview struct {
