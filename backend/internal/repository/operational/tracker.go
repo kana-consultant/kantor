@@ -146,7 +146,13 @@ func (r *TrackerRepository) UpsertConsent(ctx context.Context, userID string, co
 		ON CONFLICT (tenant_id, user_id) DO UPDATE
 		SET
 			consented = EXCLUDED.consented,
-			consented_at = CASE WHEN EXCLUDED.consented THEN EXCLUDED.consented_at ELSE activity_consents.consented_at END,
+			-- Turning on a tracker that is already on (another browser, a reconnect)
+			-- keeps the first moment: activity recorded offline since then may still
+			-- arrive, and it is only accepted from the moment of consent.
+			consented_at = CASE
+				WHEN EXCLUDED.consented AND NOT activity_consents.consented THEN EXCLUDED.consented_at
+				ELSE COALESCE(activity_consents.consented_at, EXCLUDED.consented_at)
+			END,
 			revoked_at = CASE WHEN EXCLUDED.consented THEN NULL ELSE EXCLUDED.revoked_at END,
 			ip_address = EXCLUDED.ip_address
 		RETURNING id::text, user_id::text, consented, consented_at, revoked_at, ip_address, created_at
@@ -538,12 +544,19 @@ func (r *TrackerRepository) GetTeamActivity(ctx context.Context, activityRange T
 	}
 
 	breakdownRows, err := repository.DB(ctx, r.db).Query(ctx, fmt.Sprintf(`
-		SELECT e.user_id::text, e.category, COALESCE(SUM(e.duration_seconds), 0)::bigint
+		SELECT e.user_id::text, COALESCE(dc.category, 'uncategorized') AS site_category, COALESCE(SUM(e.duration_seconds), 0)::bigint
 		FROM activity_entries e
 		INNER JOIN activity_sessions s ON s.id = e.session_id
+		LEFT JOIN LATERAL (
+			SELECT category
+			FROM domain_categories
+			WHERE e.domain = domain_pattern OR e.domain LIKE ('%%.' || domain_pattern)
+			ORDER BY LENGTH(domain_pattern) DESC
+			LIMIT 1
+		) dc ON TRUE
 		WHERE s.date BETWEEN $1::date AND $2::date
 		%s
-		GROUP BY e.user_id, e.category
+		GROUP BY e.user_id, site_category
 	`, optionalEntryUserFilter(userID, "e.user_id")), args...)
 	if err != nil {
 		return model.TrackerTeamOverview{}, err
@@ -587,7 +600,7 @@ func (r *TrackerRepository) GetTeamActivity(ctx context.Context, activityRange T
 
 	return overview, nil
 }
-func (r *TrackerRepository) GetDailySummary(ctx context.Context, date time.Time) (model.TrackerDailySummary, error) {
+func (r *TrackerRepository) GetSummary(ctx context.Context, activityRange TrackerActivityRange) (model.TrackerDailySummary, error) {
 	ctx, cancel := repository.QueryContext(ctx)
 	defer cancel()
 
@@ -599,16 +612,16 @@ func (r *TrackerRepository) GetDailySummary(ctx context.Context, date time.Time)
 	if err := repository.DB(ctx, r.db).QueryRow(ctx, `
 		SELECT COUNT(DISTINCT user_id)::bigint, COALESCE(AVG(total_active_seconds), 0)::bigint
 		FROM activity_sessions
-		WHERE date = $1::date
-	`, date).Scan(&summary.TotalUsers, &summary.AvgActiveSeconds); err != nil {
+		WHERE date BETWEEN $1::date AND $2::date
+	`, activityRange.DateFrom, activityRange.DateTo).Scan(&summary.TotalUsers, &summary.AvgActiveSeconds); err != nil {
 		return model.TrackerDailySummary{}, err
 	}
 
-	productiveDomains, err := r.listDomainsByProductivity(ctx, date, true)
+	productiveDomains, err := r.listDomainsByProductivity(ctx, activityRange, true)
 	if err != nil {
 		return model.TrackerDailySummary{}, err
 	}
-	unproductiveDomains, err := r.listDomainsByProductivity(ctx, date, false)
+	unproductiveDomains, err := r.listDomainsByProductivity(ctx, activityRange, false)
 	if err != nil {
 		return model.TrackerDailySummary{}, err
 	}
@@ -1411,13 +1424,13 @@ func (r *TrackerRepository) getProductiveSeconds(ctx context.Context, userID str
 func (r *TrackerRepository) listCategoryBreakdown(ctx context.Context, userID string, activityRange TrackerActivityRange) ([]model.TrackerCategoryBreakdown, error) {
 	rows, err := repository.DB(ctx, r.db).Query(ctx, `
 		SELECT
-			e.category,
+			COALESCE(dc.category, 'uncategorized') AS site_category,
 			COALESCE(SUM(e.duration_seconds), 0)::bigint AS duration_seconds,
 			COALESCE(BOOL_OR(dc.is_productive), FALSE) AS is_productive
 		FROM activity_entries e
 		INNER JOIN activity_sessions s ON s.id = e.session_id
 		LEFT JOIN LATERAL (
-			SELECT is_productive
+			SELECT category, is_productive
 			FROM domain_categories
 			WHERE e.domain = domain_pattern OR e.domain LIKE ('%.' || domain_pattern)
 			ORDER BY LENGTH(domain_pattern) DESC
@@ -1425,8 +1438,8 @@ func (r *TrackerRepository) listCategoryBreakdown(ctx context.Context, userID st
 		) dc ON TRUE
 		WHERE e.user_id = $1::uuid
 		  AND s.date BETWEEN $2::date AND $3::date
-		GROUP BY e.category
-		ORDER BY duration_seconds DESC, e.category ASC
+		GROUP BY site_category
+		ORDER BY duration_seconds DESC, site_category ASC
 	`, userID, activityRange.DateFrom, activityRange.DateTo)
 	if err != nil {
 		return nil, err
@@ -1533,7 +1546,7 @@ func (r *TrackerRepository) listTopDomains(ctx context.Context, userID string, a
 	return items, rows.Err()
 }
 
-func (r *TrackerRepository) listDomainsByProductivity(ctx context.Context, date time.Time, productive bool) ([]model.TrackerTopDomain, error) {
+func (r *TrackerRepository) listDomainsByProductivity(ctx context.Context, activityRange TrackerActivityRange, productive bool) ([]model.TrackerTopDomain, error) {
 	rows, err := repository.DB(ctx, r.db).Query(ctx, `
 		SELECT
 			e.domain,
@@ -1549,12 +1562,12 @@ func (r *TrackerRepository) listDomainsByProductivity(ctx context.Context, date 
 			ORDER BY LENGTH(domain_pattern) DESC
 			LIMIT 1
 		) dc ON TRUE
-		WHERE s.date = $1::date
-		  AND COALESCE(dc.is_productive, FALSE) = $2
+		WHERE s.date BETWEEN $1::date AND $2::date
+		  AND COALESCE(dc.is_productive, FALSE) = $3
 		GROUP BY e.domain
 		ORDER BY duration_seconds DESC, e.domain ASC
 		LIMIT 5
-	`, date, productive)
+	`, activityRange.DateFrom, activityRange.DateTo, productive)
 	if err != nil {
 		return nil, err
 	}

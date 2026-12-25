@@ -31,14 +31,22 @@ type TrackerOfflineBeat struct {
 type TrackerOfflineParams struct {
 	UserID string
 	Beats  []TrackerOfflineBeat
-	// NotBefore drops older beats: nothing from before the consent is stored.
+	// NotBefore drops beats that are too old to count.
 	NotBefore time.Time
-	Now       time.Time
+	// ConsentedAt is when the consent that holds now was given.
+	ConsentedAt time.Time
+	Now         time.Time
 }
 
 type trackerInterval struct {
 	start time.Time
 	end   time.Time
+}
+
+// consentChange is one time a user turned the tracker on or off.
+type consentChange struct {
+	at time.Time
+	on bool
 }
 
 type plannedEntry struct {
@@ -97,6 +105,29 @@ func (s *plannedSession) credit(beat TrackerOfflineBeat, timestamp time.Time) {
 	})
 }
 
+// consentGaps returns the time in which the tracker was turned off. People turn
+// it off and on during the day, so the current consent alone does not tell what
+// may be stored: a beat from this morning is fine when the tracker was on then.
+// Time before the first known change counts as off.
+func consentGaps(changes []consentChange, consentedAt time.Time) []trackerInterval {
+	var gaps []trackerInterval
+	var offSince time.Time
+	on := false
+	for _, change := range changes {
+		if change.on && !on {
+			gaps = append(gaps, trackerInterval{start: offSince, end: change.at})
+		}
+		if !change.on && on {
+			offSince = change.at
+		}
+		on = change.on
+	}
+	if !on {
+		gaps = append(gaps, trackerInterval{start: offSince, end: consentedAt})
+	}
+	return gaps
+}
+
 // planOfflineSessions turns kept beats into sessions. It follows the rules of
 // live heartbeats (a beat credits at most trackerMaxHeartbeatGapSeconds, a gap
 // over trackerStaleSessionGapSeconds starts a new session, a session holds one
@@ -104,7 +135,7 @@ func (s *plannedSession) credit(beat TrackerOfflineBeat, timestamp time.Time) {
 // sending the same batch twice changes nothing.
 //
 // beats and recorded are sorted by time; offsets holds the time zone offset of
-// each beat.
+// each beat. recorded also holds the time without consent.
 func planOfflineSessions(beats []TrackerOfflineBeat, offsets []int, recorded []trackerInterval) []plannedSession {
 	const staleGap = trackerStaleSessionGapSeconds * time.Second
 
@@ -163,8 +194,8 @@ func planOfflineSessions(beats []TrackerOfflineBeat, offsets []int, recorded []t
 
 // RecordOfflineBeats stores beats the extension kept while it could not reach
 // the server and returns how many of them added to the user's activity. Beats
-// in time that is already recorded, from before the consent or from the future
-// are left out.
+// in time that is already recorded, from while the tracker was turned off or
+// from the future are left out.
 //
 // It works on the user's own recorded sessions, not on the session id the
 // extension sends: that session is closed once the user has been offline for
@@ -206,7 +237,13 @@ func (r *TrackerRepository) RecordOfflineBeats(ctx context.Context, params Track
 	if err != nil {
 		return 0, err
 	}
-	planned := planOfflineSessions(beats, offsets, recorded)
+	changes, err := listConsentChanges(ctx, tx, params.UserID, beats[0].Timestamp)
+	if err != nil {
+		return 0, err
+	}
+	covered := append(recorded, consentGaps(changes, params.ConsentedAt.UTC())...)
+	sort.Slice(covered, func(i, j int) bool { return covered[i].start.Before(covered[j].start) })
+	planned := planOfflineSessions(beats, offsets, covered)
 
 	used := 0
 	categories := map[string]string{}
@@ -365,4 +402,39 @@ func resolveTrackerOffset(userContext trackerUserContext, timestamp time.Time, t
 		return normalizeTrackerTimezoneOffset(*userContext.BrowserTimezoneOffsetMinutes)
 	}
 	return normalizeTrackerTimezoneOffset(requestOffset)
+}
+
+// listConsentChanges returns when the user turned the tracker on or off since
+// from, with the last change before it. activity_consents only keeps the last
+// one of each; the audit log has them all.
+func listConsentChanges(ctx context.Context, tx pgx.Tx, userID string, from time.Time) ([]consentChange, error) {
+	rows, err := tx.Query(ctx, `
+		WITH changes AS (
+			SELECT created_at, (new_value->>'consented')::boolean AS consented
+			FROM audit_logs
+			WHERE user_id = $1::uuid
+			  AND module = 'operational'
+			  AND resource = 'tracker_consent'
+			  AND new_value->>'consented' IN ('true', 'false')
+		)
+		SELECT created_at, consented
+		FROM changes
+		WHERE created_at >= COALESCE((SELECT MAX(created_at) FROM changes WHERE created_at < $2), $2)
+		ORDER BY created_at
+	`, userID, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var changes []consentChange
+	for rows.Next() {
+		var change consentChange
+		if err := rows.Scan(&change.at, &change.on); err != nil {
+			return nil, err
+		}
+		change.at = change.at.UTC()
+		changes = append(changes, change)
+	}
+	return changes, rows.Err()
 }

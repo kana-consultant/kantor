@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 
@@ -154,9 +155,10 @@ func TestRecordOfflineBeats(t *testing.T) {
 			t.Fatalf("%s: sessions, open, active, entries = %v, want %v", step, got, want)
 		}
 	}
+	consentedAt := at("08:00:00")
 	record := func(now time.Time, beats []TrackerOfflineBeat) int {
 		t.Helper()
-		used, err := repo.RecordOfflineBeats(ctx, TrackerOfflineParams{UserID: userID, Beats: beats, NotBefore: at("08:00:00"), Now: now})
+		used, err := repo.RecordOfflineBeats(ctx, TrackerOfflineParams{UserID: userID, Beats: beats, NotBefore: at("00:00:00"), ConsentedAt: consentedAt, Now: now})
 		if err != nil {
 			t.Fatalf("record: %v", err)
 		}
@@ -213,4 +215,49 @@ func TestRecordOfflineBeats(t *testing.T) {
 	}
 	record(at("18:00:00"), beatsEvery30s(at("17:00:00"), 3, "a.test"))
 	check("session left behind", [4]int{4, 0, 18390, 18330})
+
+	// Turned off at 19:00 and on again at 20:00: what was kept before 19:00 still
+	// counts, what was kept in between does not.
+	for _, change := range []struct {
+		clock string
+		on    bool
+	}{{"08:00:00", true}, {"19:00:00", false}, {"20:00:00", true}} {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO audit_logs (user_id, action, module, resource, resource_id, new_value, created_at)
+			VALUES ($1::uuid, 'update', 'operational', 'tracker_consent', $1::text, jsonb_build_object('consented', $2::boolean), $3)
+		`, userID, change.on, at(change.clock)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	consentedAt = at("20:00:00")
+	record(at("21:00:00"), append(beatsEvery30s(at("18:55:00"), 20, "a.test"), beatsEvery30s(at("19:58:00"), 10, "a.test")...))
+	check("turned off for an hour", [4]int{6, 0, 18390 + 270 + 150, 18330 + 270 + 150})
+}
+
+func TestConsentGaps(t *testing.T) {
+	var start time.Time
+	tests := []struct {
+		name        string
+		changes     []consentChange
+		consentedAt string
+		want        []trackerInterval
+	}{
+		{"nothing known but the current consent", nil, "09:00:00", []trackerInterval{{start, at("09:00:00")}}},
+		{"on since before", []consentChange{{at("08:00:00"), true}}, "08:00:00", []trackerInterval{{start, at("08:00:00")}}},
+		{"turned on again while on", []consentChange{{at("08:00:00"), true}, {at("10:00:00"), true}}, "10:00:00", []trackerInterval{{start, at("08:00:00")}}},
+		{
+			"off during lunch",
+			[]consentChange{{at("08:00:00"), true}, {at("12:00:00"), false}, {at("13:00:00"), true}},
+			"13:00:00",
+			[]trackerInterval{{start, at("08:00:00")}, {at("12:00:00"), at("13:00:00")}},
+		},
+		{"the last change is missing", []consentChange{{at("08:00:00"), true}, {at("12:00:00"), false}}, "13:00:00", []trackerInterval{{start, at("08:00:00")}, {at("12:00:00"), at("13:00:00")}}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := consentGaps(test.changes, at(test.consentedAt)); !reflect.DeepEqual(got, test.want) {
+				t.Errorf("gaps = %v, want %v", got, test.want)
+			}
+		})
+	}
 }
