@@ -183,6 +183,7 @@ function AdsMetricsPage() {
   // Form submits show their error in the dialog (FormModal banner) and keep
   // the values; actions without a form use a toast.
   const createMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: createAdsMetric,
     onSuccess: async () => {
       resetSingleForm();
@@ -193,6 +194,7 @@ function AdsMetricsPage() {
   });
 
   const updateMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (payload: { metricId: string; values: AdsMetricFormValues }) =>
       updateAdsMetric(payload.metricId, payload.values),
     onSuccess: async () => {
@@ -220,6 +222,7 @@ function AdsMetricsPage() {
   });
 
   const batchMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: batchCreateAdsMetrics,
     onSuccess: async (_, rows) => {
       resetBatchRows();

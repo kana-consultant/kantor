@@ -60,6 +60,7 @@ function ResetPasswordPage() {
   });
 
   const resetPasswordMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (values: ResetPasswordFormValues) =>
       resetPassword({
         token,

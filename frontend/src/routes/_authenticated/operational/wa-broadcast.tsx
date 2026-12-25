@@ -340,6 +340,7 @@ function QuickSendDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
   const [message, setMessage] = useState("");
 
   const mutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: () => quickSend(phone, message),
     onSuccess: () => {
       onOpenChange(false);
@@ -723,6 +724,7 @@ function TemplateFormDialog({ template, onClose }: { template: WATemplate | null
   }, [name, isEdit]);
 
   const mutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: () => {
       const data = {
         name, slug, category, trigger_type: triggerType,
@@ -1118,6 +1120,7 @@ function ScheduleFormDialog({ schedule, onClose }: { schedule: WASchedule | null
   });
 
   const mutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: () => {
       const data = {
         name,
@@ -1482,6 +1485,7 @@ function SettingsTab() {
   }, [configQuery.data, loaded]);
 
   const saveMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: () => updateWAConfig(form),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: waKeys.config() });

@@ -92,6 +92,7 @@ function ProfilePage() {
   });
 
   const mutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (values: typeof form) =>
       updateProfile({
         full_name: values.full_name,
@@ -125,6 +126,7 @@ function ProfilePage() {
   });
 
   const changePasswordMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (values: ChangePasswordFormValues) =>
       changePassword({
         current_password: values.current_password,
@@ -153,6 +155,7 @@ function ProfilePage() {
   });
 
   const changeEmailMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (values: ChangeEmailFormValues) => changeEmail(values),
     onSuccess: async () => {
       setIsEmailModalOpen(false);

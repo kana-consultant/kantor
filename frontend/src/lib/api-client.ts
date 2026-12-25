@@ -33,6 +33,19 @@ export class ApiError extends Error {
 
 const API_BASE_URL = env.VITE_API_BASE_URL;
 
+async function fetchFromServer(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    // fetch rejects with a TypeError only when the server cannot be reached
+    // (offline, DNS, refused connection, CORS); aborts keep their own error.
+    if (error instanceof TypeError) {
+      throw new ApiError(0, "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
+    }
+    throw error;
+  }
+}
+
 export async function requestJSON<TData>(
   path: string,
   init: RequestInit = {},
@@ -61,21 +74,11 @@ export async function requestEnvelope<TData>(
     headers.set("X-Requested-With", "XMLHttpRequest");
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers,
-      credentials: "include",
-    });
-  } catch (error) {
-    // fetch rejects with a TypeError only when the server cannot be reached
-    // (offline, DNS, refused connection, CORS); aborts keep their own error.
-    if (error instanceof TypeError) {
-      throw new ApiError(0, "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
-    }
-    throw error;
-  }
+  const response = await fetchFromServer(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
 
   // A proxy error page (502/504 HTML), a 413 from the web server or an empty
   // body is not JSON; report it as an ApiError instead of a parse error.
@@ -136,10 +139,27 @@ function getAccessToken(): string | undefined {
 
 let refreshSessionPromise: Promise<AuthPayload> | null = null;
 
+// The refresh cookie is shared by every tab and works only once, so tabs take
+// turns: two refreshing at the same time would sign one of them out.
+async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !navigator.locks) {
+    return task();
+  }
+  return (await navigator.locks.request("kantor-auth-refresh", task)) as T;
+}
+
 async function refreshAuthenticatedSession() {
   if (!refreshSessionPromise) {
-    refreshSessionPromise = (async () => {
-      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    const staleToken = getAccessToken();
+    refreshSessionPromise = withRefreshLock(async () => {
+      // Another tab may have refreshed while this one waited its turn.
+      await useAuthStore.persist.rehydrate();
+      const shared = getStoredSession();
+      if (shared && staleToken && shared.tokens.access_token !== staleToken) {
+        return shared;
+      }
+
+      const response = await fetchFromServer(`${API_BASE_URL}/auth/refresh`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -152,7 +172,13 @@ async function refreshAuthenticatedSession() {
         credentials: "include",
       });
 
-      const payload = (await response.json()) as ApiSuccess<AuthPayload> | ApiFailure;
+      const payload = (await response.json().catch(() => null)) as
+        | ApiSuccess<AuthPayload>
+        | ApiFailure
+        | null;
+      if (payload === null) {
+        throw new ApiError(response.status, "Server tidak merespons dengan benar. Coba lagi.");
+      }
 
       if (!response.ok || !payload.success) {
         if ("error" in payload) {
@@ -169,7 +195,7 @@ async function refreshAuthenticatedSession() {
 
       useAuthStore.getState().setSession(payload.data);
       return payload.data;
-    })().finally(() => {
+    }).finally(() => {
       refreshSessionPromise = null;
     });
   }
@@ -186,6 +212,12 @@ function clearSessionAndRedirectToLogin() {
   // Hard navigation: app state is potentially corrupted at this
   // point, so a full reload ensures no stale data remains.
   window.location.href = "/login";
+}
+
+function isRefusal(error: unknown) {
+  return (
+    error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429
+  );
 }
 
 async function handleAuthRetry<T>(
@@ -213,18 +245,23 @@ async function handleAuthRetry<T>(
 
       try {
         await refreshAuthenticatedSession();
-
-        const refreshedToken = getAccessToken();
-        return await fn(refreshedToken);
       } catch (refreshErr) {
         const latestToken = getAccessToken();
         if (attemptedToken && latestToken && latestToken !== attemptedToken) {
           return await fn(latestToken);
         }
 
-        clearSessionAndRedirectToLogin();
+        // Only a refused refresh ends the session. A server that is
+        // restarting, unreachable or rate limiting must not sign the user out.
+        if (isRefusal(refreshErr)) {
+          clearSessionAndRedirectToLogin();
+        }
         throw refreshErr;
       }
+
+      // Outside the try: when this attempt fails, its error is the answer.
+      // Sending it again could save the same thing twice.
+      return await fn(getAccessToken());
     }
     throw err;
   }

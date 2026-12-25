@@ -1,24 +1,16 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { RouterProvider } from "@tanstack/react-router";
 
 import "@/index.css";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ToastProvider } from "@/components/providers/toast-provider";
+import { createQueryClient } from "@/lib/query-client";
 import { createAppRouter } from "@/router";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 5_000,
-      gcTime: 5 * 60_000,
-      refetchOnWindowFocus: true,
-    },
-  },
-});
+const queryClient = createQueryClient();
 
 const router = createAppRouter(queryClient);
 
