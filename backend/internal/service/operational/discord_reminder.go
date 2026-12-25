@@ -16,13 +16,22 @@ const (
 	discordReminderStatusOpen    = "open"
 	discordReminderStatusOverdue = "overdue"
 	discordReminderDateLayout    = "2006-01-02"
+
+	discordReminderRetryMinutes = 5
+	discordReminderMaxAttempts  = 3
 )
 
 type discordReminderRepo interface {
 	EnsureRow(ctx context.Context) error
 	Get(ctx context.Context) (model.DiscordReminderConfig, error)
 	Update(ctx context.Context, p operationalrepo.UpdateDiscordReminderConfigParams) (model.DiscordReminderConfig, error)
+	MarkSent(ctx context.Context, date string) error
 	ListOpenTasksByEmployee(ctx context.Context) ([]model.DiscordReminderTaskRow, error)
+}
+
+type discordReminderAttempts struct {
+	date  string
+	count int
 }
 
 // DiscordReminderService builds and pushes the daily all-employees open-task
@@ -30,17 +39,16 @@ type discordReminderRepo interface {
 type DiscordReminderService struct {
 	repo discordReminderRepo
 
-	// In-memory guard against double-fire on process restart (a restart at
-	// the top of the fire hour would otherwise re-trigger the digest). Keyed
-	// by tenant ID, value is the tenant-local calendar date already fired.
-	mu           sync.Mutex
-	lastFireDate map[string]string
+	// Pushes tried today, by tenant ID. It caps the retries, because a push
+	// that timed out may still have reached the bot.
+	mu       sync.Mutex
+	attempts map[string]discordReminderAttempts
 }
 
 func NewDiscordReminderService(repo discordReminderRepo) *DiscordReminderService {
 	return &DiscordReminderService{
-		repo:         repo,
-		lastFireDate: make(map[string]string),
+		repo:     repo,
+		attempts: make(map[string]discordReminderAttempts),
 	}
 }
 
@@ -59,8 +67,8 @@ func (s *DiscordReminderService) UpdateConfig(ctx context.Context, p operational
 }
 
 // RunReminderJobs is invoked once per minute per tenant by the scheduler. It
-// only pushes the digest at the top of the configured send hour (tenant
-// timezone), and at most once per tenant-local calendar day.
+// only pushes the digest during the configured send hour (tenant timezone),
+// and at most once per tenant-local calendar day.
 func (s *DiscordReminderService) RunReminderJobs(ctx context.Context, now time.Time) error {
 	if err := s.repo.EnsureRow(ctx); err != nil {
 		return err
@@ -84,7 +92,7 @@ func (s *DiscordReminderService) RunReminderJobs(ctx context.Context, now time.T
 		return nil
 	}
 	slog.InfoContext(ctx, "discord reminder digest pushed", "employees", count)
-	return nil
+	return s.repo.MarkSent(ctx, nowLocal.Format(discordReminderDateLayout))
 }
 
 // SendTestDigest builds and pushes the digest immediately, ignoring the fire
@@ -114,8 +122,12 @@ func (s *DiscordReminderService) loadLocation(ctx context.Context, timezone stri
 	return loc
 }
 
+// shouldFire reports whether a digest is due: during the configured send hour,
+// once per tenant-local day. It is tried again every few minutes within that
+// hour, so a restart or a failed push at the top of the hour does not lose the
+// day's digest.
 func (s *DiscordReminderService) shouldFire(ctx context.Context, cfg model.DiscordReminderConfig, nowLocal time.Time) bool {
-	if nowLocal.Minute() != 0 || nowLocal.Hour() != cfg.SendHour {
+	if nowLocal.Hour() != cfg.SendHour || nowLocal.Minute()%discordReminderRetryMinutes != 0 {
 		return false
 	}
 	if cfg.WeekdaysOnly {
@@ -125,15 +137,23 @@ func (s *DiscordReminderService) shouldFire(ctx context.Context, cfg model.Disco
 		}
 	}
 
-	tenantID := tenantIDOrFallback(ctx, cfg.TenantID)
-	dateKey := nowLocal.Format(discordReminderDateLayout)
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if lastDate, exists := s.lastFireDate[tenantID]; exists && lastDate == dateKey {
+	today := nowLocal.Format(discordReminderDateLayout)
+	if cfg.LastSentOn == today {
 		return false
 	}
-	s.lastFireDate[tenantID] = dateKey
+
+	tenantID := tenantIDOrFallback(ctx, cfg.TenantID)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	attempts := s.attempts[tenantID]
+	if attempts.date != today {
+		attempts = discordReminderAttempts{date: today}
+	}
+	if attempts.count >= discordReminderMaxAttempts {
+		return false
+	}
+	attempts.count++
+	s.attempts[tenantID] = attempts
 	return true
 }
 

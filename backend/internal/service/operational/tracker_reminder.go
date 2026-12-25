@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kana-consultant/kantor/backend/internal/model"
@@ -23,6 +24,10 @@ const (
 	trackerReminderTestTitle   = "(Uji coba) Activity tracker belum nyala"
 	trackerReminderTestBody    = "Ini pesan uji coba dari pengaturan tracker reminder. Silakan buka dashboard dan aktifkan tracker Anda."
 	trackerReminderDedupWindow = 50 * time.Minute
+	// A reminder missed at the top of the hour (a restart, a slow tick) is
+	// still sent within this many minutes. It must stay below the hour minus
+	// the dedup window, so the next hour's reminder is not suppressed.
+	trackerReminderCatchUpMinutes = 10
 )
 
 type trackerReminderRepo interface {
@@ -36,6 +41,7 @@ type trackerReminderRepo interface {
 
 type trackerReminderNotifications interface {
 	CreateMany(ctx context.Context, params []notificationsrepo.CreateParams) error
+	MarkTypeRead(ctx context.Context, userIDs []string, notificationType string) error
 }
 
 type trackerReminderWASender interface {
@@ -46,13 +52,18 @@ type TrackerReminderService struct {
 	repo   trackerReminderRepo
 	notifs trackerReminderNotifications
 	wa     trackerReminderWASender
+
+	// Last hour handled by this process, by tenant ID.
+	mu       sync.Mutex
+	lastHour map[string]time.Time
 }
 
 func NewTrackerReminderService(repo trackerReminderRepo, notifs trackerReminderNotifications, wa trackerReminderWASender) *TrackerReminderService {
 	return &TrackerReminderService{
-		repo:   repo,
-		notifs: notifs,
-		wa:     wa,
+		repo:     repo,
+		notifs:   notifs,
+		wa:       wa,
+		lastHour: make(map[string]time.Time),
 	}
 }
 
@@ -179,7 +190,8 @@ func (s *TrackerReminderService) SendTestReminder(ctx context.Context, userID st
 }
 
 // RunReminderJobs is invoked once per minute per tenant by the scheduler.
-// It only dispatches at the top of the hour within configured working hours.
+// It dispatches once per hour within configured working hours, at the top of
+// the hour or shortly after it.
 func (s *TrackerReminderService) RunReminderJobs(ctx context.Context, now time.Time) error {
 	if err := s.repo.EnsureRow(ctx); err != nil {
 		return err
@@ -198,10 +210,7 @@ func (s *TrackerReminderService) RunReminderJobs(ctx context.Context, now time.T
 		loc = time.UTC
 	}
 	nowLocal := now.In(loc)
-	if nowLocal.Minute() != 0 {
-		return nil
-	}
-	if !isWithinReminderWindow(nowLocal, cfg) {
+	if !isWithinReminderWindow(nowLocal, cfg) || !s.claimHour(ctx, cfg, nowLocal) {
 		return nil
 	}
 
@@ -242,6 +251,15 @@ func (s *TrackerReminderService) RunReminderJobs(ctx context.Context, now time.T
 	}
 
 	if len(pendingInApp) > 0 {
+		// Only the latest reminder matters: retire the unread earlier ones so
+		// they do not bury other notifications.
+		userIDs := make([]string, len(pendingInApp))
+		for i, item := range pendingInApp {
+			userIDs[i] = item.UserID
+		}
+		if err := s.notifs.MarkTypeRead(ctx, userIDs, trackerReminderType); err != nil {
+			slog.ErrorContext(ctx, "tracker reminder cleanup failed", "error", err)
+		}
 		if err := s.notifs.CreateMany(ctx, pendingInApp); err != nil {
 			slog.ErrorContext(ctx, "tracker reminder in-app dispatch failed", "error", err, "count", len(pendingInApp))
 		}
@@ -252,6 +270,30 @@ func (s *TrackerReminderService) RunReminderJobs(ctx context.Context, now time.T
 		}
 	}
 	return nil
+}
+
+// claimHour reports whether this hour's reminders are still to be sent, and
+// marks the hour as handled.
+func (s *TrackerReminderService) claimHour(ctx context.Context, cfg model.TrackerReminderConfig, nowLocal time.Time) bool {
+	minute := nowLocal.Minute()
+	if minute >= trackerReminderCatchUpMinutes {
+		return false
+	}
+	// Repeats after a restart are recognised by the in-app notification.
+	// Without that channel, only the top of the hour is safe.
+	if minute != 0 && !cfg.NotifyInApp {
+		return false
+	}
+
+	tenantID := tenantIDOrFallback(ctx, cfg.TenantID)
+	hour := nowLocal.Add(-time.Duration(minute) * time.Minute).Truncate(time.Minute)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lastHour[tenantID].Equal(hour) {
+		return false
+	}
+	s.lastHour[tenantID] = hour
+	return true
 }
 
 func testWAMessage() string {

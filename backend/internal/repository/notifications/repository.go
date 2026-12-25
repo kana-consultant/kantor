@@ -236,6 +236,19 @@ func (r *Repository) MarkAllRead(ctx context.Context, userID string) error {
 	return err
 }
 
+// MarkTypeRead marks every unread notification of one type as read for the
+// given users.
+func (r *Repository) MarkTypeRead(ctx context.Context, userIDs []string, notificationType string) error {
+	ctx, cancel := repository.QueryContext(ctx)
+	defer cancel()
+
+	_, err := repository.DB(ctx, r.db).Exec(ctx, `
+		UPDATE notifications SET is_read = TRUE
+		WHERE user_id = ANY($1::uuid[]) AND type = $2 AND is_read = FALSE
+	`, userIDs, notificationType)
+	return err
+}
+
 func nullableString(value *string) string {
 	if value == nil {
 		return ""

@@ -267,6 +267,7 @@ See [`.env.example`](.env.example) for the full list. Key variables:
 | `TENANTS`                | No       | Tenant definitions: `name\|slug\|domain1,domain2`      |
 | `APP_URL`                | No       | Public base URL used for deep links in WA messages and notifications |
 | `TRACKER_RETENTION_DAYS` | No       | Activity tracker data retention (default: 90)          |
+| `APP_TIMEZONE`           | No       | Time zone of the business day, for reminders and "today" (default: `Asia/Jakarta`) |
 
 The HR document features (payslips, contracts) need no extra variables. LibreOffice is
 auto-detected for PDF conversion (install it, e.g. `brew install --cask libreoffice`, and

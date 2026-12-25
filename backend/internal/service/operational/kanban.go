@@ -195,7 +195,7 @@ func (s *KanbanService) ListMyTasks(ctx context.Context, userID string, status s
 		return nil, err
 	}
 
-	today := time.Now().UTC().Format("2006-01-02")
+	today := time.Now().Format("2006-01-02")
 	items := make([]operationaldto.MyTaskItem, 0, len(rows))
 	for _, row := range rows {
 		computedStatus := computeTaskStatus(row.ColumnType, row.ColumnName, row.DueDate, today)

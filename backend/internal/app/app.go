@@ -84,6 +84,39 @@ type App struct {
 	publicLeadsHandler *marketinghandler.PublicLeadsHandler
 }
 
+// maxCatchUpMinutes bounds how far back minutesSince goes, so a laptop that
+// slept or a stalled process does not replay hours of schedules.
+const maxCatchUpMinutes = 60
+
+// minutesSince returns the clock minutes after last, up to and including now's.
+// A zero last yields only the current minute.
+func minutesSince(last time.Time, now time.Time) []time.Time {
+	current := now.Truncate(time.Minute)
+	if last.IsZero() || current.Sub(last) > maxCatchUpMinutes*time.Minute {
+		return []time.Time{current}
+	}
+	var minutes []time.Time
+	for minute := last.Add(time.Minute); !minute.After(current); minute = minute.Add(time.Minute) {
+		minutes = append(minutes, minute)
+	}
+	return minutes
+}
+
+// setSessionTimezone makes CURRENT_DATE and timestamp-to-date casts follow the
+// business time zone; the server default (usually UTC) would be a day behind
+// until 07:00 in Jakarta. A time zone set in DATABASE_URL wins.
+func setSessionTimezone(params map[string]string, location *time.Location) {
+	if location == nil {
+		return
+	}
+	for key := range params {
+		if strings.EqualFold(key, "timezone") {
+			return
+		}
+	}
+	params["timezone"] = location.String()
+}
+
 func New(ctx context.Context, cfg config.Config) (*App, error) {
 	// Pool tuning rationale:
 	//   MaxConns=25 — TenantMiddleware holds 1 conn per HTTP request for the
@@ -113,6 +146,8 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	if poolConfig.HealthCheckPeriod == 0 {
 		poolConfig.HealthCheckPeriod = 1 * time.Minute
 	}
+
+	setSessionTimezone(poolConfig.ConnConfig.RuntimeParams, cfg.Location)
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
@@ -714,15 +749,9 @@ func (a *App) startBackgroundJobs(authService *authservice.Service, subscription
 		}()
 	}
 
-	// runPerTenantTicker runs fn for every tenant on an interval (optionally once
-	// immediately at startup), passing the tick time as the job's "now".
-	runPerTenantTicker := func(name string, interval time.Duration, runImmediately bool, fn func(ctx context.Context, t tenant.Info, now time.Time) error) {
+	// runOnTick calls tick on an interval, optionally once immediately at startup.
+	runOnTick := func(name string, interval time.Duration, runImmediately bool, tick func(now time.Time)) {
 		runBackground(name, func() {
-			tick := func(now time.Time) {
-				runPerTenant(name, func(tCtx context.Context, t tenant.Info) error {
-					return fn(tCtx, t, now)
-				})
-			}
 			if runImmediately {
 				tick(time.Now())
 			}
@@ -735,6 +764,32 @@ func (a *App) startBackgroundJobs(authService *authservice.Service, subscription
 				case tickAt := <-ticker.C:
 					tick(tickAt)
 				}
+			}
+		})
+	}
+
+	// runPerTenantTicker runs fn for every tenant on an interval, passing the
+	// tick time as the job's "now".
+	runPerTenantTicker := func(name string, interval time.Duration, runImmediately bool, fn func(ctx context.Context, t tenant.Info, now time.Time) error) {
+		runOnTick(name, interval, runImmediately, func(now time.Time) {
+			runPerTenant(name, func(tCtx context.Context, t tenant.Info) error {
+				return fn(tCtx, t, now)
+			})
+		})
+	}
+
+	// runPerTenantCron calls fn once for every clock minute. A run that takes
+	// longer than a minute (a throttled WhatsApp broadcast, for example) makes
+	// the ticker drop ticks; the minutes missed meanwhile are caught up, so a
+	// schedule that falls in them still fires.
+	runPerTenantCron := func(name string, fn func(ctx context.Context, t tenant.Info, now time.Time) error) {
+		var last time.Time
+		runOnTick(name, time.Minute, true, func(time.Time) {
+			for _, minute := range minutesSince(last, time.Now()) {
+				runPerTenant(name, func(tCtx context.Context, t tenant.Info) error {
+					return fn(tCtx, t, minute)
+				})
+				last = minute
 			}
 		})
 	}
@@ -839,15 +894,15 @@ func (a *App) startBackgroundJobs(authService *authservice.Service, subscription
 		return vpsMonitorService.RunDueChecks(tCtx, now)
 	})
 
-	runPerTenantTicker("wa_scheduler", time.Minute, true, func(tCtx context.Context, t tenant.Info, now time.Time) error {
+	runPerTenantCron("wa_scheduler", func(tCtx context.Context, t tenant.Info, now time.Time) error {
 		return whatsappService.RunCronJobs(tCtx, now)
 	})
 
-	runPerTenantTicker("email_scheduler", time.Minute, true, func(tCtx context.Context, t tenant.Info, now time.Time) error {
+	runPerTenantCron("email_scheduler", func(tCtx context.Context, t tenant.Info, now time.Time) error {
 		return emailDeliveryService.RunCronJobs(tCtx, now)
 	})
 
-	runPerTenantTicker("reimbursement_reminder_scheduler", time.Minute, true, func(tCtx context.Context, t tenant.Info, now time.Time) error {
+	runPerTenantCron("reimbursement_reminder_scheduler", func(tCtx context.Context, t tenant.Info, now time.Time) error {
 		return reimbursementsService.RunReminderJobs(tCtx, now)
 	})
 
