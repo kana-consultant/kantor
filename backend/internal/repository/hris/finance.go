@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgconn"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/kana-consultant/kantor/backend/internal/model"
@@ -666,7 +666,7 @@ func mapFinanceError(err error) error {
 	if !errors.As(err, &pgErr) {
 		return err
 	}
-	if pgErr.ConstraintName == "uq_finance_categories_name_type" {
+	if pgErr.ConstraintName == "uq_finance_categories_tenant_name_type" {
 		return ErrFinanceCategoryExists
 	}
 	return err

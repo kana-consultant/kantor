@@ -549,6 +549,9 @@ func (r *LeadsRepository) Summary(ctx context.Context) (model.LeadSummary, error
 			wonLeads += count
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return model.LeadSummary{}, err
+	}
 
 	items := make([]model.LeadSummaryRow, 0, len(leadStatuses))
 	for _, status := range leadStatuses {

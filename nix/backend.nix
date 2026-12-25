@@ -6,7 +6,7 @@ buildGoModule {
 
   src = ../backend;
 
-  vendorHash = "sha256-hwkvAkVZqlhS+moqtt4EVpc3dC61PPxFSD5wPqOoxLk=";
+  vendorHash = "sha256-imdqfDOxMlHpOMGfynj4z8e4OMzao6ZPfCXoJvQkIMo=";
 
   subPackages = [ "cmd/server" ];
 
