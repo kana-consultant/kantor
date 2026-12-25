@@ -267,6 +267,9 @@ func (r *ReimbursementsRepository) AddAttachments(ctx context.Context, reimburse
 	return r.hydrateEmployeeName(ctx, item)
 }
 
+// Update only touches a reimbursement that is still submitted, so an edit can
+// never change the amount of one that was approved a moment earlier. It returns
+// ErrReimbursementNotFound otherwise.
 func (r *ReimbursementsRepository) Update(ctx context.Context, reimbursementID string, params UpdateReimbursementParams) (model.Reimbursement, error) {
 	ctx, cancel := repository.QueryContext(ctx)
 	defer cancel()
@@ -285,7 +288,7 @@ func (r *ReimbursementsRepository) Update(ctx context.Context, reimbursementID s
 			description = $6,
 			attachments = $7::jsonb,
 			updated_at = NOW()
-		WHERE id = $1::uuid
+		WHERE id = $1::uuid AND status = 'submitted'
 		RETURNING id::text, employee_id::text, title, category, amount, transaction_date, description, status, attachments, submitted_by::text, manager_id::text, manager_action_at, manager_notes, finance_id::text, finance_action_at, finance_notes, paid_at, created_at, updated_at
 	`
 	item, err := r.scanRow(ctx, repository.DB(ctx, r.db).QueryRow(
@@ -305,11 +308,13 @@ func (r *ReimbursementsRepository) Update(ctx context.Context, reimbursementID s
 	return r.hydrateEmployeeName(ctx, item)
 }
 
+// Delete only removes a reimbursement that is still submitted; it returns
+// ErrReimbursementNotFound otherwise.
 func (r *ReimbursementsRepository) Delete(ctx context.Context, reimbursementID string) error {
 	ctx, cancel := repository.QueryContext(ctx)
 	defer cancel()
 
-	tag, err := repository.DB(ctx, r.db).Exec(ctx, `DELETE FROM reimbursements WHERE id = $1::uuid`, reimbursementID)
+	tag, err := repository.DB(ctx, r.db).Exec(ctx, `DELETE FROM reimbursements WHERE id = $1::uuid AND status = 'submitted'`, reimbursementID)
 	if err != nil {
 		return err
 	}

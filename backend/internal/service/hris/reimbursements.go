@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -141,8 +142,10 @@ func (s *ReimbursementsService) Create(ctx context.Context, request hrisdto.Crea
 		return model.Reimbursement{}, mapReimbursementError(err)
 	}
 
+	// The reimbursement is saved: a failed notification must not look like a
+	// failed submission, or the employee submits it again.
 	if err := s.notifyApproversForSubmission(ctx, item); err != nil {
-		return model.Reimbursement{}, err
+		slog.ErrorContext(ctx, "failed to notify approvers of a reimbursement", "reimbursement_id", item.ID, "error", err)
 	}
 
 	return item, nil
@@ -231,6 +234,10 @@ func (s *ReimbursementsService) Update(ctx context.Context, reimbursementID stri
 		Description:     strings.TrimSpace(request.Description),
 		Attachments:     keptAttachments,
 	})
+	if errors.Is(err, hrisrepo.ErrReimbursementNotFound) {
+		// It existed above, so it was reviewed or deleted in the meantime.
+		return model.Reimbursement{}, nil, ErrReimbursementInvalidState
+	}
 	if err != nil {
 		return model.Reimbursement{}, nil, mapReimbursementError(err)
 	}
@@ -248,7 +255,11 @@ func (s *ReimbursementsService) Delete(ctx context.Context, reimbursementID stri
 	if item.Status != "submitted" {
 		return nil, ErrReimbursementInvalidState
 	}
-	if err := mapReimbursementError(s.repo.Delete(ctx, reimbursementID)); err != nil {
+	err = s.repo.Delete(ctx, reimbursementID)
+	if errors.Is(err, hrisrepo.ErrReimbursementNotFound) {
+		return nil, ErrReimbursementInvalidState
+	}
+	if err != nil {
 		return nil, err
 	}
 	return item.Attachments, nil
@@ -282,7 +293,7 @@ func (s *ReimbursementsService) ManagerReview(ctx context.Context, reimbursement
 		return model.Reimbursement{}, mapReimbursementError(err)
 	}
 	if err := s.notifyRequester(ctx, updated, "reimbursement.reviewed", "Reimbursement review updated"); err != nil {
-		return model.Reimbursement{}, err
+		slog.ErrorContext(ctx, "failed to notify requester of a reimbursement review", "reimbursement_id", updated.ID, "error", err)
 	}
 
 	// UC-6: WA notification
@@ -336,7 +347,7 @@ func (s *ReimbursementsService) MarkPaid(ctx context.Context, reimbursementID st
 	}
 
 	if err := s.notifyRequester(ctx, updated, "reimbursement.paid", "Reimbursement has been marked as paid"); err != nil {
-		return model.Reimbursement{}, err
+		slog.ErrorContext(ctx, "failed to notify requester of a reimbursement payment", "reimbursement_id", updated.ID, "error", err)
 	}
 
 	// UC-6: WA notification

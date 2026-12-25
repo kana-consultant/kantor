@@ -26,6 +26,7 @@ type ResolvedFile struct {
 
 type filesReimbursementsRepository interface {
 	FindAttachmentPath(ctx context.Context, reimbursementID string, filename string) (string, error)
+	GetByID(ctx context.Context, reimbursementID string) (model.Reimbursement, error)
 }
 
 type filesCampaignsRepository interface {
@@ -76,12 +77,17 @@ func (s *Service) Resolve(ctx context.Context, fileType string, resourceID strin
 
 	switch strings.ToLower(strings.TrimSpace(fileType)) {
 	case "reimbursements":
-		permission = "hris:reimbursement:view"
+		// Receipts: HR with view_all, or the employee whose reimbursement it is.
+		permission = "hris:reimbursement:view_all"
 		relativePath, err = s.reimbursementsRepo.FindAttachmentPath(ctx, resourceID, filename)
 		if err != nil {
 			if errors.Is(err, hrisrepo.ErrReimbursementNotFound) || errors.Is(err, hrisrepo.ErrReimbursementAttachmentNotFound) {
 				return ResolvedFile{}, ErrFileNotFound
 			}
+			return ResolvedFile{}, err
+		}
+		ownerUserID, err = s.reimbursementOwner(ctx, resourceID)
+		if err != nil {
 			return ResolvedFile{}, err
 		}
 	case "campaigns":
@@ -157,6 +163,26 @@ func (s *Service) Resolve(ctx context.Context, fileType string, resourceID strin
 		Permission:  permission,
 		OwnerUserID: ownerUserID,
 	}, nil
+}
+
+// reimbursementOwner returns the user account of the employee a reimbursement
+// belongs to, or nil when that employee has no account.
+func (s *Service) reimbursementOwner(ctx context.Context, reimbursementID string) (*string, error) {
+	item, err := s.reimbursementsRepo.GetByID(ctx, reimbursementID)
+	if err != nil {
+		if errors.Is(err, hrisrepo.ErrReimbursementNotFound) {
+			return nil, ErrFileNotFound
+		}
+		return nil, err
+	}
+	employee, err := s.employeesRepo.GetEmployeeByID(ctx, item.EmployeeID)
+	if err != nil {
+		if errors.Is(err, hrisrepo.ErrEmployeeNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return employee.UserID, nil
 }
 
 func (s *Service) safeJoin(relativePath string) (string, error) {
