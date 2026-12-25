@@ -10,7 +10,7 @@
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1.svg)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](https://www.docker.com/)
 
-**KANTOR** is an open-source internal company platform that combines operational workflow, HRIS (Human Resources), and marketing management into a single unified application. Built for small to mid-size teams that need project management, employee data, finance tracking, and marketing campaigns — all in one place.
+**KANTOR** is an open-source internal company platform that combines operational workflow, HRIS (Human Resources), and marketing management into a single application. Built for small to mid-size teams that need projects, client invoices, employee data, finance and marketing campaigns in one place. The interface is in Indonesian.
 
 [Features](#features) &bull; [Demo](#demo) &bull; [Quick Start](#quick-start) &bull; [Documentation](#documentation) &bull; [Contributing](#contributing) &bull; [Custom Support](#custom-support)
 
@@ -20,41 +20,68 @@
 
 ## Demo
 
-### Kanban Board & Project Management
+All names and numbers in these recordings are made up.
+
+### Hari ini and page guides
+
+The first page after sign-in collects your tasks, the approvals waiting for you and the deadlines that are close. **Panduan**, on every page, opens the real form and explains it field by field.
 
 <div align="center">
-  <img src="assets/demo-kanban.gif" alt="Kanban Board Demo" width="720" />
+  <img src="assets/demo-today.gif" alt="The Hari ini page, quick search, and a page guide on reimbursements" width="860" />
+</div>
+
+### Projects: board, timeline and contract
+
+<div align="center">
+  <img src="assets/demo-projects.gif" alt="A task moved on the kanban board, then the project timeline and its contract" width="860" />
+</div>
+
+### Client invoices
+
+<div align="center">
+  <img src="assets/demo-invoices.gif" alt="An invoice drafted from a SOW milestone, issued, and shown as a PDF" width="860" />
+</div>
+
+### HRIS
+
+<div align="center">
+  <img src="assets/demo-hris.gif" alt="Employees, the finance dashboard, subscriptions and an employee loan" width="860" />
+</div>
+
+### Marketing
+
+<div align="center">
+  <img src="assets/demo-marketing.gif" alt="The marketing summary, the campaign board, and leads that need a follow-up" width="860" />
 </div>
 
 ### Activity Tracker
 
 <div align="center">
-  <img src="assets/demo-tracker.gif" alt="Activity Tracker Demo" width="720" />
-</div>
-
-### HRIS — Employees & Finance
-
-<div align="center">
-  <img src="assets/demo-hris.gif" alt="HRIS Demo" width="720" />
-</div>
-
-### Marketing — Leads & Campaigns
-
-<div align="center">
-  <img src="assets/demo-marketing.gif" alt="Marketing Demo" width="720" />
+  <img src="assets/demo-tracker.gif" alt="Active hours, categories and top domains for one person and for the team" width="860" />
 </div>
 
 ---
 
 ## Features
 
+### Everyday use
+
+- **Hari ini** &mdash; One page with your own tasks, approvals waiting for your decision, leads without a follow-up, and close deadlines
+- **Page guides (Panduan)** &mdash; A step-by-step walkthrough on every page. It opens the real form, highlights each field, then hands over so you can try it. It never fills in or saves anything
+- **Quick search** &mdash; <kbd>Ctrl</kbd>/<kbd>&#8984;</kbd> + <kbd>K</kbd> opens any page or record you have access to
+- **Light and dark theme**, and a layout that works on phones
+
 ### Operational Module
 
-- **Project Management** &mdash; Full CRUD with status, priority, timeline, and team member assignment
-- **Kanban Board** &mdash; Drag-and-drop task management with customizable columns per project. Labels, priority, assignees, due dates, and real-time reordering
-- **Auto-Assignment Rules** &mdash; Rule-based task assignment by department, skill, or current workload
+- **Project Management** &mdash; Full CRUD with status, priority, dates, and team member assignment
+- **Kanban Board** &mdash; Drag-and-drop tasks with customizable columns per project, custom fields, labels, priority, assignees and due dates. New tasks can be assigned automatically, in turn or to the least busy member
+- **Timeline and Contract** &mdash; Tasks on a timeline against the contract period. Record each client revision against the agreed quota; one past the quota is marked as outside the contract, with its extra cost
+- **Client Invoices** &mdash; Drafted from SOW milestones or by hand, numbered when issued, emailed as a PDF, with partial payments and withheld tax recorded until paid
+- **Legal Documents** &mdash; Freelance and subcontract agreements, SOW, SLA and BAST generated from templates, with a reusable list of parties
+- **VPS and Domain Monitor** &mdash; Uptime checks, DNS checks, WHOIS sync, and renewal reminders (servers from 7 days before, domains from 30)
 - **Activity Tracker** &mdash; Chrome Extension (Manifest V3) with 30-second heartbeat, idle detection, domain categorization, and productivity scoring. Includes privacy consent workflow and offline queue
 - **WhatsApp Broadcast** &mdash; Template-based messaging via [WAHA](https://waha.devlike.pro/), per-tenant WA settings, scheduled broadcasts, automated reminders (task due, overdue, weekly digest), DB-backed rate limiting, and delivery tracking
+- **Discord Digest** &mdash; A daily summary of everyone's open tasks, sent to your Discord bot
 
 ### HRIS Module
 
@@ -63,19 +90,23 @@
 - **Subscription Tracking** &mdash; Tool/service subscriptions with renewal alerts (H-30, H-7, H-1) and cost aggregation
 - **Finance & Outcome** &mdash; Income and outcome tracking with customizable categories, approval workflow, 12-month trend analysis, and CSV/Excel export
 - **Reimbursements** &mdash; Submission with receipt upload, approval workflow (submitted &rarr; approved/rejected &rarr; paid), attachment management
+- **Employee Loans (Kasbon)** &mdash; Request, approval, disbursement and installments with transfer proofs. Loans the company takes from others are tracked the same way
 - **HR Documents** &mdash; Monthly payslips (Slip Gaji) and employment contracts (PKWT + NDA/HKI) generated from DOCX templates, converted to PDF by LibreOffice inside the backend (no separate converter sidecar service), and emailed through a dedicated Gmail account. Encrypted snapshots, numbering, void &amp; reissue, and an HR-only permission set. See [HRIS documents](docs/hris-documents.md)
 
 ### Marketing Module
 
-- **Campaign Kanban** &mdash; 6-column workflow: Ideation &rarr; Planning &rarr; In Production &rarr; Live &rarr; Completed &rarr; Archived
+- **Campaign Kanban** &mdash; Stage lanes that each organization can rename, add and reorder, with briefs, attachments, metrics and leads per campaign
 - **Ads Metrics** &mdash; Manual input with auto-calculated CPR, ROAS, CTR, CPC, CPM. Per-campaign comparison and platform trend analysis
-- **Leads Pipeline** &mdash; Multi-channel lead tracking (WhatsApp, Email) with kanban pipeline visualization, bulk CSV import, and activity log per lead
+- **Leads Pipeline** &mdash; Multi-channel lead tracking with kanban pipeline visualization, bulk CSV import, and activity log per lead
+- **Lead Follow-ups** &mdash; A lead without activity for 3 days (adjustable) is marked, and its sales person is reminded on working days
+- **Website Form to Leads** &mdash; A public endpoint that turns contact-form submissions into leads, with spam and email-domain checks. See [public lead intake](docs/public-lead-intake.md)
 
 ### Foundation
 
 - **Authentication** &mdash; JWT-based with access tokens (15m) + refresh tokens (7d). Account lockout after failed attempts
 - **RBAC** &mdash; Granular role-based access control with module-scoped permissions (`module:resource:action`). 5 standard roles: super_admin, admin, manager, staff, viewer
 - **Multi-Tenancy** &mdash; PostgreSQL Row-Level Security (RLS) with per-tenant data isolation. One database, multiple organizations, completely separated data
+- **MCP Server** &mdash; Lets Claude and other AI clients work with KANTOR through personal access tokens. A token has exactly the permissions of its user. See [MCP server](docs/mcp.md)
 - **Notification Center** &mdash; In-app notifications with unread counters, SSE-based realtime updates, and browser notifications when the tab is inactive
 - **Protected File Access** &mdash; Uploads are served through authenticated utility endpoints with permission and ownership checks
 - **Audit Logging** &mdash; All state-changing operations logged for compliance and traceability
@@ -93,10 +124,10 @@
 | **State**       | Zustand (client), TanStack Query (server)                        |
 | **Forms**       | React Hook Form + Zod validation                                 |
 | **Charts**      | Recharts                                                         |
-| **Export**      | excelize (Excel), gofpdf (PDF)                                   |
+| **Documents**   | excelize (Excel), gofpdf (PDF), LibreOffice (DOCX to PDF)        |
 | **Drag & Drop** | @dnd-kit                                                         |
 | **Extension**   | Chrome Manifest V3                                               |
-| **Deployment**  | Docker Compose, nginx reverse proxy                              |
+| **Deployment**  | Docker Compose with nginx, or NixOS                              |
 
 ---
 
@@ -165,10 +196,11 @@ Requires a running PostgreSQL instance. Set `DATABASE_URL` in your environment.
 ```bash
 cd frontend
 npm install
-npm run dev
+echo "VITE_API_BASE_URL=http://localhost:8080/api/v1" > .env
+npm run dev -- --port 3000
 ```
 
-The dev server runs on `http://localhost:5173` and proxies API requests to the backend.
+The app calls the backend at `VITE_API_BASE_URL`. Port 3000 matches the default `CORS_ORIGINS` in `.env.example`; to use another port, add it there.
 
 ### Full Stack (Docker)
 
@@ -189,9 +221,11 @@ docker compose up --build -d backend
 cd backend
 go test ./...
 
-# Frontend production build smoke check
+# Frontend type check, lint and production build
 cd ../frontend
 npm ci
+npm run typecheck
+npm run lint
 npm run build
 ```
 
@@ -204,7 +238,7 @@ See [Testing Guide](docs/testing.md) for the current automated coverage and CI w
 ```
 kantor/
 ├── backend/
-│   ├── cmd/server/          # Application entry point
+│   ├── cmd/                 # server, seed (demo accounts), mcp (local MCP proxy)
 │   ├── internal/
 │   │   ├── app/             # Router setup, initialization, background jobs
 │   │   ├── auth/            # JWT generation & validation
@@ -217,13 +251,15 @@ kantor/
 │   │   ├── rbac/            # Role & permission seeding, caching
 │   │   ├── tenant/          # Multi-tenancy resolver
 │   │   ├── dto/             # Request/response DTOs
+│   │   ├── docgen/          # DOCX templates and PDF conversion
+│   │   ├── mcp/             # MCP server for AI clients
 │   │   ├── security/        # AES-GCM encryption utilities
 │   │   └── export/          # CSV/Excel export helpers
 │   └── migrations/          # SQL migration files (up/down pairs)
 ├── frontend/
 │   ├── src/
 │   │   ├── routes/          # TanStack Router file-based routes
-│   │   ├── components/      # UI components (ui/, shared/, layout/, providers/)
+│   │   ├── components/      # UI components (ui/, shared/, layout/, guide/, and per feature)
 │   │   ├── hooks/           # Custom React hooks (useAuth, useRBAC, etc.)
 │   │   ├── services/        # API client functions per module
 │   │   ├── stores/          # Zustand stores (auth, sidebar)
@@ -232,6 +268,7 @@ kantor/
 │   └── nginx.conf           # Reverse proxy config
 ├── extension/               # Chrome Extension (Manifest V3) for activity tracking
 ├── docs/                    # Documentation
+├── nix/, module.nix         # NixOS packages and module
 ├── docker-compose.yml       # Full stack orchestration
 ├── Dockerfile.backend       # Multi-stage Go build → Alpine
 ├── Dockerfile.frontend      # Node build → nginx:alpine
@@ -274,7 +311,7 @@ auto-detected for PDF conversion (install it, e.g. `brew install --cask libreoff
 restart the backend), its profile goes to the user cache dir, and with
 `APP_ENV=development` document email is captured by Mailpit at `localhost:1025` instead of
 Gmail. `SOFFICE_BIN`, `DOCUMENT_LO_PROFILE_DIR` and `DOCUMENT_MAIL_DEV_SMTP_ADDR` are
-optional overrides (`off` disables PDF or the capture); Admin > Settings > Email Dokumen
+optional overrides (`off` disables PDF or the capture); Admin > Pengaturan > Email Dokumen
 shows the effective status. See [HRIS documents](docs/hris-documents.md).
 
 WhatsApp runtime settings are no longer configured from environment variables.
@@ -308,7 +345,10 @@ TENANTS=Company A|company-a|kantor.company-a.com;Company B|company-b|kantor.comp
 | [Architecture Overview](docs/architecture.md) | Runtime architecture, multi-tenancy, notifications, extension, and WA integration |
 | [Deployment Guide](docs/deployment.md) | Production deployment with Docker Compose or NixOS, TLS, backups, document engine, and security checklist |
 | [HRIS Documents](docs/hris-documents.md) | Payslips and employment contracts: setup, HR flows, numbering, legal and data-protection notes |
-| [Testing Guide](docs/testing.md) | Automated backend test coverage, frontend smoke checks, and CI workflow |
+| [MCP Server](docs/mcp.md) | Connecting Claude and other AI clients, access tokens, and the available tools |
+| [Public Lead Intake](docs/public-lead-intake.md) | Sending website contact-form submissions to Marketing > Leads |
+| [Design System](frontend/DESIGN_SYSTEM.md) | Colours, layout, components and wording rules for the interface |
+| [Testing Guide](docs/testing.md) | Automated backend tests, frontend checks, and CI workflow |
 | [Contributing](CONTRIBUTING.md)        | Development setup, project rules, PR guidelines, and commit style       |
 | [Security Policy](SECURITY.md)         | Vulnerability reporting instructions                                    |
 | [Code of Conduct](CODE_OF_CONDUCT.md)  | Community standards (Contributor Covenant v2.1)                         |
@@ -333,12 +373,19 @@ TENANTS=Company A|company-a|kantor.company-a.com;Company B|company-b|kantor.comp
 - [x] Notification center (in-app + browser)
 - [x] Email notifications (forgot password, task assignment, reimbursement status, weekly digest)
 - [x] Protected file access
+- [x] Payslips, employment contracts and legal documents
+- [x] VPS and domain monitoring
+- [x] Employee loans (kasbon)
+- [x] MCP server for AI clients
+- [x] Project contracts, timeline and revision quota
+- [x] Client invoices
+- [x] Lead follow-up reminders and website form intake
+- [x] New interface with page guides, quick search and phone layout
 - [ ] Dashboard analytics with custom widgets
 - [ ] API documentation (OpenAPI/Swagger)
 - [x] Automated test suite
-- [ ] Mobile responsive improvements
 - [ ] Self-service tenant onboarding and settings
-- [ ] Localization and timezone preferences
+- [ ] English interface and per-user time zone
 - [ ] Better production extension distribution/update flow
 - [ ] Plugin/integration system
 

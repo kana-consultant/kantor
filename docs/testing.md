@@ -1,6 +1,6 @@
 # Testing Guide
 
-This repository now includes an automated verification layer for the most regression-prone backend logic plus a frontend production build smoke check in GitHub Actions.
+Backend logic is covered by unit tests. The frontend is checked with TypeScript, ESLint and a production build. GitHub Actions runs all of it on every pull request.
 
 ## What Is Covered
 
@@ -29,26 +29,30 @@ go test ./...
 
 ## Frontend verification
 
-The frontend is currently verified through a production build smoke check:
+Type check, lint and production build:
 
 ```bash
 cd frontend
 npm ci
+npm run typecheck
+npm run lint
 npm run build
 ```
 
-This catches broken imports, route generation issues, and TypeScript/Vite build regressions even before a broader UI test layer is added.
+The lint rules also keep interface text and dates consistent; see `frontend/DESIGN_SYSTEM.md`.
 
 ## CI workflow
 
 GitHub Actions runs:
 
 - backend unit tests with `go test ./...`
-- frontend build smoke check with `npm run build`
+- frontend type check, lint and production build
+
+On `main` the same workflow also builds the production system and, when automatic deployment is enabled, deploys it.
 
 Workflow file:
 
-- `.github/workflows/verify.yml`
+- `.github/workflows/deploy.yml`
 
 ## Next testing targets
 
