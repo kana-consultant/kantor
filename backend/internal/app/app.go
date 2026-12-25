@@ -493,7 +493,9 @@ func (a *App) buildRouter(
 	router.Use(a.metrics.Middleware)
 	router.Use(chimiddleware.Recoverer)
 	router.Use(platformmiddleware.AuditMiddleware(auditService))
-	router.Use(platformmiddleware.MaxBodySize(1 << 20)) // 1 MB default for JSON endpoints
+	router.Use(platformmiddleware.MaxBodySizeByPath(1<<20, map[string]int64{ // 1 MB default for JSON endpoints
+		"/api/v1/tracker/entries/batch": 10 << 20, // the extension's whole offline queue
+	}))
 	router.Use(platformmiddleware.LoggingMiddleware)
 	appCORS := cors.Handler(cors.Options{
 		AllowedOrigins:   a.cfg.CORSOrigins,

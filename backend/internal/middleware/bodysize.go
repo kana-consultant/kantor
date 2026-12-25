@@ -13,11 +13,20 @@ import (
 // own limits via ParseMultipartForm.
 // Returns 413 if the body exceeds the limit.
 func MaxBodySize(maxBytes int64) func(http.Handler) http.Handler {
+	return MaxBodySizeByPath(maxBytes, nil)
+}
+
+// MaxBodySizeByPath is MaxBodySize with another limit for some exact paths.
+func MaxBodySizeByPath(maxBytes int64, pathLimits map[string]int64) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ct := r.Header.Get("Content-Type")
 			if !strings.HasPrefix(ct, "multipart/form-data") {
-				r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+				limit := maxBytes
+				if pathLimit, ok := pathLimits[r.URL.Path]; ok {
+					limit = pathLimit
+				}
+				r.Body = http.MaxBytesReader(w, r.Body, limit)
 			}
 			next.ServeHTTP(w, r)
 		})
