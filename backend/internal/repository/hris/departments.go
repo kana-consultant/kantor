@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/jackc/pgconn"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/kana-consultant/kantor/backend/internal/model"
@@ -217,7 +217,7 @@ func mapDepartmentDBError(err error) error {
 	}
 
 	switch pgErr.ConstraintName {
-	case "uq_departments_name":
+	case "uq_departments_tenant_name":
 		return ErrDepartmentNameExists
 	}
 

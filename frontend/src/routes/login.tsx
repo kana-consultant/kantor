@@ -59,6 +59,7 @@ function LoginPage() {
   });
 
   const loginMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: login,
     onSuccess: (session) => {
       setSession(session);

@@ -288,6 +288,7 @@ function MarketingCampaignsPage() {
   const kanbanColumns = kanbanQuery.data;
 
   const createMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: createCampaign,
     onSuccess: async (detail) => {
       setIsComposerOpen(false);
@@ -300,6 +301,7 @@ function MarketingCampaignsPage() {
   });
 
   const updateMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: ({ campaignId, values }: { campaignId: string; values: CampaignFormValues }) =>
       updateCampaign(campaignId, values),
     onSuccess: async (detail, variables) => {

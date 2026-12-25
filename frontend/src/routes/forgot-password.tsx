@@ -49,6 +49,7 @@ function ForgotPasswordPage() {
   });
 
   const forgotPasswordMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: forgotPassword,
   });
 

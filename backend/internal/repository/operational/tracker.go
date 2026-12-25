@@ -1446,7 +1446,7 @@ func (r *TrackerRepository) listCategoryBreakdown(ctx context.Context, userID st
 
 func (r *TrackerRepository) listHourlyBreakdown(ctx context.Context, userID string, activityRange TrackerActivityRange) ([]model.TrackerHourlyBreakdown, error) {
 	rows, err := repository.DB(ctx, r.db).Query(ctx, `
-		SELECT EXTRACT(HOUR FROM (e.started_at - make_interval(mins => s.timezone_offset_minutes)))::int AS hour_value, COALESCE(SUM(e.duration_seconds), 0)::bigint
+		SELECT EXTRACT(HOUR FROM (e.started_at AT TIME ZONE 'UTC' - make_interval(mins => s.timezone_offset_minutes)))::int AS hour_value, COALESCE(SUM(e.duration_seconds), 0)::bigint
 		FROM activity_entries e
 		INNER JOIN activity_sessions s ON s.id = e.session_id
 		WHERE e.user_id = $1::uuid

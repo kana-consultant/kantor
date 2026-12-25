@@ -68,6 +68,7 @@ function RegisterPage() {
   });
 
   const registerMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: async (values: RegisterFormValues) =>
       register({
         email: values.email,

@@ -2,6 +2,8 @@ package operational
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -12,9 +14,16 @@ import (
 type fakeDiscordReminderRepo struct {
 	cfg  model.DiscordReminderConfig
 	rows []model.DiscordReminderTaskRow
+	// sentOn is the last date passed to MarkSent.
+	sentOn string
 }
 
 func (f *fakeDiscordReminderRepo) EnsureRow(ctx context.Context) error { return nil }
+
+func (f *fakeDiscordReminderRepo) MarkSent(_ context.Context, date string) error {
+	f.sentOn = date
+	return nil
+}
 
 func (f *fakeDiscordReminderRepo) Get(ctx context.Context) (model.DiscordReminderConfig, error) {
 	return f.cfg, nil
@@ -101,35 +110,76 @@ func TestRunReminderJobsSkipsWhenDisabled(t *testing.T) {
 func TestShouldFireOncePerTenantLocalDay(t *testing.T) {
 	t.Parallel()
 
-	cfg := model.DiscordReminderConfig{
-		TenantID:     "tenant-1",
-		Enabled:      true,
-		SendHour:     8,
-		WeekdaysOnly: true,
-		Timezone:     "UTC",
+	monday := time.Date(2026, 7, 27, 8, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name       string
+		lastSentOn string
+		now        time.Time
+		want       bool
+	}{
+		{"top of the send hour", "2026-07-24", monday, true},
+		{"later in the send hour after a restart", "2026-07-24", monday.Add(25 * time.Minute), true},
+		{"between two tries", "2026-07-24", monday.Add(3 * time.Minute), false},
+		{"already sent today", "2026-07-27", monday.Add(25 * time.Minute), false},
+		{"after the send hour", "2026-07-24", monday.Add(time.Hour), false},
+		{"weekend", "2026-07-24", monday.AddDate(0, 0, 5), false},
 	}
-	service := NewDiscordReminderService(&fakeDiscordReminderRepo{cfg: cfg})
-
-	// Monday 08:00 — within window, should fire.
-	monday8am := time.Date(2026, 7, 27, 8, 0, 0, 0, time.UTC)
-	if !service.shouldFire(context.Background(), cfg, monday8am) {
-		t.Fatalf("shouldFire() = false, want true for first fire of the day")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			cfg := model.DiscordReminderConfig{TenantID: "tenant-1", Enabled: true, SendHour: 8, WeekdaysOnly: true, Timezone: "UTC", LastSentOn: tt.lastSentOn}
+			service := NewDiscordReminderService(&fakeDiscordReminderRepo{cfg: cfg})
+			if got := service.shouldFire(context.Background(), cfg, tt.now); got != tt.want {
+				t.Fatalf("shouldFire() = %v, want %v", got, tt.want)
+			}
+		})
 	}
+}
 
-	// Same tenant-local day, later tick — must not re-fire (restart guard).
-	if service.shouldFire(context.Background(), cfg, monday8am.Add(time.Minute)) {
-		t.Fatalf("shouldFire() = true, want false for a second tick same day")
+func TestRunReminderJobsRetriesAFailedPushThenGivesUp(t *testing.T) {
+	t.Parallel()
+
+	var pushes int
+	bot := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		pushes++
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer bot.Close()
+
+	repo := &fakeDiscordReminderRepo{
+		cfg:  model.DiscordReminderConfig{TenantID: "tenant-1", Enabled: true, WebhookURL: bot.URL, SendHour: 8, Timezone: "UTC"},
+		rows: []model.DiscordReminderTaskRow{{UserID: "user-1", FullName: "Budi", Title: "Laporan"}},
 	}
-
-	// Off the top of the hour — never fires regardless of dedup state.
-	notTopOfHour := time.Date(2026, 7, 28, 8, 5, 0, 0, time.UTC)
-	if service.shouldFire(context.Background(), cfg, notTopOfHour) {
-		t.Fatalf("shouldFire() = true, want false when minute != 0")
+	service := NewDiscordReminderService(repo)
+	start := time.Date(2026, 7, 27, 8, 0, 0, 0, time.UTC)
+	for minute := 0; minute < 60; minute++ {
+		if err := service.RunReminderJobs(context.Background(), start.Add(time.Duration(minute)*time.Minute)); err != nil {
+			t.Fatalf("RunReminderJobs() error = %v", err)
+		}
 	}
+	if pushes != discordReminderMaxAttempts {
+		t.Errorf("pushes = %d, want %d", pushes, discordReminderMaxAttempts)
+	}
+	if repo.sentOn != "" {
+		t.Errorf("failed digest recorded as sent on %q", repo.sentOn)
+	}
+}
 
-	// Weekend — weekdays_only should block firing even at the right hour.
-	saturday8am := time.Date(2026, 8, 1, 8, 0, 0, 0, time.UTC)
-	if service.shouldFire(context.Background(), cfg, saturday8am) {
-		t.Fatalf("shouldFire() = true, want false on a weekend with weekdays_only")
+func TestRunReminderJobsRecordsADeliveredDigest(t *testing.T) {
+	t.Parallel()
+
+	bot := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer bot.Close()
+
+	repo := &fakeDiscordReminderRepo{
+		cfg:  model.DiscordReminderConfig{TenantID: "tenant-1", Enabled: true, WebhookURL: bot.URL, SendHour: 8, Timezone: "UTC"},
+		rows: []model.DiscordReminderTaskRow{{UserID: "user-1", FullName: "Budi", Title: "Laporan"}},
+	}
+	service := NewDiscordReminderService(repo)
+	if err := service.RunReminderJobs(context.Background(), time.Date(2026, 7, 27, 8, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatalf("RunReminderJobs() error = %v", err)
+	}
+	if repo.sentOn != "2026-07-27" {
+		t.Errorf("sentOn = %q, want 2026-07-27", repo.sentOn)
 	}
 }

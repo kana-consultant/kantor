@@ -43,6 +43,7 @@ function ConsentPage() {
   const session = useAuthStore((state) => state.session);
 
   const approveMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: approveOAuthGrant,
     onSuccess: (result) => {
       window.location.href = result.redirect_uri;

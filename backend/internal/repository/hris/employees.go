@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgconn"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/kana-consultant/kantor/backend/internal/model"
@@ -499,9 +499,9 @@ func mapEmployeeDBError(err error) error {
 	}
 
 	switch pgErr.ConstraintName {
-	case "uq_employees_email":
+	case "uq_employees_tenant_email":
 		return ErrEmployeeEmailExists
-	case "employees_user_id_key":
+	case "uq_employees_tenant_user":
 		return ErrEmployeeUserAlreadyUsed
 	}
 

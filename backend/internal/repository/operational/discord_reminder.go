@@ -43,7 +43,7 @@ func (r *DiscordReminderRepository) Get(ctx context.Context) (model.DiscordRemin
 	var c model.DiscordReminderConfig
 	err := repository.DB(ctx, r.db).QueryRow(ctx, `
 		SELECT tenant_id::text, enabled, webhook_url, shared_secret, send_hour, weekdays_only, timezone,
-		       created_at, updated_at
+		       COALESCE(to_char(last_sent_on, 'YYYY-MM-DD'), ''), created_at, updated_at
 		FROM discord_reminder_configs
 		LIMIT 1
 	`).Scan(
@@ -54,6 +54,7 @@ func (r *DiscordReminderRepository) Get(ctx context.Context) (model.DiscordRemin
 		&c.SendHour,
 		&c.WeekdaysOnly,
 		&c.Timezone,
+		&c.LastSentOn,
 		&c.CreatedAt,
 		&c.UpdatedAt,
 	)
@@ -75,7 +76,7 @@ func (r *DiscordReminderRepository) Update(ctx context.Context, p UpdateDiscordR
 		    timezone = $6,
 		    updated_at = NOW()
 		RETURNING tenant_id::text, enabled, webhook_url, shared_secret, send_hour, weekdays_only, timezone,
-		          created_at, updated_at
+		          COALESCE(to_char(last_sent_on, 'YYYY-MM-DD'), ''), created_at, updated_at
 	`, p.Enabled, p.WebhookURL, p.SharedSecret, p.SendHour, p.WeekdaysOnly, p.Timezone).Scan(
 		&c.TenantID,
 		&c.Enabled,
@@ -84,10 +85,20 @@ func (r *DiscordReminderRepository) Update(ctx context.Context, p UpdateDiscordR
 		&c.SendHour,
 		&c.WeekdaysOnly,
 		&c.Timezone,
+		&c.LastSentOn,
 		&c.CreatedAt,
 		&c.UpdatedAt,
 	)
 	return c, err
+}
+
+// MarkSent records the tenant-local date (YYYY-MM-DD) of a delivered digest.
+func (r *DiscordReminderRepository) MarkSent(ctx context.Context, date string) error {
+	ctx, cancel := repository.QueryContext(ctx)
+	defer cancel()
+
+	_, err := repository.DB(ctx, r.db).Exec(ctx, `UPDATE discord_reminder_configs SET last_sent_on = $1::date`, date)
+	return err
 }
 
 // ListOpenTasksByEmployee returns every open (non-done) kanban task assigned

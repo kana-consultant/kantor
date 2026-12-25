@@ -12,6 +12,8 @@ import (
 	"github.com/joho/godotenv"
 )
 
+const defaultTimezone = "Asia/Jakarta"
+
 type Config struct {
 	AppEnv                    string
 	Port                      string
@@ -25,9 +27,12 @@ type Config struct {
 	CORSOrigins               []string
 	TrustedProxyCIDRs         []string
 	TrackerRetentionDays      int
-	AppURL                    string
-	Tenants                   []TenantConfig
-	WAHADefaults              WAHADefaultsConfig
+	// Location is the time zone of the business day: "today", the reminder
+	// times and the date filters all follow it (APP_TIMEZONE).
+	Location     *time.Location
+	AppURL       string
+	Tenants      []TenantConfig
+	WAHADefaults WAHADefaultsConfig
 	// RawAppEnv is APP_ENV exactly as set (trimmed), without the
 	// "development" default AppEnv falls back to. Security-relevant dev
 	// switches require it to be set explicitly.
@@ -136,6 +141,11 @@ func Load() (Config, error) {
 	dataEncryptionKey := strings.TrimSpace(os.Getenv("DATA_ENCRYPTION_KEY"))
 	dataEncryptionKeyPrevious := strings.TrimSpace(os.Getenv("DATA_ENCRYPTION_KEY_PREVIOUS"))
 
+	location, err := time.LoadLocation(getEnv("APP_TIMEZONE", defaultTimezone))
+	if err != nil {
+		return Config{}, fmt.Errorf("APP_TIMEZONE: %w", err)
+	}
+
 	wahaDefaults, err := loadWAHADefaults()
 	if err != nil {
 		return Config{}, err
@@ -162,6 +172,7 @@ func Load() (Config, error) {
 		TrustedProxyCIDRs: splitCSV(getEnv("TRUSTED_PROXY_CIDRS",
 			"127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,fc00::/7,fe80::/10")),
 		TrackerRetentionDays: parseIntEnv("TRACKER_RETENTION_DAYS", 90),
+		Location:             location,
 		AppURL:               getEnv("APP_URL", "http://localhost:3000"),
 		Tenants:              parseTenants(getEnv("TENANTS", "Default|default|localhost")),
 		WAHADefaults:         wahaDefaults,
