@@ -2,17 +2,17 @@ import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Clock3, Moon, Target } from "lucide-react";
 
-import { BreakdownBars } from "@/components/shared/chart-parts";
+import { DonutBreakdown } from "@/components/shared/chart-parts";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
 import { Card } from "@/components/ui/card";
-import { chartAxis, chartBarCursor, chartBarSize, chartGrid, chartTooltip } from "@/lib/chart-theme";
+import { chartAxis, chartBarCursor, chartBarSize, chartGrid, chartTooltip, durationTicks } from "@/lib/chart-theme";
 import { formatDuration } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type { TrackerActivityOverview, TrackerHourlyBreakdown, TrackerTopDomain } from "@/types/tracker";
 
-import { formatShare, siteCategoryLabel } from "./site-category";
+import { formatShare, siteCategoryColor, siteCategoryLabel } from "./site-category";
 import { SiteRating } from "./site-rating";
 
 const siteColumns: DataTableColumn<TrackerTopDomain>[] = [
@@ -93,13 +93,15 @@ export function ActivityOverview({
           <HourlyChart hours={data.hourly_breakdown} />
         </ChartCard>
         <ChartCard title="Waktu per kategori">
-          <BreakdownBars
+          <DonutBreakdown
             formatValue={formatDuration}
             rows={data.category_breakdown.map((entry) => ({
               key: entry.category,
               label: siteCategoryLabel(entry.category),
               value: entry.duration_seconds,
+              color: siteCategoryColor(entry.category),
             }))}
+            totalLabel="waktu aktif"
           />
         </ChartCard>
       </div>
@@ -134,13 +136,6 @@ function visibleHours(hours: TrackerHourlyBreakdown[]) {
   const first = Math.min(8, ...active);
   const last = Math.max(17, ...active);
   return hours.filter((entry) => entry.hour >= first && entry.hour <= last);
-}
-
-/** Round values for the axis: quarters of an hour, or whole hours. */
-function durationTicks(largest: number) {
-  const step = largest <= 3600 ? 900 : Math.ceil(largest / 3600 / 4) * 3600;
-  const count = Math.max(1, Math.ceil(largest / step));
-  return Array.from({ length: count + 1 }, (_, index) => index * step);
 }
 
 function HourlyChart({ hours }: { hours: TrackerHourlyBreakdown[] }) {

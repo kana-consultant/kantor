@@ -3,9 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
 	DndContext,
 	DragOverlay,
-	PointerSensor,
-	useSensor,
-	useSensors,
 } from "@dnd-kit/core";
 import {
 	SortableContext,
@@ -20,6 +17,7 @@ import {
 	type ColumnModalState,
 } from "@/components/shared/kanban-dialogs";
 import { KanbanToolbar } from "@/components/shared/kanban-toolbar";
+import { boardAutoScroll, useGripSensors } from "@/hooks/use-board-sensors";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useKanbanDrag } from "@/hooks/use-kanban-drag";
 import { useKanbanMutations } from "@/hooks/use-kanban-mutations";
@@ -95,9 +93,7 @@ type TaskModalState =
 	| { mode: "edit"; taskId: string };
 
 export function KanbanBoard({ projectId, members, initialTaskId, onInitialTaskClosed }: KanbanBoardProps) {
-	const sensors = useSensors(
-		useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-	);
+	const sensors = useGripSensors();
 	const [filters, setFilters] = useState<KanbanFilters>({
 		assignee: "",
 		priority: "",
@@ -377,6 +373,7 @@ export function KanbanBoard({ projectId, members, initialTaskId, onInitialTaskCl
 			) : null}
 
 			<DndContext
+				autoScroll={boardAutoScroll}
 				collisionDetection={cardCollision}
 				onDragEnd={handleDragEnd}
 				onDragStart={handleDragStart}

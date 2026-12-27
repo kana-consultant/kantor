@@ -700,11 +700,14 @@ type leadStatusOption struct {
 	Label string
 }
 
+// The order here is the order of the board, the summary and the chart.
 var leadStatuses = []leadStatusOption{
 	{Key: "new", Label: "New"},
 	{Key: "contacted", Label: "Contacted"},
-	{Key: "qualified", Label: "Qualified"},
+	{Key: "follow_up", Label: "Follow Up"},
+	{Key: "initial_meeting", Label: "Initial Meeting"},
 	{Key: "proposal", Label: "Proposal"},
+	{Key: "qualified", Label: "Qualified"},
 	{Key: "negotiation", Label: "Negotiation"},
 	{Key: "won", Label: "Won"},
 	{Key: "lost", Label: "Lost"},

@@ -22,13 +22,28 @@ type OperationalRecentTask struct {
 	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
+// OperationalOpenTasks splits the tasks that are not done; each task counts once.
+type OperationalOpenTasks struct {
+	Overdue    int64 `json:"overdue"`
+	InProgress int64 `json:"in_progress"`
+	NotStarted int64 `json:"not_started"`
+}
+
+type OperationalProjectTasks struct {
+	ProjectID   string `json:"project_id"`
+	ProjectName string `json:"project_name"`
+	OperationalOpenTasks
+}
+
 type OperationalOverview struct {
-	TotalProjects   int64                   `json:"total_projects"`
-	ActiveTasks     int64                   `json:"active_tasks"`
-	OverdueTasks    int64                   `json:"overdue_tasks"`
-	TeamMembers     int64                   `json:"team_members"`
-	CompletedByWeek []OverviewSeriesPoint   `json:"completed_by_week"`
-	RecentTasks     []OperationalRecentTask `json:"recent_tasks"`
+	TotalProjects      int64                     `json:"total_projects"`
+	ActiveTasks        int64                     `json:"active_tasks"`
+	OverdueTasks       int64                     `json:"overdue_tasks"`
+	TeamMembers        int64                     `json:"team_members"`
+	CompletedByWeek    []OverviewSeriesPoint     `json:"completed_by_week"`
+	OpenTasks          OperationalOpenTasks      `json:"open_tasks"`
+	OpenTasksByProject []OperationalProjectTasks `json:"open_tasks_by_project"`
+	RecentTasks        []OperationalRecentTask   `json:"recent_tasks"`
 }
 
 type FinanceOverviewPoint struct {

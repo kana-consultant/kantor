@@ -9,8 +9,8 @@ import (
 func TestVisibleProjectsFilter(t *testing.T) {
 	t.Parallel()
 
-	filter, args := visibleProjectsFilter("user-1", true)
-	for _, want := range []string{"projects.created_by = $1", "project_members", "pm.user_id = $1"} {
+	filter, args := visibleProjectsFilter("user-1", true, 2)
+	for _, want := range []string{"projects.created_by = $2::uuid", "project_members", "pm.user_id = $2::uuid"} {
 		if !strings.Contains(filter, want) {
 			t.Fatalf("restricted filter misses %q: %s", want, filter)
 		}
@@ -19,7 +19,7 @@ func TestVisibleProjectsFilter(t *testing.T) {
 		t.Fatalf("restricted args = %#v", args)
 	}
 
-	if filter, args := visibleProjectsFilter("user-1", false); filter != "" || len(args) != 0 {
+	if filter, args := visibleProjectsFilter("user-1", false, 1); filter != "" || len(args) != 0 {
 		t.Fatalf("super admin must see every project, got %q %#v", filter, args)
 	}
 }

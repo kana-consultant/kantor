@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { gripListeners, holdListeners } from "@/hooks/use-board-sensors";
 import { formatCalendarDate } from "@/lib/date";
 import { permissions } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -65,9 +66,9 @@ export function KanbanColumnCard(props: KanbanColumnCardProps) {
 					<div className="flex min-w-0 items-center gap-2.5">
 						<button
 							{...sortable.attributes}
-							{...sortable.listeners}
+							{...gripListeners(sortable.listeners)}
 							aria-label={`Geser kolom ${props.column.name}`}
-							className="flex h-8 shrink-0 cursor-grab items-center rounded-md border border-border bg-surface-muted px-2 text-[11px] font-bold uppercase tracking-[0.08em] text-text-secondary shadow-xs transition-colors hover:border-ops/40 hover:text-ops focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing"
+							className="flex h-8 shrink-0 cursor-grab touch-none select-none items-center rounded-md border border-border bg-surface-muted px-2 text-[11px] font-bold uppercase tracking-[0.08em] text-text-secondary shadow-xs transition-colors hover:border-ops/40 hover:text-ops focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing"
 							type="button">
 							Geser
 						</button>
@@ -205,9 +206,10 @@ export function KanbanTaskCard({
 			style={style}>
 			<Card
 				className={cn(
-					"cursor-pointer rounded-xl border-transparent bg-surface p-4 shadow-task transition-shadow duration-150 hover:shadow-task-hover dark:bg-surface-muted",
+					"cursor-pointer select-none rounded-xl border-transparent bg-surface p-4 shadow-task transition-shadow duration-150 hover:shadow-task-hover dark:bg-surface-muted",
 					sortable.isDragging && "opacity-60 ring-2 ring-ops",
 				)}
+				{...holdListeners(sortable.listeners)}
 				onClick={onClick}>
 				<div className="flex items-start justify-between gap-3">
 					<div className="min-w-0">
@@ -230,10 +232,11 @@ export function KanbanTaskCard({
 					</div>
 					<button
 						{...sortable.attributes}
-						{...sortable.listeners}
+						{...gripListeners(sortable.listeners)}
 						aria-label={`Pindahkan task ${task.title}`}
-						className="flex h-8 w-8 shrink-0 cursor-grab items-center justify-center rounded-lg border border-border bg-surface-muted text-text-tertiary dark:bg-surface transition-colors hover:border-ops/40 hover:bg-ops-light hover:text-ops focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing"
+						className="flex h-9 w-9 shrink-0 cursor-grab touch-none md:h-8 md:w-8 items-center justify-center rounded-lg border border-border bg-surface-muted text-text-tertiary dark:bg-surface transition-colors hover:border-ops/40 hover:bg-ops-light hover:text-ops focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing"
 						onClick={(event) => event.stopPropagation()}
+						onTouchStart={(event) => event.stopPropagation()}
 						title="Pindahkan task"
 						type="button">
 						<GripVertical className="h-4 w-4" />

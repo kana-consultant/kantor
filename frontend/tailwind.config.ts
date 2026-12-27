@@ -139,6 +139,7 @@ const config: Config = {
           whatsapp: "#25D366",
           website: "#FFAB00",
           referral: "#6554C0",
+          "cold-reach": "#0C7A8C",
           other: "#97A0AF",
         },
       },

@@ -16,7 +16,7 @@ import {
 import { z } from "zod";
 import { ArrowDownCircle, ArrowUpCircle, Plus, Scale } from "lucide-react";
 
-import { BreakdownBars, ChartLegend } from "@/components/shared/chart-parts";
+import { ChartLegend, DonutBreakdown } from "@/components/shared/chart-parts";
 import { ViewTabs } from "@/components/shared/view-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -558,7 +558,7 @@ function FinancePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <Card className="p-6">
+            <Card className="flex flex-col p-6">
               <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
                   <h4 className="text-base font-semibold text-text-primary">Pemasukan dan pengeluaran per bulan</h4>
@@ -571,7 +571,7 @@ function FinancePage() {
                   value={filters.year}
                 />
               </div>
-              <div className="mt-6 h-[320px]">
+              <div className="mt-6 min-h-[320px] flex-1">
                 <ResponsiveContainer height="100%" minHeight={240} minWidth={1} width="100%">
                   <BarChart data={summaryQuery.data?.monthly ?? []}>
                     <CartesianGrid {...chartGrid} vertical={false} />
@@ -590,7 +590,7 @@ function FinancePage() {
                 <h4 className="text-base font-semibold text-text-primary">Per kategori</h4>
               </div>
               <div className="mt-5">
-                <BreakdownBars
+                <DonutBreakdown
                   formatValue={formatIDR}
                   rows={byCategoryRows.map(([name, value]) => ({ key: name, label: name, value }))}
                 />

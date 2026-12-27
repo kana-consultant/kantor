@@ -19,7 +19,7 @@ import {
 import { z } from "zod";
 import { BarChart3, CircleDollarSign, Info, Plus, Ratio, TrendingUp } from "lucide-react";
 
-import { BreakdownBars, ChartLegend } from "@/components/shared/chart-parts";
+import { ChartLegend, DonutBreakdown } from "@/components/shared/chart-parts";
 import { ViewTabs } from "@/components/shared/view-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { ChannelBadge, PlatformMismatchNote } from "@/components/shared/channel-badge";
@@ -977,13 +977,14 @@ function AdsMetricsPage() {
             <Card className="p-6">
               <h4 className="text-base font-semibold text-text-primary">Belanja per platform</h4>
               <div className="mt-5">
-                <BreakdownBars
+                <DonutBreakdown
                   formatValue={formatIDR}
                   rows={platformRows.map((row) => ({
                     key: row.group_key,
                     label: platformLabel(row.group_key, row.group_label),
                     value: row.total_spent,
                   }))}
+                  totalLabel="total belanja"
                 />
               </div>
             </Card>
