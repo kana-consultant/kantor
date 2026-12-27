@@ -65,7 +65,8 @@ Capitals are only for the module name above a page title and the labels of `Stat
 ## Charts
 
 - Take axis, grid, tooltip and bar settings from `src/lib/chart-theme.ts`.
-- One y-axis. Bars are at most 36px wide. No donuts.
+- One y-axis. Bars are at most 64px wide.
+- Keep the charts a page already has: people look for them. Parts of a whole use `DonutBreakdown`, which lists every part with its amount below the donut. A thing that shows in two charts keeps its colour in both.
 - When there is no data, show `EmptyState` instead of empty axes.
 
 ## Motion

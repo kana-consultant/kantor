@@ -2,10 +2,7 @@ import { useEffect, useId, useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
   useDroppable,
-  useSensor,
-  useSensors,
   type Announcements,
   type DragEndEvent,
   type DragStartEvent,
@@ -17,6 +14,7 @@ import { Paperclip, Plus } from "lucide-react";
 import { ChannelBadge } from "@/components/shared/channel-badge";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { Button } from "@/components/ui/button";
+import { boardAutoScroll, useCardSensors } from "@/hooks/use-board-sensors";
 import { formatIDR } from "@/lib/currency";
 import { cardCollision } from "@/lib/kanban-collision";
 import { channelMeta, formatShortPeriod, initials } from "@/lib/marketing";
@@ -79,7 +77,7 @@ export function MarketingCampaignBoard({
   onMoveCampaign,
   onCreateInLane,
 }: MarketingCampaignBoardProps) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const sensors = useCardSensors();
   const [boardColumns, setBoardColumns] = useState(columns);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
   const [snapshot, setSnapshot] = useState<CampaignColumn[] | null>(null);
@@ -156,6 +154,7 @@ export function MarketingCampaignBoard({
   return (
     <DndContext
       accessibility={{ announcements: dragAnnouncements, screenReaderInstructions: { draggable: "" } }}
+      autoScroll={boardAutoScroll}
       collisionDetection={cardCollision}
       onDragEnd={handleDragEnd}
       onDragStart={handleDragStart}
@@ -304,7 +303,7 @@ function CampaignCard({
         className={cn(
           // relative: the sr-only summary is absolutely positioned and must
           // stay inside the board's scroll box, not widen <main>.
-          "relative rounded-xl bg-surface p-3.5 shadow-task outline-none transition-shadow duration-150 hover:shadow-task-hover focus-visible:shadow-focus dark:bg-surface-muted",
+          "relative select-none rounded-xl bg-surface p-3.5 shadow-task outline-none transition-shadow duration-150 hover:shadow-task-hover focus-visible:shadow-focus dark:bg-surface-muted",
           canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
           sortable.isDragging && "opacity-50",
         )}

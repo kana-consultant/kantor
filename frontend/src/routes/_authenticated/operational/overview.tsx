@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { ChartLegend, DonutBreakdown } from "@/components/shared/chart-parts";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
@@ -32,6 +33,14 @@ import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { formatDateTime, formatDayKey } from "@/lib/date";
 import { overviewKeys, getOperationalOverview } from "@/services/overview";
+import type { OperationalProjectTasks } from "@/types/overview";
+
+// The same three parts, in the same colours, in both charts of open tasks.
+const openTaskParts = [
+  { key: "overdue", label: "Terlambat", color: "var(--chart-5)" },
+  { key: "in_progress", label: "Dikerjakan", color: "var(--chart-1)" },
+  { key: "not_started", label: "Belum dikerjakan", color: "var(--chart-other)" },
+] as const;
 
 export const Route = createFileRoute("/_authenticated/operational/overview")({
   beforeLoad: async () => {
@@ -139,37 +148,56 @@ function OperationalOverviewPage() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="min-w-0 p-5">
-          <h2 className="text-base font-semibold text-text-primary">Task selesai per minggu</h2>
-          <div className="mt-4 h-[280px] min-w-0" ref={chartContainerRef}>
-            {!overview.completed_by_week.some((week) => week.value > 0) ? (
-              <EmptyState
-                className="h-full"
-                description="Task yang dipindah ke kolom Done akan terhitung di sini."
-                icon={ListChecks}
-                title="Belum ada task selesai 4 minggu terakhir"
+        <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
+          <Card className="min-w-0 p-5 xl:col-span-2">
+            <h2 className="text-base font-semibold text-text-primary">Task selesai per minggu</h2>
+            <div className="mt-4 h-[280px] min-w-0" ref={chartContainerRef}>
+              {!overview.completed_by_week.some((week) => week.value > 0) ? (
+                <EmptyState
+                  className="h-full"
+                  description="Task yang dipindah ke kolom Done akan terhitung di sini."
+                  icon={ListChecks}
+                  title="Belum ada task selesai 8 minggu terakhir"
+                />
+              ) : canRenderCharts ? (
+                <ResponsiveContainer height="100%" minHeight={200} minWidth={1} width="100%">
+                  <BarChart data={overview.completed_by_week} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
+                    <CartesianGrid {...chartGrid} vertical={false} />
+                    <XAxis dataKey="key" tickFormatter={formatDayKey} {...chartAxis} />
+                    <YAxis allowDecimals={false} {...chartAxis} />
+                    <Tooltip
+                      {...chartTooltip}
+                      cursor={chartBarCursor}
+                      labelFormatter={(key) => `Minggu mulai ${formatDayKey(String(key))}`}
+                    />
+                    <Bar dataKey="value" fill="var(--module-primary)" maxBarSize={chartBarSize} name="Task selesai" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-border/80 bg-surface-muted/30 px-6 text-center text-sm text-text-secondary">
+                  Grafik mingguan sedang menyesuaikan ukuran tampilan.
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <Card className="min-w-0 p-5">
+            <h2 className="text-base font-semibold text-text-primary">Task yang belum selesai</h2>
+            <div className="mt-5">
+              <DonutBreakdown
+                emptyLabel="Semua task sudah selesai."
+                formatValue={(value) => value.toLocaleString("id-ID")}
+                rows={openTaskParts.map((part) => ({ ...part, value: overview.open_tasks[part.key] }))}
+                totalLabel="belum selesai"
               />
-            ) : canRenderCharts ? (
-              <ResponsiveContainer height="100%" minHeight={200} minWidth={1} width="100%">
-                <BarChart data={overview.completed_by_week} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
-                  <CartesianGrid {...chartGrid} vertical={false} />
-                  <XAxis dataKey="key" tickFormatter={formatDayKey} {...chartAxis} />
-                  <YAxis allowDecimals={false} {...chartAxis} />
-                  <Tooltip
-                    {...chartTooltip}
-                    cursor={chartBarCursor}
-                    labelFormatter={(key) => `Minggu mulai ${formatDayKey(String(key))}`}
-                  />
-                  <Bar dataKey="value" fill="var(--module-primary)" maxBarSize={chartBarSize} name="Task selesai" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-border/80 bg-surface-muted/30 px-6 text-center text-sm text-text-secondary">
-                Grafik mingguan sedang menyesuaikan ukuran tampilan.
-              </div>
-            )}
-          </div>
-        </Card>
+            </div>
+          </Card>
+
+          <Card className="flex min-w-0 flex-col p-5">
+            <h2 className="text-base font-semibold text-text-primary">Project dengan task terbanyak</h2>
+            <ProjectTasksChart projects={overview.open_tasks_by_project} />
+          </Card>
+        </div>
 
         <Card className="p-5">
           <h2 className="text-base font-semibold text-text-primary">Update terkini</h2>
@@ -214,3 +242,43 @@ function OperationalOverviewPage() {
   );
 }
 
+/** Unfinished tasks per project, the late ones first. */
+function ProjectTasksChart({ projects }: { projects: OperationalProjectTasks[] }) {
+  if (projects.length === 0) {
+    return <p className="mt-5 text-sm text-text-secondary">Semua task sudah selesai.</p>;
+  }
+
+  return (
+    <>
+      <ChartLegend className="mt-2" items={openTaskParts} />
+      <div className="mt-4 flex-1" style={{ minHeight: Math.max(256, projects.length * 44) }}>
+        <ResponsiveContainer height="100%" minHeight={256} minWidth={1} width="100%">
+          <BarChart accessibilityLayer data={projects} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid {...chartGrid} horizontal={false} />
+            <XAxis allowDecimals={false} type="number" {...chartAxis} />
+            <YAxis
+              dataKey="project_id"
+              interval={0}
+              tickFormatter={(id: string) => shorten(projects.find((project) => project.project_id === id)?.project_name ?? "")}
+              type="category"
+              width={128}
+              {...chartAxis}
+            />
+            <Tooltip
+              {...chartTooltip}
+              cursor={chartBarCursor}
+              labelFormatter={(id) => projects.find((project) => project.project_id === id)?.project_name ?? ""}
+            />
+            {openTaskParts.map((part) => (
+              <Bar dataKey={part.key} fill={part.color} key={part.key} maxBarSize={20} name={part.label} stackId="tasks" />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </>
+  );
+}
+
+function shorten(name: string) {
+  return name.length > 32 ? `${name.slice(0, 31).trimEnd()}…` : name;
+}

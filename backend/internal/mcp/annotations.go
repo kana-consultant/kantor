@@ -397,8 +397,8 @@ var endpointAnnotations = map[string]EndpointMeta{
 		Paginated:   true, PerPageDefault: 20, PerPageMax: 100,
 		Query: []QueryParam{
 			qb("needs_follow_up", "true lists only the open leads that need a follow-up."),
-			qs("pipeline_status", "Pipeline stage filter."),
-			qs("source_channel", "Acquisition channel filter."),
+			qs("pipeline_status", "Pipeline stage filter, in board order: new, contacted, follow_up, initial_meeting, proposal, qualified, negotiation, won or lost."),
+			qs("source_channel", "Acquisition channel filter: whatsapp, email, instagram, facebook, website, referral, cold_reach or other."),
 			qs("campaign_id", "Filter by campaign (UUID)."),
 			qs("assigned_to", "Filter by assignee."),
 			qs("search", "Free-text search."),

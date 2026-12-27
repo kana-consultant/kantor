@@ -46,8 +46,10 @@ const statusLabels: Record<string, string> = {
 
   // Leads
   contacted: "Dihubungi",
-  qualified: "Potensial",
+  follow_up: "Follow Up",
+  initial_meeting: "Initial Meeting",
   proposal: "Proposal",
+  qualified: "Potensial",
   negotiation: "Negosiasi",
   won: "Menang",
   lost: "Gagal",

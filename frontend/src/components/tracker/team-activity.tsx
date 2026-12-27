@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CircleDot, Clock3, Target, Users2 } from "lucide-react";
 
-import { BreakdownBars } from "@/components/shared/chart-parts";
+import { DonutBreakdown } from "@/components/shared/chart-parts";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { DetailItem, DetailList } from "@/components/shared/detail-list";
 import {
@@ -32,7 +32,8 @@ import {
 import type { TrackerConsentAudit, TrackerTopDomain, TrackerUserSummary } from "@/types/tracker";
 
 import { ActivityOverview, ChartCard } from "./activity-overview";
-import { formatShare, siteCategoryLabel } from "./site-category";
+import { formatShare, siteCategoryColor, siteCategoryLabel } from "./site-category";
+import { TeamCategoryChart } from "./team-category-chart";
 import { TrackerRangeFields, type TrackerRange } from "./tracker-range";
 
 // The extensions send every 30 seconds; asking more often shows nothing new.
@@ -54,6 +55,7 @@ interface Person {
   idleSeconds: number;
   score: number;
   topSite: string | null;
+  categories: Record<string, number>;
   power: TrackerPower;
   tracker?: TrackerConsentAudit;
 }
@@ -80,6 +82,7 @@ function listPeople(users: TrackerUserSummary[], trackers: TrackerConsentAudit[]
       idleSeconds: user.idle_seconds,
       score: user.productivity_score,
       topSite: user.top_domain ?? null,
+      categories: user.category_breakdown ?? {},
       power: trackerPower(tracker),
       tracker,
     };
@@ -92,6 +95,7 @@ function listPeople(users: TrackerUserSummary[], trackers: TrackerConsentAudit[]
       idleSeconds: 0,
       score: 0,
       topSite: null,
+      categories: {},
       power: trackerPower(tracker),
       tracker,
     });
@@ -285,6 +289,24 @@ export function TeamActivity({
             />
           </div>
 
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+            <ChartCard title="Waktu aktif per orang">
+              <TeamCategoryChart people={visiblePeople} />
+            </ChartCard>
+            <ChartCard title="Waktu per kategori">
+              <DonutBreakdown
+                formatValue={formatDuration}
+                rows={Array.from(categories, ([key, value]) => ({
+                  key,
+                  label: siteCategoryLabel(key),
+                  value,
+                  color: siteCategoryColor(key),
+                }))}
+                totalLabel="semua orang"
+              />
+            </ChartCard>
+          </div>
+
           <DataTable
             columns={columns}
             data={visiblePeople}
@@ -294,13 +316,7 @@ export function TeamActivity({
             onRowClick={setSelected}
           />
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
-            <ChartCard title="Waktu per kategori">
-              <BreakdownBars
-                formatValue={formatDuration}
-                rows={Array.from(categories, ([key, value]) => ({ key, label: siteCategoryLabel(key), value }))}
-              />
-            </ChartCard>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <ChartCard title="Situs produktif teratas">
               <SiteList sites={summaryQuery.data?.top_productive_domains} />
             </ChartCard>

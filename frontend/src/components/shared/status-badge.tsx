@@ -49,6 +49,8 @@ const tones = {
   neutral: tone("bg-surface-muted", "text-text-secondary", "bg-text-tertiary"),
   ops: tone("bg-ops-light", "text-ops-dark", "bg-ops"),
   contacted: tone("bg-ops-light", "text-ops-dark", "bg-ops"),
+  followUp: tone("bg-low-light", "text-low", "bg-low"),
+  initialMeeting: tone("bg-mkt-light", "text-mkt-dark", "bg-mkt"),
   qualified: tone("bg-hr-light", "text-hr-dark", "bg-hr"),
   proposal: tone("bg-high-light", "text-high", "bg-high"),
   negotiation: tone("bg-warning-light", "text-warning", "bg-warning-vivid"),
@@ -87,6 +89,10 @@ function resolveTone(status: string, variant: StatusVariant): Tone {
         return tones.info;
       case "contacted":
         return tones.contacted;
+      case "follow_up":
+        return tones.followUp;
+      case "initial_meeting":
+        return tones.initialMeeting;
       case "qualified":
         return tones.qualified;
       case "proposal":

@@ -18,12 +18,26 @@ export interface OperationalRecentTask {
   updated_at: string;
 }
 
+/** Tasks that are not done; each task counts once. */
+export interface OperationalOpenTasks {
+  overdue: number;
+  in_progress: number;
+  not_started: number;
+}
+
+export interface OperationalProjectTasks extends OperationalOpenTasks {
+  project_id: string;
+  project_name: string;
+}
+
 export interface OperationalOverview {
   total_projects: number;
   active_tasks: number;
   overdue_tasks: number;
   team_members: number;
   completed_by_week: OverviewSeriesPoint[];
+  open_tasks: OperationalOpenTasks;
+  open_tasks_by_project: OperationalProjectTasks[];
   recent_tasks: OperationalRecentTask[];
 }
 

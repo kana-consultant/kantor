@@ -2,10 +2,7 @@ import { useEffect, useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
   useDroppable,
-  useSensor,
-  useSensors,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -16,6 +13,7 @@ import { LeadSourceBadge } from "@/components/shared/channel-badge";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
+import { boardAutoScroll, useCardSensors } from "@/hooks/use-board-sensors";
 import { formatIDR } from "@/lib/currency";
 import { cardCollision } from "@/lib/kanban-collision";
 import { cn } from "@/lib/utils";
@@ -37,7 +35,7 @@ export function MarketingLeadsPipeline({
   onLeadOpen,
   onMoveLead,
 }: MarketingLeadsPipelineProps) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const sensors = useCardSensors();
   const [boardColumns, setBoardColumns] = useState(columns);
   const [activeLead, setActiveLead] = useState<Lead | null>(null);
   const [snapshot, setSnapshot] = useState<LeadPipelineColumn[] | null>(null);
@@ -100,6 +98,7 @@ export function MarketingLeadsPipeline({
 
   return (
     <DndContext
+      autoScroll={boardAutoScroll}
       collisionDetection={cardCollision}
       onDragEnd={handleDragEnd}
       onDragStart={handleDragStart}
@@ -178,7 +177,7 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
         {...sortable.attributes}
         {...sortable.listeners}
         className={cn(
-          "cursor-grab rounded-xl border-transparent bg-surface p-4 shadow-task transition-shadow duration-150 hover:shadow-task-hover dark:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing",
+          "cursor-grab select-none rounded-xl border-transparent bg-surface p-4 shadow-task transition-shadow duration-150 hover:shadow-task-hover dark:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing",
           sortable.isDragging && "opacity-60 ring-2 ring-mkt",
         )}
         onClick={onClick}

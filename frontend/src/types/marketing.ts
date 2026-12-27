@@ -192,13 +192,16 @@ export type LeadSourceChannel =
   | "facebook"
   | "website"
   | "referral"
+  | "cold_reach"
   | "other";
 
 export type LeadPipelineStatus =
   | "new"
   | "contacted"
-  | "qualified"
+  | "follow_up"
+  | "initial_meeting"
   | "proposal"
+  | "qualified"
   | "negotiation"
   | "won"
   | "lost";

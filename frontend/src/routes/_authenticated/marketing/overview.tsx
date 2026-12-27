@@ -159,7 +159,7 @@ function MarketingOverviewPage() {
           value={formatRoas(overview.overall_roas)}
         />
         <StatCard
-          helper={`Konversi ${overview.conversion_rate.toFixed(2)}%`}
+          helper={`Bulan ini, konversi ${overview.conversion_rate.toFixed(2)}%`}
           icon={Target}
           label="Total lead"
           tone="info"
@@ -210,7 +210,7 @@ function MarketingOverviewPage() {
                 <BarChart data={overview.leads_by_stage} layout="vertical" margin={{ left: 24 }}>
                   <CartesianGrid {...chartGrid} horizontal={false} />
                   <XAxis allowDecimals={false} {...chartAxis} type="number" />
-                  <YAxis dataKey={(stage: { status: string }) => statusLabel(stage.status)} {...chartAxis} type="category" width={96} />
+                  <YAxis dataKey={(stage: { status: string }) => statusLabel(stage.status)} {...chartAxis} type="category" width={112} />
                   <Tooltip {...chartTooltip} cursor={chartBarCursor} />
                   <Bar dataKey="lead_count" fill="var(--module-primary)" maxBarSize={chartBarSize} name="Leads" radius={[0, 4, 4, 0]} />
                 </BarChart>

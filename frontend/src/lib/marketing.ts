@@ -5,6 +5,7 @@ import {
   Mail,
   Megaphone,
   MessageCircle,
+  PhoneOutgoing,
   Search,
   Users,
   Youtube,
@@ -234,14 +235,17 @@ export const leadSourceOptions: Array<{ value: LeadSourceChannel; label: string 
   { value: "facebook", label: "Facebook" },
   { value: "website", label: "Website" },
   { value: "referral", label: "Referral" },
+  { value: "cold_reach", label: "Cold Reach" },
   { value: "other", label: "Lainnya" },
 ];
 
 export const leadStatusOptions: Array<{ value: LeadPipelineStatus; label: string }> = [
   { value: "new", label: "Baru" },
   { value: "contacted", label: "Dihubungi" },
-  { value: "qualified", label: "Potensial" },
+  { value: "follow_up", label: "Follow Up" },
+  { value: "initial_meeting", label: "Initial Meeting" },
   { value: "proposal", label: "Proposal" },
+  { value: "qualified", label: "Potensial" },
   { value: "negotiation", label: "Negosiasi" },
   { value: "won", label: "Menang" },
   { value: "lost", label: "Gagal" },
@@ -435,6 +439,12 @@ export function leadSourceMeta(source: LeadSourceChannel) {
         label: "Referral",
         icon: Users,
         dotClassName: "bg-platform-referral",
+      };
+    case "cold_reach":
+      return {
+        label: "Cold Reach",
+        icon: PhoneOutgoing,
+        dotClassName: "bg-platform-cold-reach",
       };
     default:
       return {
