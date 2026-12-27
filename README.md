@@ -51,13 +51,13 @@ The first page after sign-in collects your tasks, the approvals waiting for you 
 ### Marketing
 
 <div align="center">
-  <img src="assets/demo-marketing.gif" alt="The marketing summary, the campaign board, and leads that need a follow-up" width="860" />
+  <img src="assets/demo-marketing.gif" alt="The marketing summary with leads per stage, the campaign board, and leads that need a follow-up" width="860" />
 </div>
 
 ### Activity Tracker
 
 <div align="center">
-  <img src="assets/demo-tracker.gif" alt="Tracker status and active hours for one person, the team overview, and site categories" width="860" />
+  <img src="assets/demo-tracker.gif" alt="Active hours for one person, active time per person across the team, and site categories" width="860" />
 </div>
 
 ---
@@ -74,7 +74,7 @@ The first page after sign-in collects your tasks, the approvals waiting for you 
 ### Operational Module
 
 - **Project Management** &mdash; Full CRUD with status, priority, dates, and team member assignment
-- **Kanban Board** &mdash; Drag-and-drop tasks with customizable columns per project, custom fields, labels, priority, assignees and due dates. New tasks can be assigned automatically, in turn or to the least busy member
+- **Kanban Board** &mdash; Drag-and-drop tasks, on phones too, with customizable columns per project, custom fields, labels, priority, assignees and due dates. New tasks can be assigned automatically, in turn or to the least busy member
 - **Timeline and Contract** &mdash; Tasks on a timeline against the contract period. Record each client revision against the agreed quota; one past the quota is marked as outside the contract, with its extra cost
 - **Client Invoices** &mdash; Drafted from SOW milestones or by hand, numbered when issued, emailed as a PDF, with partial payments and withheld tax recorded until paid
 - **Legal Documents** &mdash; Freelance and subcontract agreements, SOW, SLA and BAST generated from templates, with a reusable list of parties
@@ -97,7 +97,7 @@ The first page after sign-in collects your tasks, the approvals waiting for you 
 
 - **Campaign Kanban** &mdash; Stage lanes that each organization can rename, add and reorder, with briefs, attachments, metrics and leads per campaign
 - **Ads Metrics** &mdash; Manual input with auto-calculated CPR, ROAS, CTR, CPC, CPM. Per-campaign comparison and platform trend analysis
-- **Leads Pipeline** &mdash; Multi-channel lead tracking with kanban pipeline visualization, bulk CSV import, and activity log per lead
+- **Leads Pipeline** &mdash; Nine stages from first contact to won or lost, on a board or in a table, with the source of each lead (cold reach included), bulk CSV import, and an activity log per lead
 - **Lead Follow-ups** &mdash; A lead without activity for 3 days (adjustable) is marked, and its sales person is reminded on working days
 - **Website Form to Leads** &mdash; A public endpoint that turns contact-form submissions into leads, with spam and email-domain checks. See [public lead intake](docs/public-lead-intake.md)
 
