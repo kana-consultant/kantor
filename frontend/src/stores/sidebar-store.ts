@@ -9,7 +9,7 @@ interface SidebarState {
   isDesktopCollapsed: boolean;
   isMobileOpen: boolean;
   isPaletteOpen: boolean;
-  /** Groups the person opened or closed by hand; the rest follow the default. */
+  /** Groups the person opened or closed by hand; the rest are open. */
   sectionOpen: Partial<Record<NavSectionId, boolean>>;
   /** Menu pages opened last, newest first. */
   recentPages: string[];
@@ -57,6 +57,10 @@ export const useSidebarStore = create<SidebarState>()(
     }),
     {
       name: "kantor-sidebar",
+      // Version 1: every group starts open. Choices saved before that are
+      // dropped once, so everyone starts with the full menu.
+      version: 1,
+      migrate: (persisted) => ({ ...(persisted as Partial<SidebarState>), sectionOpen: {} }) as SidebarState,
       partialize: (state) => ({
         isDesktopCollapsed: state.isDesktopCollapsed,
         sectionOpen: state.sectionOpen,

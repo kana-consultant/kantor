@@ -47,8 +47,8 @@ export function KanbanToolbar({
 		onFiltersChange((current) => ({ ...current, [key]: value }));
 
 	return (
-		<div className="flex flex-wrap items-start justify-between gap-2">
-			<div className="filter-bar min-w-0 flex-1 basis-80">
+		<div className="filter-panel">
+			<div className="filter-top">
 				<div className="filter-search relative">
 					<Search
 						aria-hidden="true"
@@ -78,6 +78,26 @@ export function KanbanToolbar({
 						</button>
 					) : null}
 				</div>
+				{activeFilterCount > 0 ? (
+					<Button
+						onClick={() => onFiltersChange(() => emptyFilters)}
+						type="button"
+						variant="ghost">
+						Reset ({activeFilterCount})
+					</Button>
+				) : null}
+				<PermissionGate permission={permissions.operationalColumnManage}>
+					<Button
+						onClick={onColumnCreate}
+						type="button"
+						variant="outline">
+						<Plus className="h-4 w-4" />
+						Kolom baru
+					</Button>
+				</PermissionGate>
+			</div>
+
+			<div className="filter-grid">
 				<Select
 					aria-label="Filter kolom task"
 					onValueChange={(value) => setFilter("columnId", value)}
@@ -124,25 +144,7 @@ export function KanbanToolbar({
 					type="date"
 					value={filters.dueDate}
 				/>
-				{activeFilterCount > 0 ? (
-					<Button
-						onClick={() => onFiltersChange(() => emptyFilters)}
-						type="button"
-						variant="ghost">
-						Reset ({activeFilterCount})
-					</Button>
-				) : null}
 			</div>
-
-			<PermissionGate permission={permissions.operationalColumnManage}>
-				<Button
-					onClick={onColumnCreate}
-					type="button"
-					variant="outline">
-					<Plus className="h-4 w-4" />
-					Kolom baru
-				</Button>
-			</PermissionGate>
 		</div>
 	);
 }

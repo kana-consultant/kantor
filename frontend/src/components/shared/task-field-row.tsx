@@ -65,7 +65,7 @@ export function TaskFieldRow({
 
 				<Button
 					aria-label={`Hapus kolom ${field.name}`}
-					className="h-7 w-7 shrink-0 px-0 text-text-tertiary hover:text-priority-high"
+					className="h-7 w-7 shrink-0 px-0"
 					onClick={onRemove}
 					size="icon"
 					type="button"

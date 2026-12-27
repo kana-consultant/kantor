@@ -183,7 +183,7 @@ function SubscriptionsPage() {
               onClick={() => setSubscriptionToDelete(subscription)}
               size="sm"
               type="button"
-              variant="ghost"
+              variant="dangerSoft"
             >
               Hapus
             </Button>
@@ -196,7 +196,7 @@ function SubscriptionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Pantau biaya langganan software, jadwal perpanjangan, dan penanggung jawabnya."
+        description="Biaya, jadwal perpanjangan, dan penanggung jawabnya."
         title="Langganan"
       >
         <PermissionGate permission={permissions.hrisSubscriptionView}>
@@ -216,7 +216,6 @@ function SubscriptionsPage() {
 
       <div className="stat-strip">
         <StatCard
-          helper="Rata-rata biaya langganan per bulan"
           icon={Banknote}
           label="Total bulanan"
           mono
@@ -224,7 +223,6 @@ function SubscriptionsPage() {
           value={formatIDR(summaryQuery.data?.total_monthly_cost ?? 0)}
         />
         <StatCard
-          helper="Perkiraan biaya langganan per tahun"
           icon={CalendarClock}
           label="Total tahunan"
           mono
@@ -232,7 +230,7 @@ function SubscriptionsPage() {
           value={formatIDR(summaryQuery.data?.total_yearly_cost ?? 0)}
         />
         <StatCard
-          helper={`${unreadAlerts.length} pengingat perpanjangan belum dibaca`}
+          helper={unreadAlerts.length > 0 ? `${unreadAlerts.length} pengingat belum dibaca` : undefined}
           icon={CreditCard}
           label="Langganan aktif"
           tone="hr"

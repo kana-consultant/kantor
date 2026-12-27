@@ -17,7 +17,7 @@ import {
 import { backLinkClass } from "@/components/shared/detail-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   AppFormDialog,
@@ -31,7 +31,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
-import { formatDateTime } from "@/lib/date";
+import { formatCalendarDate, formatDateTime } from "@/lib/date";
 import { statusLabel } from "@/lib/status-label";
 import {
   deleteVPS,
@@ -85,7 +85,7 @@ function VPSDetailPage() {
   if (!detail) {
     return (
       <div className="p-6">
-        <Link to="/operational/vps" className="text-info hover:underline">← Kembali</Link>
+        <Link to="/operational/vps" className={buttonVariants({ size: "sm", variant: "outline" })}>← Kembali</Link>
         <p className="mt-4 text-text-tertiary">VPS tidak ditemukan.</p>
       </div>
     );
@@ -95,32 +95,29 @@ function VPSDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Link to="/operational/vps" className={backLinkClass}>
-          <ArrowLeft className="h-4 w-4" /> Semua VPS
-        </Link>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => detailQuery.refetch()}>
-            <RefreshCw className={cn("h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Muat ulang
-          </Button>
-          {canEdit && (
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              <Pencil className="h-4 w-4" /> Edit info
-            </Button>
-          )}
-          {canDelete && (
-            <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="h-4 w-4" /> Hapus
-            </Button>
-          )}
-        </div>
-      </div>
-
       <PageHeader
+        back={
+          <Link to="/operational/vps" className={backLinkClass}>
+            <ArrowLeft className="h-4 w-4" /> Semua VPS
+          </Link>
+        }
         description={[server.provider, server.region].filter(Boolean).join(" · ") || "Tanpa info provider"}
+        meta={<HealthPill status={server.last_status} />}
         title={server.label}
       >
-        <HealthPill status={server.last_status} />
+        <Button variant="ghost" size="sm" onClick={() => detailQuery.refetch()}>
+          <RefreshCw className={cn("h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Muat ulang
+        </Button>
+        {canEdit && (
+          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+            <Pencil className="h-4 w-4" /> Edit info
+          </Button>
+        )}
+        {canDelete && (
+          <Button variant="dangerSoft" size="sm" onClick={() => setConfirmDelete(true)}>
+            <Trash2 className="h-4 w-4" /> Hapus
+          </Button>
+        )}
       </PageHeader>
 
       <Card className="grid gap-3 p-4 md:grid-cols-3">
@@ -129,7 +126,7 @@ function VPSDetailPage() {
         <Field label="Region" value={server.region || "—"} />
         <Field label="Spesifikasi" value={`${server.cpu_cores} core · ${server.ram_mb} MB · ${server.disk_gb} GB`} />
         <Field label="Biaya" value={server.cost_amount ? `${server.cost_currency} ${server.cost_amount.toLocaleString("id-ID")} / ${cycleLabel(server.billing_cycle)}` : "—"} />
-        <Field label="Perpanjangan" value={server.renewal_date ?? "—"} />
+        <Field label="Perpanjangan" value={server.renewal_date ? formatCalendarDate(server.renewal_date) : "—"} />
         <Field label="Status" value={statusLabel(server.status)} />
         <Field label="Cek terakhir" value={relativeTime(server.last_check_at)} />
         <Field label="Tag" value={server.tags.length ? server.tags.join(", ") : "—"} />
@@ -258,12 +255,12 @@ function ChecksSection({ vpsID, checks, canEdit }: { vpsID: string; checks: VPSH
                   )}
                 </div>
                 {canEdit && (
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5">
                     <Button variant="ghost" size="sm" onClick={() => { setEditing(c); setShowForm(true); }} title="Edit check">
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setConfirmDel(c)} title="Hapus check">
-                      <Trash2 className="h-4 w-4 text-error" />
+                    <Button variant="dangerSoft" size="sm" onClick={() => setConfirmDel(c)} title="Hapus check">
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 )}
@@ -384,12 +381,12 @@ function AppsSection({ vpsID, apps, checks, canEdit }: { vpsID: string; apps: VP
                     {a.notes && <div className="mt-1 whitespace-pre-wrap text-xs text-text-secondary">{a.notes}</div>}
                   </div>
                   {canEdit && (
-                    <div className="flex gap-1">
+                    <div className="flex gap-1.5">
                       <Button variant="ghost" size="sm" onClick={() => { setEditing(a); setShowForm(true); }} title="Edit app">
                         <Pencil className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setConfirmDel(a)} title="Hapus app">
-                        <Trash2 className="h-4 w-4 text-error" />
+                      <Button variant="dangerSoft" size="sm" onClick={() => setConfirmDel(a)} title="Hapus app">
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   )}

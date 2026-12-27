@@ -319,14 +319,10 @@ function InvoiceForm({
                 <RequiredMark />
               </label>
               {canAddClient ? (
-                <button
-                  className="inline-flex items-center gap-1 rounded text-sm font-medium text-text-secondary hover:text-text-primary focus-visible:shadow-focus focus-visible:outline-none"
-                  onClick={() => setPartyDialogOpen(true)}
-                  type="button"
-                >
+                <Button onClick={() => setPartyDialogOpen(true)} size="xs" type="button" variant="outline">
                   <UserPlus className="h-3.5 w-3.5" />
                   Klien baru
-                </button>
+                </Button>
               ) : null}
             </div>
             <Select
@@ -486,7 +482,7 @@ function InvoiceForm({
                   onClick={() => set("items", keepOne(form.items.filter((other) => other.key !== item.key)))}
                   size="icon"
                   type="button"
-                  variant="ghost"
+                  variant="dangerSoft"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

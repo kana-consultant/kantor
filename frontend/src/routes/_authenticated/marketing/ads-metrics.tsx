@@ -473,7 +473,7 @@ function AdsMetricsPage() {
               onClick={() => setMetricToDelete(item)}
               size="sm"
               type="button"
-              variant="ghost"
+              variant="dangerSoft"
             >
               Hapus
             </Button>
@@ -486,7 +486,7 @@ function AdsMetricsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Catat belanja dan hasil iklan, bandingkan ROAS antar campaign, lalu ekspor laporannya."
+        description="Belanja dan hasil iklan tiap campaign."
         title="Metrik Iklan"
       >
         <PermissionGate permission={permissions.marketingAdsMetricsView}>
@@ -862,7 +862,7 @@ function AdsMetricsPage() {
                           );
                         }}
                         type="button"
-                        variant="ghost"
+                        variant="dangerSoft"
                       >
                         Hapus baris
                       </Button>
@@ -925,7 +925,6 @@ function AdsMetricsPage() {
 
           <div className="stat-strip">
             <StatCard
-              helper="Belanja selama periode terpilih"
               icon={CircleDollarSign}
               label="Total belanja"
               mono
@@ -933,7 +932,6 @@ function AdsMetricsPage() {
               value={formatIDR(totals.spent)}
             />
             <StatCard
-              helper="Pendapatan dari trafik berbayar"
               icon={TrendingUp}
               label="Total pendapatan"
               mono
@@ -941,14 +939,14 @@ function AdsMetricsPage() {
               value={formatIDR(totals.revenue)}
             />
             <StatCard
-              helper="Pendapatan per rupiah iklan"
+              helper="Pendapatan ÷ belanja"
               icon={Ratio}
               label="ROAS keseluruhan"
               tone={metricTone(overallROAS, "roas").includes("success") ? "success" : metricTone(overallROAS, "roas").includes("warning") ? "warning" : "error"}
               value={formatMetricRatio(overallROAS)}
             />
             <StatCard
-              helper="Rasio klik per tayangan"
+              helper="Klik ÷ tayangan"
               icon={BarChart3}
               label="CTR keseluruhan"
               tone={metricTone(overallCTR, "ctr").includes("success") ? "success" : metricTone(overallCTR, "ctr").includes("warning") ? "warning" : "error"}

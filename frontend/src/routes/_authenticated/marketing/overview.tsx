@@ -121,7 +121,6 @@ function MarketingOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Campaign aktif, belanja iklan bulan ini, tren ROAS, dan kondisi pipeline lead."
         title="Ringkasan Marketing"
       >
         <Button onClick={() => void navigate({ to: "/marketing/campaigns" })}>
@@ -139,14 +138,13 @@ function MarketingOverviewPage() {
 
       <div className="stat-strip">
         <StatCard
-          helper="Campaign dari tahap Ideation sampai Live."
           icon={Megaphone}
           label="Campaign aktif"
           tone="mkt"
           value={overview.active_campaigns.toLocaleString("id-ID")}
         />
         <StatCard
-          helper="Total belanja iklan bulan ini."
+          helper="Bulan ini"
           icon={CircleDollarSign}
           label="Total belanja iklan"
           mono
@@ -154,7 +152,7 @@ function MarketingOverviewPage() {
           value={formatIDR(overview.total_ads_spent)}
         />
         <StatCard
-          helper="Pendapatan dibagi belanja iklan bulan ini."
+          helper="Pendapatan ÷ belanja, bulan ini"
           icon={BarChart3}
           label="ROAS keseluruhan"
           tone={roasTone}

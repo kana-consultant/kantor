@@ -89,6 +89,12 @@ export function formatMonthKey(key: string) {
   return parsed ? new Intl.DateTimeFormat("id-ID", { month: "short" }).format(parsed) : key;
 }
 
+/** Day and short month of a "2026-12-07" key, e.g. "7 Des". */
+export function formatDayKey(key: string) {
+  const parsed = parseCalendarDate(key);
+  return parsed ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(parsed) : key;
+}
+
 export function getCalendarDayDifference(value: string, baseDate: Date = new Date()) {
   const parsed = parseCalendarDate(value);
   if (!parsed) {

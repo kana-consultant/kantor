@@ -230,7 +230,7 @@ function AuditLogsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Telusuri perubahan penting lintas modul, lihat detailnya, dan export jejak audit."
+        description="Siapa mengubah apa, dan kapan."
         title="Log Audit"
       >
         {canExport ? (
@@ -284,67 +284,70 @@ function AuditLogsPage() {
       </div>
 
       <div className={showFilters ? undefined : "hidden lg:block"}>
-        <div className="filter-bar">
-          <select
-            className="field-select"
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, module: event.target.value, page: 1 }))
-            }
-            value={filters.module}
-          >
-            {moduleOptions.map((option) => (
-              <option key={option.value || "all"} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field-select"
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, action: event.target.value, page: 1 }))
-            }
-            value={filters.action}
-          >
-            {actionOptions.map((option) => (
-              <option key={option.value || "all"} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <Input
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, dateFrom: event.target.value, page: 1 }))
-            }
-            type="date"
-            value={filters.dateFrom}
-          />
-          <Input
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, dateTo: event.target.value, page: 1 }))
-            }
-            type="date"
-            value={filters.dateTo}
-          />
-          <select
-            className="field-select"
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, userId: event.target.value, page: 1 }))
-            }
-            value={filters.userId}
-          >
-            <option value="">Semua pengguna</option>
-            {(usersQuery.data ?? []).map((user) => (
-              <option key={user.user_id} value={user.user_id}>
-                {user.user_name} {user.user_email ? `(${user.user_email})` : ""}
-              </option>
-            ))}
-          </select>
-          <Input
-            className="filter-search"
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Cari aksi, data, nilai JSON, atau pengguna"
-            value={searchInput}
-          />
+        <div className="filter-panel">
+          <div className="filter-top">
+            <Input
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Cari aksi, data, nilai JSON, atau pengguna"
+              value={searchInput}
+            />
+          </div>
+          <div className="filter-grid">
+            <select
+              className="field-select"
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, module: event.target.value, page: 1 }))
+              }
+              value={filters.module}
+            >
+              {moduleOptions.map((option) => (
+                <option key={option.value || "all"} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <select
+              className="field-select"
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, action: event.target.value, page: 1 }))
+              }
+              value={filters.action}
+            >
+              {actionOptions.map((option) => (
+                <option key={option.value || "all"} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <Input
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, dateFrom: event.target.value, page: 1 }))
+              }
+              type="date"
+              value={filters.dateFrom}
+            />
+            <Input
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, dateTo: event.target.value, page: 1 }))
+              }
+              type="date"
+              value={filters.dateTo}
+            />
+            <select
+              className="field-select"
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, userId: event.target.value, page: 1 }))
+              }
+              value={filters.userId}
+            >
+              <option value="">Semua pengguna</option>
+              {(usersQuery.data ?? []).map((user) => (
+                <option key={user.user_id} value={user.user_id}>
+                  {user.user_name} {user.user_email ? `(${user.user_email})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 

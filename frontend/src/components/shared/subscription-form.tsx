@@ -77,7 +77,7 @@ export function SubscriptionForm({
     defaultValues: defaultValues ?? baseValues,
   });
 
-  const formControlClass = "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
+  const formControlClass = "flex h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
   const textareaClass = cn(formControlClass, "h-auto min-h-[96px] py-3");
   const billingCycleOptions = [
     { value: "monthly", label: "Bulanan" },

@@ -11,8 +11,9 @@ export const chartSeries = [
   "var(--chart-other)",
 ] as const;
 
+// Money in is green and money out is orange on every page.
 export const chartColors = {
-  income: chartSeries[0],
+  income: chartSeries[2],
   outcome: chartSeries[1],
 } as const;
 
@@ -21,8 +22,8 @@ export const chartGrid = { stroke: "hsl(var(--border))" } as const;
 export const chartAxis = {
   axisLine: false,
   tickLine: false,
-  stroke: "hsl(var(--text-tertiary))",
-  tick: { fontSize: 13, fill: "hsl(var(--text-tertiary))" },
+  stroke: "hsl(var(--text-secondary))",
+  tick: { fontSize: 13, fill: "hsl(var(--text-secondary))" },
 } as const;
 
 export const chartTooltip = {
@@ -41,4 +42,4 @@ export const chartTooltip = {
 export const chartBarCursor = { fill: "hsl(var(--surface-muted))" } as const;
 
 /** Thickest a bar may get, so a chart with two bars does not become two slabs. */
-export const chartBarSize = 24;
+export const chartBarSize = 36;

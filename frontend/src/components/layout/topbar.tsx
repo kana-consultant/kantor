@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, ChevronRight, CircleHelp, LogOut, Menu, Moon, Phone, Search, Sun, User, X } from "lucide-react";
+import { Bell, ChevronDown, CircleHelp, LogOut, Menu, Moon, Phone, Search, Sun, User, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { useModuleTheme } from "@/hooks/use-module-theme";
@@ -40,6 +40,7 @@ export function Topbar() {
   const { isAuthenticated, user, roleLabels, roleSummary } = useAuth();
   const mode = useThemeStore((state) => state.mode);
   const toggleTheme = useThemeStore((state) => state.toggleMode);
+  const setMode = useThemeStore((state) => state.setMode);
   const { setPaletteOpen, toggleMobileOpen } = useSidebarStore();
   const view = useRouterState({ select: (state) => (state.location.search as { view?: string }).view });
   const startGuide = useGuideStore((state) => state.start);
@@ -93,6 +94,7 @@ export function Topbar() {
     },
   });
 
+  const PageIcon = breadcrumb.icon;
   const unreadCount = unreadCountQuery.data?.unread_count ?? 0;
   const unreadLabel = useMemo(() => (unreadCount > 99 ? "99+" : String(unreadCount)), [unreadCount]);
   const notificationItems = useMemo(() => notificationsQuery.data?.items ?? [], [notificationsQuery.data?.items]);
@@ -297,7 +299,7 @@ export function Topbar() {
   };
 
   return (
-    <header className="relative z-20 flex h-14 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2 sm:gap-4 sm:px-4 lg:h-12 lg:px-6">
+    <header className="relative z-20 flex h-14 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2 sm:gap-4 sm:px-4 lg:mx-1 lg:h-16 lg:rounded-2xl lg:border lg:shadow-card">
       <div className="flex min-w-0 flex-1 items-center gap-1">
         <Button
           aria-label="Buka menu"
@@ -311,24 +313,27 @@ export function Topbar() {
         </Button>
 
         <nav aria-label="Lokasi" className="flex min-w-0 items-center gap-1.5 text-sm">
-          <span className="hidden text-text-tertiary sm:inline">{breadcrumb.module.label}</span>
-          <ChevronRight aria-hidden="true" className="hidden h-3.5 w-3.5 shrink-0 text-text-tertiary sm:block" />
+          <span aria-hidden="true" className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-module-light text-module lg:h-10 lg:w-10">
+            <PageIcon className="h-[18px] w-[18px]" strokeWidth={2} />
+          </span>
+          <span className="hidden font-semibold uppercase tracking-[0.08em] text-module sm:inline">{breadcrumb.module.label}</span>
+          <span aria-hidden="true" className="hidden text-text-tertiary sm:inline">/</span>
           {breadcrumb.to && breadcrumb.to !== pathname ? (
             <Link
-              className="truncate rounded-sm font-medium text-text-primary underline-offset-4 hover:underline focus-visible:shadow-focus focus-visible:outline-none"
+              className="truncate rounded-sm font-semibold text-text-primary underline-offset-4 hover:underline focus-visible:shadow-focus focus-visible:outline-none"
               to={breadcrumb.to}
             >
               {breadcrumb.title}
             </Link>
           ) : (
-            <span aria-current="page" className="truncate font-medium text-text-primary">
+            <span aria-current="page" className="truncate font-semibold text-text-primary">
               {breadcrumb.title}
             </span>
           )}
         </nav>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <Button
           aria-label="Cari"
           className="h-10 w-10 lg:hidden"
@@ -391,7 +396,7 @@ export function Topbar() {
                 <h3 className="text-sm font-semibold text-text-primary">Notifikasi</h3>
                 <div className="flex items-center gap-2">
                   <button
-                    className="text-xs font-semibold text-module transition hover:opacity-80 disabled:opacity-50"
+                    className={buttonVariants({ size: "xs", variant: "outline" })}
                     disabled={markAllMutation.isPending || unreadCount === 0}
                     onClick={() => markAllMutation.mutate()}
                     type="button"
@@ -484,7 +489,8 @@ export function Topbar() {
           <button
             aria-expanded={isProfileOpen}
             aria-label="Menu akun"
-            className="ml-0.5 flex h-10 items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none sm:h-9"
+            data-spot="account"
+            className="flex h-11 items-center gap-2.5 rounded-full border border-border bg-surface px-1.5 shadow-xs transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md focus-visible:shadow-focus focus-visible:outline-none md:pr-3.5"
             onClick={() => {
               setIsProfileOpen((value) => !value);
               setIsNotificationsOpen(false);
@@ -494,11 +500,15 @@ export function Topbar() {
             <ProtectedAvatar
               alt={user?.full_name ?? "Pengguna"}
               avatarUrl={user?.avatar_url}
-              className="h-7 w-7"
+              className="h-8 w-8"
+              fallbackClassName="bg-module text-module-on"
               iconClassName="h-4 w-4"
             />
-            <span className="hidden max-w-[160px] truncate text-sm font-medium text-text-primary md:block">
-              {user?.full_name ?? "Pengguna"}
+            <span className="hidden max-w-[160px] text-left leading-tight md:block">
+              <span className="block truncate text-sm font-semibold text-text-primary">
+                {user?.full_name ?? "Pengguna"}
+              </span>
+              <span className="block truncate text-xs text-text-secondary">{roleSummary}</span>
             </span>
             <ChevronDown className="hidden h-3.5 w-3.5 text-text-tertiary md:block" />
           </button>
@@ -554,7 +564,7 @@ export function Topbar() {
                   </div>
                 ) : (
                   <button
-                    className="text-sm text-text-primary hover:text-module transition"
+                    className={buttonVariants({ size: "xs", variant: "outline" })}
                     onClick={() => {
                       setPhoneInput(phoneQuery.data?.phone ?? "");
                       setIsEditingPhone(true);
@@ -564,6 +574,17 @@ export function Topbar() {
                     {phoneQuery.data?.phone ? formatPhone(phoneQuery.data.phone) : "Atur nomor"}
                   </button>
                 )}
+              </div>
+              <div className="space-y-3 border-b border-border px-4 py-3">
+                <ChoiceRow
+                  label="Tema"
+                  onChange={setMode}
+                  options={[
+                    { value: "light", label: "Terang" },
+                    { value: "dark", label: "Gelap" },
+                  ]}
+                  value={mode}
+                />
               </div>
               <div className="border-b border-border p-2">
                 <Link
@@ -590,6 +611,41 @@ export function Topbar() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** One setting with two choices, both always visible. */
+function ChoiceRow<TValue extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: TValue;
+  options: ReadonlyArray<{ value: TValue; label: string }>;
+  onChange: (value: TValue) => void;
+}) {
+  return (
+    <div aria-label={label} className="flex items-center justify-between gap-3" role="group">
+      <span className="text-sm font-medium text-text-primary">{label}</span>
+      <div className="inline-flex gap-1 rounded-lg bg-surface-muted p-1">
+        {options.map((option) => (
+          <button
+            aria-pressed={option.value === value}
+            className={cn(
+              "h-8 rounded-md px-3 text-sm font-semibold transition-colors duration-150 focus-visible:shadow-focus focus-visible:outline-none",
+              option.value === value ? "bg-module text-module-on shadow-button" : "text-text-secondary hover:text-text-primary",
+            )}
+            key={option.value}
+            onClick={() => onChange(option.value)}
+            type="button"
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

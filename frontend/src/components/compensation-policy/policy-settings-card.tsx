@@ -115,7 +115,7 @@ export function PolicySettingsCard() {
             Zona waktu
           </label>
           <select
-            className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+            className="h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
             disabled={!canManage}
             id="policy-timezone"
             onChange={(event) => setTimezone(event.target.value)}

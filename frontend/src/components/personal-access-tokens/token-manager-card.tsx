@@ -309,15 +309,16 @@ export function TokenManagerCard() {
                     {formatDateTime(token.expires_at)}
                   </td>
                   <td className="py-2">
-                    <button
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-error hover:underline"
+                    <Button
                       disabled={revokeMutation.isPending}
                       onClick={() => revokeMutation.mutate(token.id)}
+                      size="xs"
                       type="button"
+                      variant="dangerSoft"
                     >
                       <Trash2 className="h-4 w-4" />
                       Cabut
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))

@@ -108,7 +108,7 @@ export function MarketingLeadsPipeline({
       {/* No negative margin: the page <section> clips anything wider than
           itself, which hid the last lane's edge and the end of the scrollbar.
           pr-3 keeps the last lane clear of the page's overlay scrollbar. */}
-      <div className="overflow-x-auto pb-3" data-spot="board">
+      <div className="-mb-5 overflow-x-auto pb-8" data-spot="board">
         <div className="flex min-w-max gap-3 pr-3">
           {boardColumns.map((column) => (
             <LeadLane column={column} key={column.status} onLeadOpen={onLeadOpen} />
@@ -134,20 +134,20 @@ function LeadLane({
   });
 
   return (
-    <div className="w-[min(82vw,288px)] shrink-0 md:w-[288px]">
+    <div className="w-[min(82vw,320px)] shrink-0 md:w-[320px]">
       <div
         className={cn(
-          "flex min-h-[420px] flex-col rounded-xl border border-transparent bg-surface-muted p-2 transition-colors duration-150",
+          "flex min-h-[420px] flex-col rounded-2xl border border-border bg-surface p-3 shadow-card transition-colors duration-150 md:p-4",
           droppable.isOver && "border-mkt/50 bg-mkt-light",
         )}
         ref={droppable.setNodeRef}
       >
-        <div className="flex items-center gap-2 px-2 py-1.5">
+        <div className="border-b border-border pb-3">
           <h4 className="text-sm font-semibold text-text-primary">{statusLabel(column.status)}</h4>
-          <span className="text-sm tabular-nums text-text-secondary">{column.leads.length}</span>
+          <p className="text-xs font-medium tabular-nums text-text-tertiary">{column.leads.length} lead</p>
         </div>
 
-        <div className="mt-1 flex-1 space-y-2">
+        <div className="mt-4 flex-1 space-y-3">
           <SortableContext items={column.leads.map((lead) => lead.id)} strategy={verticalListSortingStrategy}>
             {column.leads.map((lead) => (
               <LeadCard key={lead.id} lead={lead} onClick={() => onLeadOpen(lead)} />
@@ -155,7 +155,7 @@ function LeadLane({
           </SortableContext>
 
           {column.leads.length === 0 ? (
-            <p className="px-2 py-8 text-center text-sm text-text-secondary">Belum ada lead</p>
+            <p className="rounded-xl border border-dashed border-border-strong bg-surface-muted/50 px-4 py-10 text-center text-sm text-text-secondary">Belum ada lead</p>
           ) : null}
         </div>
       </div>
@@ -178,15 +178,13 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
         {...sortable.attributes}
         {...sortable.listeners}
         className={cn(
-          "cursor-grab p-3 shadow-xs transition-colors duration-150 hover:border-border-strong focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing",
-          sortable.isDragging && "opacity-50",
+          "cursor-grab rounded-xl border-transparent bg-surface p-4 shadow-task transition-shadow duration-150 hover:shadow-task-hover dark:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing",
+          sortable.isDragging && "opacity-60 ring-2 ring-mkt",
         )}
         onClick={onClick}
       >
-        <div className="flex items-start justify-between gap-2">
-          <h5 className="min-w-0 break-words text-sm font-semibold leading-snug text-text-primary">{lead.name}</h5>
-          <LeadSourceBadge className="shrink-0" source={lead.source_channel} />
-        </div>
+        <LeadSourceBadge source={lead.source_channel} />
+        <h5 className="mt-2 break-words text-sm font-semibold leading-snug text-text-primary">{lead.name}</h5>
 
         <div className="mt-1.5 space-y-0.5 text-xs text-text-secondary">
           {lead.phone ? <p>{lead.phone}</p> : null}
@@ -194,25 +192,28 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
           {!lead.phone && !lead.email ? <p>Tanpa info kontak</p> : null}
         </div>
 
-        <p className="mt-2.5 text-sm font-semibold text-text-primary">{formatIDR(lead.estimated_value)}</p>
-
-        <div className="mt-2.5 flex items-center justify-between gap-3 text-xs text-text-secondary">
-          <div className="flex min-w-0 items-center gap-1.5">
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
+          <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-text-secondary">
             <ProtectedAvatar
               alt={lead.assigned_to_name ?? ""}
               avatarUrl={lead.assigned_to_avatar}
-              className="h-5 w-5"
+              className="h-6 w-6"
+              fallbackClassName="bg-mkt text-module-on"
               iconClassName="h-3 w-3"
             />
             <span className="truncate">{lead.assigned_to_name ?? "Belum ada sales"}</span>
           </div>
+          <span className="shrink-0 text-sm font-semibold text-text-primary">{formatIDR(lead.estimated_value)}</span>
+        </div>
+
+        <div className="mt-2 text-xs text-text-tertiary">
           {lead.needs_follow_up ? (
-            <span className="shrink-0 font-medium text-warning" title={`Aktivitas terakhir ${formatDateTime(lead.last_activity_at)}`}>
+            <span className="font-semibold text-warning" title={`Aktivitas terakhir ${formatDateTime(lead.last_activity_at)}`}>
               Diam {lead.idle_days} hari
             </span>
           ) : (
-            <span className="shrink-0" title={formatDateTime(lead.last_activity_at)}>
-              {formatShortUpdate(lead.last_activity_at)}
+            <span title={formatDateTime(lead.last_activity_at)}>
+              Terakhir {formatShortUpdate(lead.last_activity_at)}
             </span>
           )}
         </div>
@@ -223,8 +224,8 @@ function LeadCard({ lead, onClick }: { lead: Lead; onClick: () => void }) {
 
 function LeadOverlay({ lead }: { lead: Lead }) {
   return (
-    <div className="w-[min(82vw,288px)] md:w-[288px]">
-      <Card className="border-mkt p-3 shadow-lg">
+    <div className="w-[min(82vw,320px)] md:w-[320px]">
+      <Card className="rotate-2 border-mkt p-4 shadow-xl">
         <StatusBadge status={lead.pipeline_status} variant="lead-status" />
         <p className="mt-2 text-sm font-semibold text-text-primary leading-tight">{lead.name}</p>
       </Card>

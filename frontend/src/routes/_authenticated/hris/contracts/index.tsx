@@ -188,7 +188,7 @@ function ContractsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description={<>Buat PKWT beserta NDA &amp; HKI dari data karyawan, kirim ke email login karyawan, lalu pantau tanda tangan, batas pemberitahuan, dan perpanjangan. PKWTT dan magang dicatat tanpa dokumen.</>}
+        description="Kontrak karyawan, dari draf sampai perpanjangan."
         title="Kontrak Kerja"
       >
         {canManage ? (
@@ -227,19 +227,19 @@ function ContractsPage() {
       ) : null}
 
       <div className="stat-strip">
-        <StatCard helper="Sudah ditandatangani dan berjalan" icon={FileSignature} label="Aktif" tone="success" value={String(counts.active)} />
-        <StatCard helper="Draf, dokumen dibuat, atau terkirim" icon={FilePen} label="Dalam proses" tone="info" value={String(counts.inProgress)} />
-        <StatCard helper="Masuk masa pemberitahuan" icon={CalendarClock} label="Batas pemberitahuan" tone="warning" value={String(counts.notice)} />
-        <StatCard helper="Tanggal berakhir sudah lewat" icon={CalendarX} label="Kedaluwarsa" tone="error" value={String(counts.expired)} />
+        <StatCard icon={FileSignature} label="Aktif" tone="success" value={String(counts.active)} />
+        <StatCard helper="Draf sampai terkirim" icon={FilePen} label="Dalam proses" tone="info" value={String(counts.inProgress)} />
+        <StatCard icon={CalendarClock} label="Batas pemberitahuan" tone="warning" value={String(counts.notice)} />
+        <StatCard icon={CalendarX} label="Kedaluwarsa" tone="error" value={String(counts.expired)} />
       </div>
 
       <section className="space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card lg:flex-row lg:flex-wrap lg:items-center">
           <div className="relative w-full lg:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
             <Input
               aria-label="Cari kontrak"
-              className="h-9 pl-9"
+              className="pl-9"
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Cari nama, jabatan, nomor dokumen"
               value={query}

@@ -17,7 +17,7 @@ export function ChannelBadge({ channel, kind = "channel", className }: ChannelBa
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-text-primary",
+        "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium dark:bg-surface text-text-primary",
         className,
       )}
     >
@@ -27,18 +27,20 @@ export function ChannelBadge({ channel, kind = "channel", className }: ChannelBa
   );
 }
 
-/** Where a lead came from, in the same style as a campaign's channel. */
+/** Where a lead came from, in the colour of that channel. */
 export function LeadSourceBadge({ className, source }: { source: LeadSourceChannel; className?: string }) {
   const meta = leadSourceMeta(source);
+  const Icon = meta.icon;
 
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-text-primary",
+        "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white",
+        meta.dotClassName,
         className,
       )}
     >
-      <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", meta.dotClassName)} />
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{meta.label}</span>
     </span>
   );

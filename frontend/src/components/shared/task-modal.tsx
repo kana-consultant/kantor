@@ -125,7 +125,7 @@ export function TaskModal({
 										disabled={isDeleting}
 										onClick={onDelete}
 										type="button"
-										variant="ghost">
+										variant="dangerSoft">
 										{isDeleting ? "Menghapus..." : "Hapus task"}
 									</Button>
 								</PermissionGate>

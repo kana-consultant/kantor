@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ChevronRight, Globe, Pencil, Plus, RefreshCw, Server, Trash2 } from "lucide-react";
+import { ChevronRight, Globe, Pencil, Plus, RefreshCw, Server, Trash2, CircleCheckBig, CircleX, TriangleAlert } from "lucide-react";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { StatCard } from "@/components/shared/stat-card";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -73,7 +74,7 @@ function VPSListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description={<>Daftar VPS dari semua provider dan status uptime-nya. Klik VPS untuk mengelola aplikasi dan check.</>}
+        description="Status semua server, dicek otomatis."
         title="VPS Monitor"
       >
         <Button variant="ghost" size="sm" onClick={() => listQuery.refetch()}>
@@ -87,10 +88,10 @@ function VPSListPage() {
       </PageHeader>
 
       <div className="stat-strip">
-        <SummaryCard label="Total VPS" value={totals.total} tone="neutral" />
-        <SummaryCard label="Up" value={totals.up} tone="success" />
-        <SummaryCard label="Terganggu" value={totals.degraded} tone="warning" />
-        <SummaryCard label="Down" value={totals.down} tone="error" />
+        <StatCard icon={Server} label="Total VPS" value={String(totals.total)} />
+        <StatCard icon={CircleCheckBig} label="Up" tone="success" value={String(totals.up)} />
+        <StatCard icon={TriangleAlert} label="Terganggu" tone="warning" value={String(totals.degraded)} />
+        <StatCard icon={CircleX} label="Down" tone="error" value={String(totals.down)} />
       </div>
 
       <div className="filter-bar">
@@ -178,21 +179,6 @@ function aggregate(servers: VPSServerSummary[]) {
   return totals;
 }
 
-function SummaryCard({ label, value, tone }: { label: string; value: number; tone: "neutral" | "success" | "warning" | "error" }) {
-  const toneCls: Record<typeof tone, string> = {
-    neutral: "text-text-primary",
-    success: "text-success",
-    warning: "text-warning",
-    error: "text-error",
-  };
-  return (
-    <Card className="p-4">
-      <div className="text-sm text-text-secondary">{label}</div>
-      <div className={cn("mt-2 text-xl font-semibold sm:text-2xl", value > 0 ? toneCls[tone] : "text-text-primary")}>{value}</div>
-    </Card>
-  );
-}
-
 function VPSCard({
   server, canEdit, canDelete, onEdit, onDelete,
 }: {
@@ -255,19 +241,19 @@ function VPSCard({
         <Link
           to="/operational/vps/$vpsID"
           params={{ vpsID: server.id }}
-          className="inline-flex items-center text-xs font-medium text-info hover:underline"
+          className={buttonVariants({ size: "sm", variant: "row" })}
         >
-          Buka detail <ChevronRight className="h-3 w-3" />
+          Buka detail <ChevronRight className="h-4 w-4" />
         </Link>
-        <div className="flex gap-1">
+        <div className="flex gap-1.5">
           {canEdit && (
             <Button variant="ghost" size="sm" onClick={onEdit} title="Edit info VPS">
               <Pencil className="h-4 w-4" />
             </Button>
           )}
           {canDelete && (
-            <Button variant="ghost" size="sm" onClick={onDelete} title="Hapus VPS">
-              <Trash2 className="h-4 w-4 text-error" />
+            <Button variant="dangerSoft" size="sm" onClick={onDelete} title="Hapus VPS">
+              <Trash2 className="h-4 w-4" />
             </Button>
           )}
         </div>

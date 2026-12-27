@@ -23,6 +23,7 @@ import { extractDateInputValue, formatCalendarDate, formatDateInputValue } from 
 import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 import { employeesKeys, getMyEmployee, listEmployees } from "@/services/hris-employees";
 import {
   bulkMarkReimbursementsPaid,
@@ -380,11 +381,11 @@ function ReimbursementsPage() {
                 <Pencil className="h-4 w-4" />
               </Button>
               <Button
-                className="h-8 w-8 p-0 text-error hover:text-error"
+                className="h-8 w-8 p-0"
                 onClick={() => setReimbursementToDelete(item)}
                 title="Hapus"
                 type="button"
-                variant="ghost"
+                variant="dangerSoft"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -431,21 +432,18 @@ function ReimbursementsPage() {
 
       <div className="stat-strip">
         <StatCard
-          helper="Menunggu persetujuan"
           icon={TimerReset}
           label="Menunggu review"
           tone="warning"
           value={String(summaryQuery.data?.counts_by_status?.submitted ?? 0)}
         />
         <StatCard
-          helper="Sudah disetujui"
           icon={Receipt}
           label="Pengajuan disetujui"
           tone="success"
           value={String(summaryQuery.data?.counts_by_status?.approved ?? 0)}
         />
         <StatCard
-          helper={canMarkPaid ? "Bisa menyetujui dan membayar" : canReview ? "Bisa menyetujui" : "Mode pribadi"}
           icon={CircleDollarSign}
           label="Disetujui bulan ini"
           mono
@@ -519,7 +517,7 @@ function ReimbursementsPage() {
                 {form.formState.errors.employee_id ? <p className="mt-1 text-xs font-medium text-priority-high">{form.formState.errors.employee_id.message}</p> : null}
               </>
             ) : (
-              <p className="flex h-9 items-center rounded-md border border-border bg-surface-muted px-3 text-sm text-text-primary">
+              <p className="flex h-10 items-center rounded-lg border border-border bg-surface-muted px-3 text-sm text-text-primary">
                 {myEmployeeQuery.data?.full_name ?? "Memuat..."}
               </p>
             )}
@@ -654,7 +652,7 @@ function ReimbursementsPage() {
                       onClick={() => setKeptAttachments((prev) => prev.filter((p) => p !== path))}
                       size="sm"
                       type="button"
-                      variant="ghost"
+                      variant="dangerSoft"
                     >
                       <Trash2 className="h-3.5 w-3.5 text-error" />
                     </Button>
@@ -875,7 +873,7 @@ function AttachmentPicker({
                 onClick={() => onRemoveFile(fileSignature(file))}
                 size="sm"
                 type="button"
-                variant="ghost"
+                variant="dangerSoft"
               >
                 <Trash2 className="h-3.5 w-3.5 text-error" />
               </Button>
@@ -1030,12 +1028,12 @@ function BulkConfirmDialog({
                     <p className="text-xs text-text-secondary">{item.employee_name} · {formatIDR(item.amount)}</p>
                   </div>
                   <a
-                    className="ml-3 shrink-0 text-xs font-semibold text-primary hover:underline"
+                    className={cn(buttonVariants({ size: "xs", variant: "outline" }), "ml-3 shrink-0")}
                     href={`/hris/reimbursements/${item.id}`}
                     rel="noopener noreferrer"
                     target="_blank"
                   >
-                    Lihat {item.attachments.length} lampiran →
+                    Lihat {item.attachments.length} lampiran
                   </a>
                 </div>
               ))}

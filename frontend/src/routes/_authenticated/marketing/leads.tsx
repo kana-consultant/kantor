@@ -5,9 +5,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import Papa from "papaparse";
 import { Controller, useForm } from "react-hook-form";
-import { AlarmClock, Download, FolderKanban, Globe, LayoutList, MessageSquarePlus, Plus } from "lucide-react";
+import { AlarmClock, Download, FolderKanban, Globe, LayoutList, MessageSquarePlus, Plus, CircleDollarSign, Percent, Trophy, Users } from "lucide-react";
 import { z } from "zod";
 
+import { StatCard } from "@/components/shared/stat-card";
 import { ViewTabs } from "@/components/shared/view-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { LeadSourceBadge } from "@/components/shared/channel-badge";
@@ -424,7 +425,7 @@ function MarketingLeadsPage() {
             </Button>
           </PermissionGate>
           <PermissionGate permission={permissions.marketingLeadsDelete}>
-            <Button onClick={() => setLeadToDelete(lead)} size="sm" type="button" variant="ghost">
+            <Button onClick={() => setLeadToDelete(lead)} size="sm" type="button" variant="dangerSoft">
               Hapus
             </Button>
           </PermissionGate>
@@ -525,7 +526,7 @@ function MarketingLeadsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Lacak lead dari kontak pertama sampai menang atau gagal, lengkap dengan sales, estimasi nilai, dan riwayat follow-up."
+        description="Dari kontak pertama sampai menang atau gagal."
         title="Leads"
       >
         <PermissionGate permission={permissions.marketingLeadsView}>
@@ -570,10 +571,11 @@ function MarketingLeadsPage() {
       </PageHeader>
 
       <div className="stat-strip">
-        <SummaryCard label="Total lead" value={String(summaryQuery.data?.total_leads ?? 0)} />
-        <SummaryCard label="Lead menang" value={String(summaryQuery.data?.won_leads ?? 0)} />
-        <SummaryCard label="Tingkat konversi" value={`${(summaryQuery.data?.conversion_rate ?? 0).toFixed(2)}%`} />
-        <SummaryCard
+        <StatCard icon={Users} label="Total lead" value={String(summaryQuery.data?.total_leads ?? 0)} />
+        <StatCard icon={Trophy} label="Lead menang" tone="success" value={String(summaryQuery.data?.won_leads ?? 0)} />
+        <StatCard icon={Percent} label="Tingkat konversi" tone="info" value={`${(summaryQuery.data?.conversion_rate ?? 0).toFixed(2)}%`} />
+        <StatCard
+          icon={CircleDollarSign}
           label="Nilai pipeline"
           value={formatIDR((summaryQuery.data?.by_status ?? []).reduce((total, row) => total + row.estimated_value, 0))}
         />
@@ -589,84 +591,88 @@ function MarketingLeadsPage() {
         value={activeView}
       />
 
-      <div className="filter-bar">
-        <Button
-          aria-pressed={needsFollowUp}
-          className={needsFollowUp ? "border-warning-vivid bg-warning-light text-warning hover:bg-warning-light" : undefined}
-          onClick={() => {
-            setFilters((current) => ({ ...current, page: 1 }));
-            void navigate({ search: { follow_up: needsFollowUp ? undefined : true }, replace: true });
-          }}
-          type="button"
-          variant="outline"
-        >
-          <AlarmClock className="h-4 w-4" />
-          Perlu follow-up
-          {followUpCount > 0 ? <span className="tabular-nums">{followUpCount}</span> : null}
-        </Button>
-        <Input
-          onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value, page: 1 }))}
-          placeholder="Cari nama, telepon, atau email"
-          value={filters.search}
-        />
-        <select
-          className="field-select"
-          onChange={(event) => setFilters((current) => ({ ...current, pipelineStatus: event.target.value, page: 1 }))}
-          value={filters.pipelineStatus}
-        >
-          <option value="">Semua status</option>
-          {leadStatusOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <select
-          className="field-select"
-          onChange={(event) => setFilters((current) => ({ ...current, sourceChannel: event.target.value, page: 1 }))}
-          value={filters.sourceChannel}
-        >
-          <option value="">Semua sumber</option>
-          {leadSourceOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <select
-          className="field-select"
-          onChange={(event) => setFilters((current) => ({ ...current, campaignId: event.target.value, page: 1 }))}
-          value={filters.campaignId}
-        >
-          <option value="">Semua campaign</option>
-          {campaigns.map((campaign) => (
-            <option key={campaign.id} value={campaign.id}>
-              {campaign.name}
-            </option>
-          ))}
-        </select>
-        <select
-          className="field-select"
-          onChange={(event) => setFilters((current) => ({ ...current, assignedTo: event.target.value, page: 1 }))}
-          value={filters.assignedTo}
-        >
-          <option value="">Semua sales</option>
-          {employees.map((employee) => (
-            <option key={employee.id} value={employee.id}>
-              {employee.full_name}
-            </option>
-          ))}
-        </select>
-        <Input
-          onChange={(event) => setFilters((current) => ({ ...current, dateFrom: event.target.value, page: 1 }))}
-          type="date"
-          value={filters.dateFrom}
-        />
-        <Input
-          onChange={(event) => setFilters((current) => ({ ...current, dateTo: event.target.value, page: 1 }))}
-          type="date"
-          value={filters.dateTo}
-        />
+      <div className="filter-panel">
+        <div className="filter-top">
+          <Button
+            aria-pressed={needsFollowUp}
+            className={needsFollowUp ? "border-warning-vivid bg-warning-light text-warning hover:bg-warning-light" : undefined}
+            onClick={() => {
+              setFilters((current) => ({ ...current, page: 1 }));
+              void navigate({ search: { follow_up: needsFollowUp ? undefined : true }, replace: true });
+            }}
+            type="button"
+            variant="outline"
+          >
+            <AlarmClock className="h-4 w-4" />
+            Perlu follow-up
+            {followUpCount > 0 ? <span className="tabular-nums">{followUpCount}</span> : null}
+          </Button>
+          <Input
+            onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value, page: 1 }))}
+            placeholder="Cari nama, telepon, atau email"
+            value={filters.search}
+          />
+        </div>
+        <div className="filter-grid">
+          <select
+            className="field-select"
+            onChange={(event) => setFilters((current) => ({ ...current, pipelineStatus: event.target.value, page: 1 }))}
+            value={filters.pipelineStatus}
+          >
+            <option value="">Semua status</option>
+            {leadStatusOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field-select"
+            onChange={(event) => setFilters((current) => ({ ...current, sourceChannel: event.target.value, page: 1 }))}
+            value={filters.sourceChannel}
+          >
+            <option value="">Semua sumber</option>
+            {leadSourceOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field-select"
+            onChange={(event) => setFilters((current) => ({ ...current, campaignId: event.target.value, page: 1 }))}
+            value={filters.campaignId}
+          >
+            <option value="">Semua campaign</option>
+            {campaigns.map((campaign) => (
+              <option key={campaign.id} value={campaign.id}>
+                {campaign.name}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field-select"
+            onChange={(event) => setFilters((current) => ({ ...current, assignedTo: event.target.value, page: 1 }))}
+            value={filters.assignedTo}
+          >
+            <option value="">Semua sales</option>
+            {employees.map((employee) => (
+              <option key={employee.id} value={employee.id}>
+                {employee.full_name}
+              </option>
+            ))}
+          </select>
+          <Input
+            onChange={(event) => setFilters((current) => ({ ...current, dateFrom: event.target.value, page: 1 }))}
+            type="date"
+            value={filters.dateFrom}
+          />
+          <Input
+            onChange={(event) => setFilters((current) => ({ ...current, dateTo: event.target.value, page: 1 }))}
+            type="date"
+            value={filters.dateTo}
+          />
+        </div>
       </div>
 
       {activeView === "pipeline" ? (
@@ -1039,7 +1045,7 @@ function LeadDetailDrawer({
                 </Button>
               ) : null}
               {canDelete ? (
-                <Button onClick={onDelete} size="sm" type="button" variant="ghost">
+                <Button onClick={onDelete} size="sm" type="button" variant="dangerSoft">
                   Hapus lead
                 </Button>
               ) : null}
@@ -1100,15 +1106,6 @@ function LeadDetailDrawer({
         </DrawerBody>
       </DrawerContent>
     </Drawer>
-  );
-}
-
-function SummaryCard({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="p-4">
-      <p className="truncate text-sm text-text-secondary">{label}</p>
-      <p className="mt-2 text-xl font-semibold tracking-[-0.015em] text-text-primary sm:text-2xl">{value}</p>
-    </Card>
   );
 }
 

@@ -142,6 +142,12 @@ const config: Config = {
           other: "#97A0AF",
         },
       },
+      // Same as the module colour, except where that is too light for text.
+      textColor: {
+        module: {
+          DEFAULT: "color-mix(in oklab, var(--module-text) calc(<alpha-value> * 100%), transparent)",
+        },
+      },
       spacing: {
         '2': '8px',
         '3': '12px',
@@ -153,16 +159,16 @@ const config: Config = {
         '12': '48px',
         '16': '64px',
       },
-      // Two shapes only: 8px for controls, 12px for containers. The smaller
+      // Two shapes only: one for controls, one for containers. The smaller
       // steps are for things that sit inside a control.
       borderRadius: {
         xs: "4px",
         sm: "5px",
         md: "6px",
-        lg: "8px",
-        xl: "8px",
-        "2xl": "12px",
-        "3xl": "12px",
+        lg: "var(--radius-control)",
+        xl: "var(--radius-control)",
+        "2xl": "var(--radius-card)",
+        "3xl": "var(--radius-card)",
       },
       // Fixed steps, about 1.15 apart.
       fontSize: {
@@ -175,30 +181,36 @@ const config: Config = {
         "3xl": ["26px", "34px"],
         "4xl": ["30px", "38px"],
       },
-      // Flat by default: only things that float over the page cast a shadow.
+      // Cards float just above the page; menus, dialogs and drawers float higher.
       boxShadow: {
         xs: "0 1px 2px rgba(16,20,32,0.05)",
         sm: "0 1px 2px rgba(16,20,32,0.06)",
         md: "0 2px 6px -1px rgba(16,20,32,0.10), 0 1px 2px rgba(16,20,32,0.05)",
         lg: "0 8px 24px -6px rgba(16,20,32,0.16), 0 2px 6px -2px rgba(16,20,32,0.08)",
         xl: "0 24px 56px -16px rgba(16,20,32,0.28), 0 4px 12px -4px rgba(16,20,32,0.10)",
-        card: "none",
+        card: "var(--shadow-card)",
+        // A card inside a white column: no outline, the shadow draws its edge.
+        task: "var(--shadow-task)",
+        "task-hover": "var(--shadow-task-hover)",
+        button: "var(--shadow-button)",
         "card-hover": "0 2px 6px -1px rgba(16,20,32,0.10)",
-        panel: "none",
+        panel: "var(--shadow-card)",
         focus: "0 0 0 2px hsl(var(--surface)), 0 0 0 4px var(--module-primary)",
         field: "0 0 0 3px color-mix(in oklab, var(--module-primary) 20%, transparent)",
       },
       fontFamily: {
-        sans: ["Hanken Grotesk", ...defaultTheme.fontFamily.sans],
-        display: ["Hanken Grotesk", ...defaultTheme.fontFamily.sans],
-        mono: ["Geist Mono", ...defaultTheme.fontFamily.mono],
+        sans: ["var(--font-body)", ...defaultTheme.fontFamily.sans],
+        display: ["var(--font-heading)", ...defaultTheme.fontFamily.sans],
+        mono: ["var(--font-code)", ...defaultTheme.fontFamily.mono],
       },
       transitionTimingFunction: {
         out: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+  ],
 };
 
 export default config;

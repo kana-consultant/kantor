@@ -164,7 +164,7 @@ export function MarketingCampaignBoard({
       {/* No negative margin: the page <section> clips anything wider than
           itself, which hid the last lane's edge and the end of the scrollbar.
           pr-3 keeps the last lane clear of the page's overlay scrollbar. */}
-      <div className="overflow-x-auto pb-3" data-spot="board">
+      <div className="-mb-5 overflow-x-auto pb-8" data-spot="board">
         <div className="flex min-w-max gap-3 pr-3">
           {boardColumns.map((column) => (
             <CampaignLane
@@ -209,7 +209,7 @@ function CampaignLane({
     <section
       aria-label={`${column.name}, ${campaigns.length} campaign`}
       className={cn(
-        "flex min-h-[280px] w-[min(82vw,288px)] shrink-0 flex-col rounded-xl border border-transparent bg-surface-muted p-3 transition-colors duration-150 dark:bg-surface-muted/40 md:min-h-[360px] md:w-[288px]",
+        "flex min-h-[280px] w-[min(82vw,320px)] shrink-0 flex-col rounded-2xl border border-border bg-surface p-3 shadow-card transition-colors duration-150 md:min-h-[360px] md:w-[320px] md:p-4",
         droppable.isOver && "border-mkt/40 bg-mkt/5",
       )}
       ref={droppable.setNodeRef}
@@ -219,7 +219,7 @@ function CampaignLane({
           {/* The ring keeps a dark or light lane colour visible in both themes. */}
           <span
             aria-hidden="true"
-            className={cn("h-2 w-2 shrink-0 rounded-full ring-1 ring-text-tertiary", !column.color && "bg-text-tertiary")}
+            className={cn("h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-text-tertiary", !column.color && "bg-text-tertiary")}
             style={column.color ? { backgroundColor: column.color } : undefined}
           />
           <h4 className="truncate font-sans text-sm font-semibold tracking-normal text-text-primary">{column.name}</h4>
@@ -240,7 +240,7 @@ function CampaignLane({
         ) : null}
       </div>
 
-      <div className="mt-2 flex flex-1 flex-col gap-2">
+      <div className="mt-3 flex flex-1 flex-col gap-3">
         <SortableContext items={campaigns.map((campaign) => campaign.id)} strategy={verticalListSortingStrategy}>
           {campaigns.map((campaign) => (
             <CampaignCard campaign={campaign} canEdit={canEdit} key={campaign.id} onOpen={() => onCampaignOpen(campaign)} />
@@ -248,7 +248,7 @@ function CampaignLane({
         </SortableContext>
 
         {campaigns.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-3 py-6 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border-strong bg-surface-muted/50 px-3 py-6 text-center">
             <p className="text-sm text-text-secondary">{isFiltering ? "Tidak ada yang cocok" : "Belum ada campaign"}</p>
             {createHere && !isFiltering ? (
               <Button onClick={createHere} size="xs" type="button" variant="ghost">
@@ -304,7 +304,7 @@ function CampaignCard({
         className={cn(
           // relative: the sr-only summary is absolutely positioned and must
           // stay inside the board's scroll box, not widen <main>.
-          "relative rounded-xl border border-border bg-surface p-3 outline-none transition-[border-color,box-shadow] duration-150 hover:border-mkt/30 hover:shadow-card focus-visible:shadow-focus",
+          "relative rounded-xl bg-surface p-3.5 shadow-task outline-none transition-shadow duration-150 hover:shadow-task-hover focus-visible:shadow-focus dark:bg-surface-muted",
           canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
           sortable.isDragging && "opacity-50",
         )}

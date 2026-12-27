@@ -61,7 +61,7 @@ export function PageShell({ children }: PropsWithChildren) {
         Langsung ke konten
       </a>
 
-      <div className={cn("hidden min-h-0 shrink-0 lg:block", isDesktopCollapsed ? "w-16" : "w-[260px] pl-1.5")}>
+      <div className={cn("hidden min-h-0 shrink-0 lg:block", isDesktopCollapsed ? "w-24 p-3" : "w-[284px] p-3")}>
         <Sidebar collapsed={isDesktopCollapsed} onToggleCollapse={toggleDesktopCollapsed} />
       </div>
 
@@ -83,11 +83,11 @@ export function PageShell({ children }: PropsWithChildren) {
         <Sidebar mobile onNavigate={() => setMobileOpen(false)} />
       </div>
 
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col lg:py-2 lg:pr-2">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface lg:rounded-2xl lg:border lg:border-border">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col lg:py-3 lg:pr-3">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <Topbar />
           <section
-            className="page-transition min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-5 outline-none sm:px-6 sm:pt-6"
+            className="page-transition min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-5 outline-none sm:px-6 sm:pt-6 lg:px-1 lg:pt-4"
             id="konten"
             key={pathname}
             tabIndex={-1}

@@ -200,7 +200,7 @@ export function SiteCategories() {
       header: "",
       align: "right",
       cell: (row) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex justify-end gap-1.5">
           <Button
             aria-label={`Ubah aturan ${row.domain_pattern}`}
             onClick={() => setEditing({ rule: row })}
@@ -212,11 +212,10 @@ export function SiteCategories() {
           </Button>
           <Button
             aria-label={`Hapus aturan ${row.domain_pattern}`}
-            className="text-error hover:text-error"
             onClick={() => setDeleting(row)}
             size="icon"
             type="button"
-            variant="ghost"
+            variant="dangerSoft"
           >
             <Trash2 className="h-4 w-4" />
           </Button>

@@ -145,7 +145,7 @@ function describePdfStatus(pdf: DocumentPdfStatus | undefined): {
   }
 }
 
-const inputClass = "h-9";
+const inputClass = "h-10";
 
 export function DocumentMailCard() {
   const queryClient = useQueryClient();
@@ -385,7 +385,7 @@ export function DocumentMailCard() {
               </Field>
               <Field error={errors.smtp_port?.message} htmlFor="document-mail-port" label="Port">
                 <select
-                  className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+                  className="h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
                   disabled={disabled}
                   id="document-mail-port"
                   {...register("smtp_port", { deps: ["smtp_password"] })}

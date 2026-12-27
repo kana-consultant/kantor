@@ -184,13 +184,13 @@ function KasbonDetail({ debt }: { debt: DebtDetail }) {
           </Button>
         ) : null}
         {actions.cancel ? (
-          <Button onClick={() => setDialog("cancel")} type="button" variant="ghost">
+          <Button onClick={() => setDialog("cancel")} type="button" variant="dangerSoft">
             <Ban className="h-4 w-4" />
             Batalkan
           </Button>
         ) : null}
         {actions.delete ? (
-          <Button aria-label="Hapus kasbon" onClick={() => setDialog("delete")} size="icon" type="button" variant="ghost">
+          <Button aria-label="Hapus kasbon" onClick={() => setDialog("delete")} size="icon" type="button" variant="dangerSoft">
             <Trash2 className="h-4 w-4" />
           </Button>
         ) : null}
@@ -440,7 +440,7 @@ function InstallmentRow({
           </Button>
         ) : null}
         {actions.delete ? (
-          <Button aria-label={`Hapus cicilan ${number}`} onClick={() => setConfirming(true)} size="icon" type="button" variant="ghost">
+          <Button aria-label={`Hapus cicilan ${number}`} onClick={() => setConfirming(true)} size="icon" type="button" variant="dangerSoft">
             <Trash2 className="h-4 w-4" />
           </Button>
         ) : null}

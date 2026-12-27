@@ -388,12 +388,12 @@ function LegalDocumentPage() {
           {canManage && !readOnly ? (
             <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
               {doc.doc_number ? (
-                <Button onClick={() => setConfirm("cancel")} type="button" variant="ghost">
+                <Button onClick={() => setConfirm("cancel")} type="button" variant="dangerSoft">
                   <Ban className="h-4 w-4" />
                   Batalkan dokumen
                 </Button>
               ) : (
-                <Button onClick={() => setConfirm("delete")} type="button" variant="ghost">
+                <Button onClick={() => setConfirm("delete")} type="button" variant="dangerSoft">
                   <Trash2 className="h-4 w-4" />
                   Hapus draf
                 </Button>

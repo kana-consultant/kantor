@@ -80,7 +80,7 @@ function toFormValues(profile: CompanyProfile | undefined): CompanyProfileFormIn
   };
 }
 
-const inputClass = "h-9";
+const inputClass = "h-10";
 const textareaClass =
   "min-h-24 w-full rounded-lg border border-border-strong bg-input px-3 py-2 text-sm text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus:border-module focus:shadow-field disabled:cursor-not-allowed disabled:text-text-tertiary";
 
@@ -501,7 +501,7 @@ function CompanyLogoPanel({
             onClick={() => setConfirmDelete(true)}
             size="sm"
             type="button"
-            variant="ghost"
+            variant="dangerSoft"
           >
             <Trash2 className="h-4 w-4" />
             Hapus logo

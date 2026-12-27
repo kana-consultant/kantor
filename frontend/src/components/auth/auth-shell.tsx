@@ -26,8 +26,10 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
         <div className="absolute inset-y-0 right-0 w-1/2 py-2 lg:hidden">
           <Facade showLetter={false} />
         </div>
-        <div className="hidden min-h-0 flex-1 lg:block">
-          <Facade />
+        {/* The canvas is taken out of the flow: in it, its own height would
+            stretch the page, and the page would stretch the canvas again. */}
+        <div className="relative hidden min-h-0 flex-1 lg:block">
+          <Facade className="absolute inset-0" />
         </div>
         <p className="hidden max-w-[34ch] text-pretty text-lg leading-snug text-white/80 lg:mt-10 lg:block">
           Operasional, HRIS, dan marketing kantor dalam satu tempat.

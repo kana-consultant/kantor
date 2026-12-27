@@ -257,32 +257,28 @@ function EmployeeDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3">
-        <Link className={`col-span-2 justify-self-start ${backLinkClass}`} to="/hris/employees">
-          <ArrowLeft className="h-4 w-4" />
-          Karyawan
-        </Link>
-        <ProtectedAvatar
-          alt={employee.full_name}
-          avatarUrl={employee.avatar_url}
-          className="h-14 w-14"
-        />
-        <PageHeader
-          description={[employee.position, employee.department || "Tanpa departemen", employee.email].filter(Boolean).join(" · ")}
-          title={employee.full_name}
-        >
-          <PermissionGate permission={permissions.hrisSalaryView}>
-            <ExportButton
-              endpoint={`/hris/employees/${employeeId}/export`}
-              filename={`employee-${employeeId}`}
-              formats={["pdf"]}
-            />
-          </PermissionGate>
-          <PermissionGate permission={permissions.hrisEmployeeEdit}>
-            <Button onClick={() => setIsEditing(true)}>Edit profil</Button>
-          </PermissionGate>
-        </PageHeader>
-      </div>
+      <PageHeader
+        avatar={<ProtectedAvatar alt={employee.full_name} avatarUrl={employee.avatar_url} className="h-14 w-14" />}
+        back={
+          <Link className={backLinkClass} to="/hris/employees">
+            <ArrowLeft className="h-4 w-4" />
+            Karyawan
+          </Link>
+        }
+        description={[employee.position, employee.department || "Tanpa departemen", employee.email].filter(Boolean).join(" · ")}
+        title={employee.full_name}
+      >
+        <PermissionGate permission={permissions.hrisSalaryView}>
+          <ExportButton
+            endpoint={`/hris/employees/${employeeId}/export`}
+            filename={`employee-${employeeId}`}
+            formats={["pdf"]}
+          />
+        </PermissionGate>
+        <PermissionGate permission={permissions.hrisEmployeeEdit}>
+          <Button onClick={() => setIsEditing(true)}>Edit profil</Button>
+        </PermissionGate>
+      </PageHeader>
 
       <EmployeeForm
         avatarFile={pendingAvatarFile}
@@ -684,7 +680,7 @@ function BonusTab({
                             onClick={() => setBonusToDelete(bonus)}
                             size="sm"
                             type="button"
-                            variant="ghost"
+                            variant="dangerSoft"
                           >
                             Hapus
                           </Button>
@@ -707,7 +703,7 @@ function BonusTab({
                           disabled={rejectMutation.isPending}
                           onClick={() => setBonusToReject(bonus)}
                           size="sm"
-                          variant="ghost"
+                          variant="dangerSoft"
                         >
                           Tolak
                         </Button>

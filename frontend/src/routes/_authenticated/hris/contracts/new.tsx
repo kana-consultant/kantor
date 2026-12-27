@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 
+import { backLinkClass } from "@/components/shared/detail-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { ContractForm } from "@/components/contracts/contract-form";
 import { permissions } from "@/lib/permissions";
@@ -26,25 +27,21 @@ function NewContractPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-text-secondary hover:text-text-primary"
-          search={search.employee ? { employee: search.employee } : {}}
-          to="/hris/contracts"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Kontrak Kerja
-        </Link>
-        <PageHeader
-          description={
-            <>
-              Pilih karyawan dan jenis kontrak. Untuk PKWT, lengkapi Data Legal dan isian kontrak, simpan sebagai draf, lalu
-              Generate untuk menerbitkan nomor dan PDF PKWT serta NDA &amp; HKI. PKWTT dan magang hanya dicatat.
-            </>
-          }
-          title="Buat Kontrak"
-        />
-      </div>
+      <PageHeader
+        back={
+          <Link className={backLinkClass} search={search.employee ? { employee: search.employee } : {}} to="/hris/contracts">
+            <ArrowLeft className="h-4 w-4" />
+            Kontrak Kerja
+          </Link>
+        }
+        description={
+          <>
+            Pilih karyawan dan jenis kontrak. Untuk PKWT, lengkapi Data Legal dan isian kontrak, simpan sebagai draf, lalu
+            Generate untuk menerbitkan nomor dan PDF PKWT serta NDA &amp; HKI. PKWTT dan magang hanya dicatat.
+          </>
+        }
+        title="Buat Kontrak"
+      />
 
       <ContractForm
         initialEmployeeId={search.employee ?? ""}

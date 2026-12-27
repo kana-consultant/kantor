@@ -12,7 +12,7 @@ export const inputBaseClassName =
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type = "text", ...props }, ref) => (
     <input
-      className={cn(inputBaseClassName, "h-9 py-1.5", className)}
+      className={cn(inputBaseClassName, "h-10 py-1.5", className)}
       ref={ref}
       type={type}
       {...props}

@@ -30,7 +30,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { chartAxis, chartBarCursor, chartBarSize, chartGrid, chartTooltip } from "@/lib/chart-theme";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
-import { formatDateTime } from "@/lib/date";
+import { formatDateTime, formatDayKey } from "@/lib/date";
 import { overviewKeys, getOperationalOverview } from "@/services/overview";
 
 export const Route = createFileRoute("/_authenticated/operational/overview")({
@@ -102,7 +102,6 @@ function OperationalOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Project aktif, task berjalan, task terlambat, dan update terbaru dari semua board."
         title="Ringkasan Operasional"
       >
         <Button onClick={() => void navigate({ to: "/operational/projects" })}>
@@ -112,28 +111,26 @@ function OperationalOverviewPage() {
 
       <div className="stat-strip">
         <StatCard
-          helper="Semua project yang tercatat."
           icon={FolderKanban}
           label="Total project"
           tone="ops"
           value={overview.total_projects.toLocaleString("id-ID")}
         />
         <StatCard
-          helper="Task yang saat ini berada di kolom In Progress."
+          helper="Di kolom In Progress"
           icon={Activity}
           label="Task aktif"
           tone="ops"
           value={overview.active_tasks.toLocaleString("id-ID")}
         />
         <StatCard
-          helper="Melewati deadline dan belum masuk kolom Done."
+          helper="Lewat deadline, belum Done"
           icon={AlertTriangle}
           label="Task terlambat"
           tone={overview.overdue_tasks > 0 ? "error" : "success"}
           value={overview.overdue_tasks.toLocaleString("id-ID")}
         />
         <StatCard
-          helper="Anggota yang sudah masuk project."
           icon={Users}
           label="Anggota tim"
           tone="info"
@@ -156,11 +153,12 @@ function OperationalOverviewPage() {
               <ResponsiveContainer height="100%" minHeight={200} minWidth={1} width="100%">
                 <BarChart data={overview.completed_by_week} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
                   <CartesianGrid {...chartGrid} vertical={false} />
-                  <XAxis dataKey="label" {...chartAxis} />
+                  <XAxis dataKey="key" tickFormatter={formatDayKey} {...chartAxis} />
                   <YAxis allowDecimals={false} {...chartAxis} />
                   <Tooltip
                     {...chartTooltip}
                     cursor={chartBarCursor}
+                    labelFormatter={(key) => `Minggu mulai ${formatDayKey(String(key))}`}
                   />
                   <Bar dataKey="value" fill="var(--module-primary)" maxBarSize={chartBarSize} name="Task selesai" radius={[4, 4, 0, 0]} />
                 </BarChart>
