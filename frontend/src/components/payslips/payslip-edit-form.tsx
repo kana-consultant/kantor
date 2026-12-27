@@ -200,11 +200,10 @@ export function PayslipEditForm({ detail }: { detail: PayslipDetail }) {
                     </div>
                     <Button
                       aria-label={`Hapus baris ${index + 1}`}
-                      className="text-error hover:text-error"
                       onClick={() => remove(index)}
                       size="icon"
                       type="button"
-                      variant="ghost"
+                      variant="dangerSoft"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

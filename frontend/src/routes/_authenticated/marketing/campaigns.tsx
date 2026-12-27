@@ -557,7 +557,7 @@ function MarketingCampaignsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader description="Rencanakan, jalankan, dan pantau campaign marketing di satu board" title="Campaign">
+      <PageHeader title="Campaign">
         <PermissionGate permission={permissions.marketingCampaignView}>
           <ExportButton
             endpoint="/marketing/campaigns/export"
@@ -636,12 +636,12 @@ function MarketingCampaignsPage() {
 
         <div
           className={cn(
-            "w-full flex-col gap-2 md:flex md:w-auto md:flex-1 md:flex-row md:flex-wrap md:items-center",
+            "w-full flex-col gap-2 rounded-2xl border border-border bg-surface p-4 shadow-card md:flex md:flex-row md:flex-wrap md:items-center",
             isFilterPanelOpen ? "flex" : "hidden",
           )}
           id="campaign-filters"
         >
-          <div className="relative md:min-w-[160px] md:flex-1">
+          <div className="relative md:w-full min-[1400px]:w-auto min-[1400px]:min-w-[160px] min-[1400px]:flex-1">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
             <Input
               aria-label="Cari campaign"
@@ -657,21 +657,21 @@ function MarketingCampaignsPage() {
           </div>
           <Select
             aria-label="Filter kanal"
-            className="md:w-[156px]"
+            className="md:w-auto md:flex-1 min-[1400px]:w-[156px] min-[1400px]:flex-none"
             onValueChange={(value) => updateFilters({ channel: value })}
             options={[{ value: "", label: "Semua kanal" }, ...campaignChannelOptions]}
             value={filters.channel}
           />
           <Select
             aria-label="Filter tahap"
-            className="md:w-[156px]"
+            className="md:w-auto md:flex-1 min-[1400px]:w-[156px] min-[1400px]:flex-none"
             onValueChange={(value) => updateFilters({ status: value })}
             options={[{ value: "", label: "Semua tahap" }, ...campaignStageOptions(kanbanColumns)]}
             value={filters.status}
           />
           <Select
             aria-label="Filter PIC"
-            className="md:w-[146px]"
+            className="md:w-auto md:flex-1 min-[1400px]:w-[146px] min-[1400px]:flex-none"
             onValueChange={(value) => updateFilters({ pic: value })}
             options={[
               { value: "", label: "Semua PIC" },
@@ -683,10 +683,10 @@ function MarketingCampaignsPage() {
             ]}
             value={filters.pic}
           />
-          <div aria-label="Periode" className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 md:flex" role="group">
+          <div aria-label="Periode" className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 md:flex md:flex-[2] min-[1400px]:flex-none" role="group">
             <Input
               aria-label="Dari tanggal"
-              className="md:w-[156px]"
+              className="md:min-w-[148px] min-[1400px]:w-[156px]"
               onChange={(event) => updateFilters({ dateFrom: event.target.value })}
               title="Dari tanggal"
               type="date"
@@ -695,7 +695,7 @@ function MarketingCampaignsPage() {
             <span aria-hidden="true" className="text-text-secondary">–</span>
             <Input
               aria-label="Sampai tanggal"
-              className="md:w-[156px]"
+              className="md:min-w-[148px] min-[1400px]:w-[156px]"
               min={filters.dateFrom || undefined}
               onChange={(event) => updateFilters({ dateTo: event.target.value })}
               title="Sampai tanggal"
@@ -761,7 +761,7 @@ function MarketingCampaignsPage() {
           <div aria-busy="true" className="-mx-1 overflow-hidden px-1 pb-3">
             <div className="flex gap-3">
               {[0, 1, 2, 3].map((index) => (
-                <Skeleton className="h-[360px] w-[min(82vw,288px)] shrink-0 rounded-xl md:w-[288px]" key={index} />
+                <Skeleton className="h-[360px] w-[min(82vw,320px)] shrink-0 rounded-2xl md:w-[320px]" key={index} />
               ))}
             </div>
           </div>
@@ -1218,7 +1218,7 @@ function CampaignDetailDrawer({
                       <ChannelBadge channel={campaign.channel} />
                     </dd>
                     <dt className="text-sm text-text-secondary">Anggaran</dt>
-                    <dd className="min-w-0 font-mono text-sm tabular-nums text-text-primary">{formatIDR(campaign.budget_amount)}</dd>
+                    <dd className="min-w-0 text-sm tabular-nums text-text-primary">{formatIDR(campaign.budget_amount)}</dd>
                     <dt className="text-sm text-text-secondary">PIC</dt>
                     <dd className={cn("min-w-0 text-sm", campaign.pic_employee_name ? "text-text-primary" : "text-text-secondary")}>
                       {campaign.pic_employee_name ?? "Belum ada PIC"}
@@ -1244,11 +1244,10 @@ function CampaignDetailDrawer({
                     <div className="border-t border-border pt-4">
                       {/* -ml-4 cancels the button padding, so the label lines up with the content above. */}
                       <Button
-                        className="-ml-4 text-error-strong hover:bg-error-light hover:text-error-strong dark:hover:bg-error-light dark:hover:text-error-strong"
                         onClick={onDelete}
                         size="sm"
                         type="button"
-                        variant="ghost"
+                        variant="dangerSoft"
                       >
                         Hapus campaign
                       </Button>
@@ -1313,7 +1312,7 @@ function CampaignDetailDrawer({
                               Buka
                             </Button>
                             {canDelete ? (
-                              <Button disabled={isDeletingAttachment} onClick={() => onDeleteAttachment(attachment.id)} size="sm" type="button" variant="ghost">
+                              <Button disabled={isDeletingAttachment} onClick={() => onDeleteAttachment(attachment.id)} size="sm" type="button" variant="dangerSoft">
                                 Hapus
                               </Button>
                             ) : null}
@@ -1411,7 +1410,7 @@ function CampaignDetailDrawer({
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1">
                             <StatusBadge status={lead.pipeline_status} variant="lead-status" />
-                            <p className="font-mono text-xs tabular-nums text-text-secondary">{formatIDR(lead.estimated_value)}</p>
+                            <p className="text-xs tabular-nums text-text-secondary">{formatIDR(lead.estimated_value)}</p>
                           </div>
                         </li>
                       ))}

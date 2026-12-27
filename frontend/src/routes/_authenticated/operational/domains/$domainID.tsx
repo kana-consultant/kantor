@@ -6,7 +6,7 @@ import { ArrowLeft, CheckCircle2, Clock, Pencil, RefreshCw, ShieldAlert, Trash2,
 import { backLinkClass } from "@/components/shared/detail-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   DNSPill,
@@ -19,7 +19,7 @@ import { useRBAC } from "@/hooks/use-rbac";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
-import { formatDateTime } from "@/lib/date";
+import { formatCalendarDate, formatDateTime } from "@/lib/date";
 import { statusLabel } from "@/lib/status-label";
 import { deleteDomain, domainKeys, getDomain } from "@/services/operational-domains";
 import { toast } from "@/stores/toast-store";
@@ -67,7 +67,7 @@ function DomainDetailPage() {
   if (!detail) {
     return (
       <div className="p-6">
-        <Link to="/operational/domains" className="text-info hover:underline">← Kembali</Link>
+        <Link to="/operational/domains" className={buttonVariants({ size: "sm", variant: "outline" })}>← Kembali</Link>
         <p className="mt-4 text-text-tertiary">Domain tidak ditemukan.</p>
       </div>
     );
@@ -78,36 +78,37 @@ function DomainDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Link to="/operational/domains" className={backLinkClass}>
-          <ArrowLeft className="h-4 w-4" /> Semua Domain
-        </Link>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => detailQuery.refetch()}>
-            <RefreshCw className={cn("h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Muat ulang
-          </Button>
-          {canEdit && (
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              <Pencil className="h-4 w-4" /> Edit
-            </Button>
-          )}
-          {canDelete && (
-            <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="h-4 w-4" /> Hapus
-            </Button>
-          )}
-        </div>
-      </div>
-
       <PageHeader
+        back={
+          <Link to="/operational/domains" className={backLinkClass}>
+            <ArrowLeft className="h-4 w-4" /> Semua Domain
+          </Link>
+        }
         description={domain.registrar || "Tanpa registrar"}
+        meta={
+          <>
+            {domain.dns_check_enabled && <DNSPill status={domain.dns_last_status} />}
+            {domain.dns_alert_active && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-medium text-error">
+                <ShieldAlert className="h-3 w-3" /> Alert aktif
+              </span>
+            )}
+          </>
+        }
         title={domain.name}
       >
-        {domain.dns_check_enabled && <DNSPill status={domain.dns_last_status} />}
-        {domain.dns_alert_active && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-medium text-error">
-            <ShieldAlert className="h-3 w-3" /> Alert aktif
-          </span>
+        <Button variant="ghost" size="sm" onClick={() => detailQuery.refetch()}>
+          <RefreshCw className={cn("h-4 w-4", detailQuery.isFetching && "animate-spin")} /> Muat ulang
+        </Button>
+        {canEdit && (
+          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+            <Pencil className="h-4 w-4" /> Edit
+          </Button>
+        )}
+        {canDelete && (
+          <Button variant="dangerSoft" size="sm" onClick={() => setConfirmDelete(true)}>
+            <Trash2 className="h-4 w-4" /> Hapus
+          </Button>
         )}
       </PageHeader>
 
@@ -124,7 +125,7 @@ function DomainDetailPage() {
                   : days <= 30 ? "text-warning font-semibold"
                   : ""
                 )}>
-                  {domain.expiry_date}
+                  {formatCalendarDate(domain.expiry_date)}
                   {days !== null && (
                     <span className="ml-1 text-xs">
                       ({days < 0 ? `kedaluwarsa ${-days} hari lalu` : `${days} hari lagi`})

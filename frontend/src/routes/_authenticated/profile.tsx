@@ -220,7 +220,6 @@ function ProfilePage() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        description="Kelola informasi pribadi Anda"
         title="Profil Saya"
       >
         {!isEditing ? (
@@ -288,13 +287,9 @@ function ProfilePage() {
         <DetailList className="mt-5 border-t border-border pt-4">
           <ProfileRow label="Email">
             <span className="break-all">{user?.email ?? "-"}</span>
-            <button
-              className="ml-3 rounded font-medium text-module hover:underline focus-visible:shadow-focus focus-visible:outline-none"
-              onClick={() => setIsEmailModalOpen(true)}
-              type="button"
-            >
+            <Button className="ml-3" onClick={() => setIsEmailModalOpen(true)} size="xs" type="button" variant="outline">
               Ganti
-            </button>
+            </Button>
           </ProfileRow>
           <ProfileRow label="Role">{roleLabels.join(", ") || roleSummary || "-"}</ProfileRow>
           <ProfileRow label="Departemen">{employee?.department ?? "-"}</ProfileRow>

@@ -72,7 +72,7 @@ export function DepartmentForm({
     reset(normalizedDefaultValues);
   }, [isOpen, normalizedDefaultValues, reset]);
 
-  const formControlClass = "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
+  const formControlClass = "flex h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary";
 
   return (
     <FormModal

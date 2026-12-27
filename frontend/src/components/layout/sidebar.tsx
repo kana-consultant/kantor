@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { ChevronRight, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 
@@ -24,9 +25,21 @@ const accentClassNames: Record<NavSectionId, string> = {
   admin: "text-text-secondary",
 };
 
-// Up to this many menu items fit on a laptop screen, so every group starts
-// open. With more, only the group you are in does.
-const OPEN_ALL_LIMIT = 12;
+// The page you are on, in the colour of its module.
+const activeClassNames: Record<NavSectionId, string> = {
+  ops: "border-ops/25 bg-ops-light text-ops-dark",
+  hr: "border-hr/25 bg-hr-light text-hr-dark",
+  mkt: "border-mkt/25 bg-mkt-light text-mkt-dark",
+  admin: "border-border-strong bg-surface text-text-primary",
+};
+
+// Each group is named in its own colour.
+const sectionLabelClassNames: Record<NavSectionId, string> = {
+  ops: "text-ops",
+  hr: "text-hr",
+  mkt: "text-mkt-dark dark:text-mkt",
+  admin: "text-text-secondary",
+};
 
 export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggleCollapse }: SidebarProps) {
   const pathname = useRouterState({
@@ -38,10 +51,33 @@ export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggl
   const setPaletteOpen = useSidebarStore((state) => state.setPaletteOpen);
   const highlightedPage = useSidebarStore((state) => state.highlightedPage);
 
-  const itemCount = sections.reduce((total, section) => total + section.items.length, 0);
+  // With every group open the menu is longer than most screens: keep the page
+  // you are on in sight.
+  const navRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current) {
+      return;
+    }
+    const frame = nav.getBoundingClientRect();
+    const link = current.getBoundingClientRect();
+    if (link.top < frame.top) {
+      nav.scrollTop -= frame.top - link.top + 48;
+    } else if (link.bottom > frame.bottom) {
+      nav.scrollTop += link.bottom - frame.bottom + 48;
+    }
+  }, [pathname, collapsed, sections.length]);
 
   return (
-    <aside aria-label="Menu utama" className="flex h-full w-full flex-col">
+    <aside
+      aria-label="Menu utama"
+      className={cn(
+        "flex h-full w-full flex-col",
+        !mobile && "rounded-2xl border border-border bg-surface shadow-card",
+        !mobile && !collapsed && "px-1.5",
+      )}
+    >
       <div
         className={cn(
           "flex h-14 shrink-0 items-center",
@@ -71,7 +107,19 @@ export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggl
         ) : null}
       </div>
 
-      <div className={cn("shrink-0 pb-2", collapsed ? "flex justify-center" : "px-1.5")}>
+      <div className={cn("shrink-0 space-y-2 pb-2", collapsed ? "flex flex-col items-center" : "px-1.5")}>
+        {sections.length > 0 ? (
+          <Tooltip content={todayNavItem.label} disabled={!collapsed} wrapperClassName={collapsed ? "justify-center" : "w-full"}>
+            <SidebarLink
+              active={isNavItemActive(pathname, todayNavItem.to)}
+              collapsed={collapsed}
+              item={todayNavItem}
+              mobile={mobile}
+              onNavigate={onNavigate}
+              sectionId="admin"
+            />
+          </Tooltip>
+        ) : null}
         <Tooltip content={`Cari (${shortcutLabel("K")})`} disabled={!collapsed} wrapperClassName={collapsed ? undefined : "w-full"}>
           <button
             aria-label="Cari halaman atau data"
@@ -102,23 +150,12 @@ export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggl
       </div>
 
       <nav
+        ref={navRef}
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4",
           collapsed ? "space-y-2 px-2" : "space-y-1 px-1.5 pt-1",
         )}
       >
-        {sections.length > 0 ? (
-          <Tooltip content={todayNavItem.label} disabled={!collapsed} wrapperClassName={collapsed ? "justify-center" : "w-full"}>
-            <SidebarLink
-              active={isNavItemActive(pathname, todayNavItem.to)}
-              collapsed={collapsed}
-              item={todayNavItem}
-              mobile={mobile}
-              onNavigate={onNavigate}
-              sectionId="admin"
-            />
-          </Tooltip>
-        ) : null}
         {sections.map((section) => {
           const sectionActive = section.items.some((item) => isNavItemActive(pathname, item.to));
 
@@ -154,7 +191,7 @@ export function Sidebar({ collapsed = false, mobile = false, onNavigate, onToggl
               onToggle={(value) => setSectionOpen(section.id, value)}
               open={
                 section.items.some((item) => item.to === highlightedPage) ||
-                (sectionOpen[section.id] ?? (sectionActive || itemCount <= OPEN_ALL_LIMIT))
+                (sectionOpen[section.id] ?? true)
               }
               pathname={pathname}
               section={section}
@@ -208,9 +245,9 @@ function SidebarSection({
         aria-controls={listId}
         aria-expanded={open}
         className={cn(
-          "group flex w-full items-center gap-2.5 rounded-lg px-2.5 text-left font-medium transition-colors hover:bg-text-primary/[0.05] focus-visible:shadow-focus focus-visible:outline-none",
-          mobile ? "h-11 text-base" : "h-9 text-sm",
-          active ? "text-text-primary" : "text-text-secondary",
+          "group flex w-full items-center gap-2.5 rounded-lg px-2.5 text-left font-bold uppercase tracking-[0.08em] transition-colors hover:bg-text-primary/[0.05] focus-visible:shadow-focus focus-visible:outline-none",
+          mobile ? "h-11 text-sm" : "h-9 text-xs",
+          sectionLabelClassNames[section.id],
         )}
         onClick={() => onToggle(!open)}
         type="button"
@@ -271,7 +308,7 @@ function SidebarLink({
             ? "h-11 gap-3 px-2.5 text-base"
             : "h-9 gap-2.5 px-2.5 text-sm",
         active
-          ? "border-border bg-surface font-medium text-text-primary shadow-xs"
+          ? cn("font-semibold", activeClassNames[sectionId])
           : "text-text-secondary hover:bg-text-primary/[0.05] hover:text-text-primary",
       )}
       data-spot={item.to}

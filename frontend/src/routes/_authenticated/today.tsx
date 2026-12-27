@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, linkOptions, type LinkProps } from "@tanstack/react-router";
-import { CircleCheckBig, RefreshCw } from "lucide-react";
+import { ChevronRight, CircleCheckBig, RefreshCw } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatIDR } from "@/lib/currency";
@@ -167,14 +167,15 @@ function Row({ link, title, detail, aside }: { link: LinkProps; title: string; d
   return (
     <li>
       <Link
-        className="flex items-center justify-between gap-4 rounded-lg px-3 py-2.5 transition-colors hover:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none"
+        className="group flex items-center gap-3 rounded-lg border border-border bg-surface py-2.5 pl-3 pr-2 shadow-xs transition-colors hover:border-module/50 hover:bg-module-light/40 focus-visible:shadow-focus focus-visible:outline-none"
         {...link}
       >
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-text-primary">{title}</span>
           <span className="mt-0.5 block truncate text-xs text-text-secondary">{detail}</span>
         </span>
         <span className="shrink-0 text-right text-xs">{aside}</span>
+        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-text-tertiary transition-colors group-hover:text-module" />
       </Link>
     </li>
   );
@@ -196,7 +197,7 @@ function Tasks({ tasks, now }: { tasks: NonNullable<Today["tasks"]>; now: Date }
       {groups.length === 0 ? (
         <EmptyState
           className="mt-4"
-          description="Tidak ada task milikmu yang telat atau jatuh tempo dalam 7 hari ke depan."
+          description="Tidak ada task yang telat atau jatuh tempo 7 hari ke depan."
           icon={CircleCheckBig}
           title="Semua aman"
         />
@@ -206,7 +207,7 @@ function Tasks({ tasks, now }: { tasks: NonNullable<Today["tasks"]>; now: Date }
             <h3 className={cn("text-sm font-medium", group.tone)}>
               {group.label} <span className="tabular-nums text-text-secondary">{group.items.length}</span>
             </h3>
-            <ul className="-mx-3 mt-1">
+            <ul className="mt-2 space-y-2">
               {group.items.map((task) => (
                 <TaskRow key={task.id} now={now} task={task} />
               ))}
@@ -254,7 +255,7 @@ function Approvals({ approvals, now }: { approvals: TodayApproval[]; now: Date }
             <h3 className="text-sm font-medium text-text-primary">
               {approvalText[group.kind].title} <span className="tabular-nums text-text-secondary">{group.count}</span>
             </h3>
-            <ul className="-mx-3 mt-1">
+            <ul className="mt-2 space-y-2">
               {group.items.map((item, index) => {
                 const days = Math.max(0, -(getCalendarDayDifference(item.since, now) ?? 0));
                 return (
@@ -269,7 +270,7 @@ function Approvals({ approvals, now }: { approvals: TodayApproval[]; now: Date }
               })}
             </ul>
             {group.count > group.items.length ? (
-              <Link className="text-sm font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline" to={approvalText[group.kind].list}>
+              <Link className={cn(buttonVariants({ size: "sm", variant: "outline" }), "mt-2")} to={approvalText[group.kind].list}>
                 Lihat {group.count - group.items.length} lainnya
               </Link>
             ) : null}
@@ -285,7 +286,7 @@ function Leads({ leads }: { leads: NonNullable<Today["leads"]> }) {
     <Section
       action={
         <Link
-          className="shrink-0 text-sm font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
+          className={cn(buttonVariants({ size: "sm", variant: "outline" }), "shrink-0")}
           search={{ follow_up: true }}
           to="/marketing/leads"
         >
@@ -297,7 +298,7 @@ function Leads({ leads }: { leads: NonNullable<Today["leads"]> }) {
       title="Lead perlu follow-up"
     >
       {leads.items.length > 0 ? (
-        <ul className="-mx-3 mt-2">
+        <ul className="mt-3 space-y-2">
           {leads.items.map((lead) => (
             <LeadRow key={lead.id} lead={lead} />
           ))}
@@ -326,7 +327,7 @@ function LeadRow({ lead }: { lead: TodayLead }) {
 function Deadlines({ deadlines }: { deadlines: TodayDeadline[] }) {
   return (
     <Section title="Deadline terdekat">
-      <ul className="-mx-3 mt-2">
+      <ul className="mt-3 space-y-2">
         {deadlines.map((deadline) => (
           <Row
             aside={

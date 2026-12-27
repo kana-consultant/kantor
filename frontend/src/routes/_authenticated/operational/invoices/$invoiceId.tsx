@@ -236,7 +236,7 @@ function InvoicePage() {
                           {[payment.notes, payment.recorded_by_name ? `dicatat ${payment.recorded_by_name}` : null].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-3">
                         <span className="tabular-nums text-text-primary">{money(payment.amount)}</span>
                         {canManage ? (
                           <Button
@@ -244,7 +244,7 @@ function InvoicePage() {
                             onClick={() => setConfirm({ kind: "payment", payment })}
                             size="icon"
                             type="button"
-                            variant="ghost"
+                            variant="dangerSoft"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -299,7 +299,7 @@ function InvoicePage() {
             </DetailList>
             {canManage && (actions.delete || actions.cancel) ? (
               <div className="mt-4 border-t border-border pt-3">
-                <Button onClick={() => setConfirm({ kind: actions.delete ? "delete" : "cancel" })} size="sm" type="button" variant="ghost">
+                <Button onClick={() => setConfirm({ kind: actions.delete ? "delete" : "cancel" })} size="sm" type="button" variant="dangerSoft">
                   {actions.delete ? <Trash2 className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
                   {actions.delete ? "Hapus draf" : "Batalkan invoice"}
                 </Button>

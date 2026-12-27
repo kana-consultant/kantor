@@ -262,7 +262,7 @@ function AdminUsersPage() {
       header: "Aksi",
       align: "right",
       cell: (item) => (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center justify-end gap-1.5">
           {!item.has_employee_profile ? (
             <Button
               disabled={ensureEmployeeMutation.isPending}
@@ -357,12 +357,12 @@ function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Atur role tiap modul, cabut akses tanpa menghapus akun, dan kelola status super admin."
+        description="Role dan akses tiap akun."
         title="Pengguna"
       />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_200px_220px]">
-        <div className="relative">
+      <div className="filter-bar">
+        <div className="filter-search relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
           <Input
             className="pl-10"
@@ -381,7 +381,7 @@ function AdminUsersPage() {
           />
         </div>
         <select
-          className="h-9 rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+          className="field-select"
           onChange={(event) =>
             setFilters((current) => ({
               ...current,
@@ -399,7 +399,7 @@ function AdminUsersPage() {
           ))}
         </select>
         <select
-          className="h-9 rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+          className="field-select"
           onChange={(event) =>
             setFilters((current) => ({
               ...current,
@@ -529,7 +529,7 @@ function AdminUsersPage() {
                   Role
                 </label>
                 <select
-                  className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+                  className="h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
                   id="user-role"
                   onChange={(event) => setSelectedRoleID(event.target.value)}
                   value={selectedRoleID}

@@ -371,7 +371,7 @@ function ProjectWorkspacePage() {
                           }
                           size="sm"
                           type="button"
-                          variant="ghost"
+                          variant="dangerSoft"
                         >
                           <UserMinus className="h-4 w-4" />
                           Keluarkan
@@ -574,7 +574,7 @@ function AddMemberModal({
           ) : (
             <div className="relative" ref={dropdownRef}>
               <input
-                className="flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary"
+                className="flex h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary"
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setDropdownOpen(true);
@@ -621,7 +621,7 @@ function AddMemberModal({
         <div className="space-y-2">
           <label className="text-sm font-semibold text-text-primary">Peran di project</label>
           <select
-            className="flex h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary"
+            className="flex h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary"
             onChange={(e) => setRole(e.target.value)}
             value={role}
           >

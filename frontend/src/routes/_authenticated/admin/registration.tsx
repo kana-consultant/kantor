@@ -140,7 +140,7 @@ function AdminRegistrationPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        description="Kelola kode registrasi dan domain email yang diizinkan untuk self-registration."
+        description="Kode dan domain email yang boleh mendaftar."
         title="Pengaturan Registrasi"
       />
 

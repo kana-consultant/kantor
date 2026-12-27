@@ -1,10 +1,11 @@
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
 
 import { PermissionGate } from "@/components/shared/permission-gate";
 import { ProtectedAvatar } from "@/components/shared/protected-avatar";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,6 @@ import type {
 	KanbanColumn,
 	KanbanTaskListItem,
 } from "@/types/kanban";
-import type { ProjectPriority } from "@/types/project";
 
 export interface KanbanColumnCardProps {
 	column: KanbanColumn;
@@ -51,63 +51,62 @@ export function KanbanColumnCard(props: KanbanColumnCardProps) {
 
 	return (
 		<div
-			className="w-[min(82vw,288px)] shrink-0 md:w-[288px]"
+			className="w-[min(82vw,320px)] shrink-0 md:w-[320px]"
 			ref={sortable.setNodeRef}
 			style={style}>
 			<div
 				className={cn(
-					"flex h-full min-h-[420px] flex-col rounded-xl border border-transparent bg-surface-muted p-2 transition-colors duration-150",
+					"flex h-full min-h-[420px] flex-col rounded-2xl border border-border bg-surface p-3 shadow-card transition-colors duration-150 md:p-4",
 					sortable.isDragging && "opacity-60",
 					droppable.isOver && "border-ops/50 bg-ops-light",
 				)}
 				ref={droppable.setNodeRef}>
-				<div className="flex min-h-9 items-center justify-between gap-1">
-					<div className="flex min-w-0 items-center gap-2">
+				<div className="flex items-center justify-between gap-2">
+					<div className="flex min-w-0 items-center gap-2.5">
 						<button
 							{...sortable.attributes}
 							{...sortable.listeners}
 							aria-label={`Geser kolom ${props.column.name}`}
-							className="-mr-1 flex h-8 w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-text-tertiary transition-colors hover:text-text-primary focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing"
-							title="Geser kolom"
+							className="flex h-8 shrink-0 cursor-grab items-center rounded-md border border-border bg-surface-muted px-2 text-[11px] font-bold uppercase tracking-[0.08em] text-text-secondary shadow-xs transition-colors hover:border-ops/40 hover:text-ops focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing"
 							type="button">
-							<GripVertical className="h-4 w-4" />
+							Geser
 						</button>
-						<span
-							aria-hidden="true"
-							className="h-2 w-2 shrink-0 rounded-full"
-							style={{ backgroundColor: props.column.color ?? "#94A3B8" }}
-						/>
-						<h3
-							className="truncate text-sm font-semibold text-text-primary"
-							title={props.column.name}>
-							{props.column.name}
-						</h3>
-						<span className="text-sm tabular-nums text-text-secondary">
-							{props.totalTasks}
-							<span className="sr-only"> task</span>
-						</span>
+						<div className="min-w-0">
+							<div className="flex items-center gap-2">
+								<span
+									aria-hidden="true"
+									className="h-2.5 w-2.5 shrink-0 rounded-full"
+									style={{ backgroundColor: props.column.color ?? "#94A3B8" }}
+								/>
+								<h3
+									className="truncate text-sm font-semibold text-text-primary"
+									title={props.column.name}>
+									{props.column.name}
+								</h3>
+							</div>
+							<p className="text-xs font-medium tabular-nums text-text-tertiary">{props.totalTasks} task</p>
+						</div>
 					</div>
 
 					<PermissionGate permission={permissions.operationalColumnManage}>
-						<div className="flex shrink-0">
+						<div className="flex shrink-0 gap-1.5">
 							<Button
 								aria-label={`Edit kolom ${props.column.name}`}
-								className="h-8 w-8 text-text-tertiary hover:text-text-primary"
+								className="h-8 px-2.5 text-xs"
 								onClick={props.onEditColumn}
-								size="icon"
-								title="Edit kolom"
+								size="xs"
 								type="button"
-								variant="ghost">
-								<Pencil className="h-4 w-4" />
+								variant="secondary">
+								Edit
 							</Button>
 							<Button
 								aria-label={`Hapus kolom ${props.column.name}`}
-								className="h-8 w-8 text-text-tertiary hover:text-error"
+								className="h-8 w-8"
 								onClick={props.onDeleteColumn}
 								size="icon"
 								title="Hapus kolom"
 								type="button"
-								variant="ghost">
+								variant="dangerSoft">
 								<Trash2 className="h-4 w-4" />
 							</Button>
 						</div>
@@ -115,7 +114,7 @@ export function KanbanColumnCard(props: KanbanColumnCardProps) {
 				</div>
 
 				<div
-					className="mt-1 max-h-[max(460px,60dvh)] flex-1 space-y-2 overflow-y-auto"
+					className="-mx-2 mt-3 max-h-[max(460px,60dvh)] flex-1 space-y-3 overflow-y-auto px-2 pb-4 pt-1"
 					onScroll={(event) => {
 						const el = event.currentTarget;
 						if (
@@ -139,7 +138,7 @@ export function KanbanColumnCard(props: KanbanColumnCardProps) {
 					</SortableContext>
 
 					{props.tasks.length === 0 && !props.isLoadingTasks ? (
-						<p className="px-2 py-8 text-center text-sm text-text-secondary">
+						<p className="rounded-xl border border-dashed border-border-strong bg-surface-muted/50 px-4 py-8 text-center text-sm text-text-secondary">
 							Belum ada task di kolom ini
 						</p>
 					) : null}
@@ -153,36 +152,30 @@ export function KanbanColumnCard(props: KanbanColumnCardProps) {
 
 				<PermissionGate permission={permissions.operationalTaskCreate}>
 					<form
-						className="mt-2 space-y-1"
+						className="mt-2 space-y-3 rounded-xl border border-border bg-surface-muted p-3"
 						onSubmit={(event) => {
 							event.preventDefault();
 							props.onQuickAdd();
 						}}>
-						<div className="flex gap-1.5">
-							<Input
-								aria-label={`Task baru di ${props.column.name}`}
-								onChange={(event) => props.onQuickDraftChange(event.target.value)}
-								placeholder="Tambahkan task cepat"
-								value={props.quickDraft}
-							/>
+						<Input
+							aria-label={`Task baru di ${props.column.name}`}
+							onChange={(event) => props.onQuickDraftChange(event.target.value)}
+							placeholder="Tambahkan task cepat"
+							value={props.quickDraft}
+						/>
+						<div className="flex gap-2">
+							<Button className="flex-1 px-3" size="sm" type="submit">
+								Tambah cepat
+							</Button>
 							<Button
-								aria-label="Tambah cepat"
-								className="shrink-0"
-								size="icon"
-								title="Tambah cepat"
-								type="submit"
+								className="flex-1 px-3"
+								onClick={props.onTaskCreate}
+								size="sm"
+								type="button"
 								variant="outline">
-								<Plus className="h-4 w-4" />
+								Form lengkap
 							</Button>
 						</div>
-						<Button
-							className="w-full"
-							onClick={props.onTaskCreate}
-							size="sm"
-							type="button"
-							variant="ghost">
-							Form lengkap
-						</Button>
 					</form>
 				</PermissionGate>
 			</div>
@@ -212,19 +205,34 @@ export function KanbanTaskCard({
 			style={style}>
 			<Card
 				className={cn(
-					"cursor-pointer p-3 shadow-xs transition-colors duration-150 hover:border-border-strong",
-					sortable.isDragging && "opacity-50",
+					"cursor-pointer rounded-xl border-transparent bg-surface p-4 shadow-task transition-shadow duration-150 hover:shadow-task-hover dark:bg-surface-muted",
+					sortable.isDragging && "opacity-60 ring-2 ring-ops",
 				)}
 				onClick={onClick}>
-				<div className="flex items-start justify-between gap-2">
-					<h4 className="min-w-0 break-words text-sm font-semibold leading-snug text-text-primary">
-						{task.title}
-					</h4>
+				<div className="flex items-start justify-between gap-3">
+					<div className="min-w-0">
+						<div className="mb-2 flex flex-wrap items-center gap-1.5">
+							<StatusBadge status={task.priority} variant="priority" />
+							{task.label ? (
+								<span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 dark:bg-surface text-xs font-semibold text-text-secondary">
+									{task.label}
+								</span>
+							) : null}
+							{task.assigned_via === "auto" ? (
+								<span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 dark:bg-surface text-xs font-semibold text-text-secondary">
+									otomatis
+								</span>
+							) : null}
+						</div>
+						<h4 className="break-words text-sm font-semibold leading-snug text-text-primary">
+							{task.title}
+						</h4>
+					</div>
 					<button
 						{...sortable.attributes}
 						{...sortable.listeners}
 						aria-label={`Pindahkan task ${task.title}`}
-						className="-mr-1.5 -mt-1 flex h-7 w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-text-tertiary transition-colors hover:text-text-primary focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing"
+						className="flex h-8 w-8 shrink-0 cursor-grab items-center justify-center rounded-lg border border-border bg-surface-muted text-text-tertiary dark:bg-surface transition-colors hover:border-ops/40 hover:bg-ops-light hover:text-ops focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing"
 						onClick={(event) => event.stopPropagation()}
 						title="Pindahkan task"
 						type="button">
@@ -238,24 +246,13 @@ export function KanbanTaskCard({
 					</p>
 				) : null}
 
-				<div className="mt-2 flex flex-wrap items-center gap-1.5">
-					<PriorityBadge priority={task.priority} />
-					{task.label ? (
-						<span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-text-primary">
-							{task.label}
-						</span>
-					) : null}
-					{task.assigned_via === "auto" ? (
-						<span className="text-xs text-text-secondary">otomatis</span>
-					) : null}
-				</div>
-
-				<div className="mt-2.5 flex items-center justify-between gap-3 text-xs text-text-secondary">
-					<div className="flex min-w-0 items-center gap-1.5">
+				<div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3 text-xs text-text-secondary">
+					<div className="flex min-w-0 items-center gap-2 font-medium">
 						<ProtectedAvatar
 							alt={task.assignee_name ?? ""}
 							avatarUrl={task.avatar_url}
-							className="h-5 w-5"
+							className="h-6 w-6"
+							fallbackClassName="bg-ops text-module-on"
 							iconClassName="h-3 w-3"
 						/>
 						<span className="truncate">{task.assignee_name ?? "Belum ada PIC"}</span>
@@ -271,9 +268,9 @@ export function KanbanTaskCard({
 
 export function TaskOverlay({ task }: { task: KanbanTaskListItem }) {
 	return (
-		<div className="w-[min(82vw,288px)] md:w-[288px]">
-			<Card className="border-ops p-3 shadow-lg">
-				<PriorityBadge priority={task.priority} />
+		<div className="w-[min(82vw,320px)] md:w-[320px]">
+			<Card className="rotate-2 border-ops p-4 shadow-xl">
+				<StatusBadge status={task.priority} variant="priority" />
 				<p className="mt-2 text-sm font-semibold text-text-primary leading-tight">
 					{task.title}
 				</p>
@@ -290,8 +287,8 @@ export function ColumnOverlay({
 	taskCount: number;
 }) {
 	return (
-		<div className="w-[min(82vw,288px)] md:w-[288px]">
-			<Card className="border-ops p-3 shadow-lg">
+		<div className="w-[min(82vw,320px)] md:w-[320px]">
+			<Card className="rotate-2 border-ops p-4 shadow-xl">
 				<div className="flex items-center gap-2">
 					<span
 						className="h-2 w-2 rounded-full"
@@ -302,38 +299,9 @@ export function ColumnOverlay({
 					</p>
 				</div>
 				<p className="mt-1 text-xs font-medium text-text-tertiary">
-					{taskCount} tasks
+					{taskCount} task
 				</p>
 			</Card>
 		</div>
-	);
-}
-
-function PriorityBadge({ priority }: { priority: ProjectPriority }) {
-	const tone =
-		priority === "critical"
-			? "bg-priority-critical-bg text-priority-critical"
-			: priority === "high"
-				? "bg-priority-high-bg text-priority-high"
-				: priority === "medium"
-					? "bg-priority-medium-bg text-priority-medium"
-					: "bg-surface-muted text-text-secondary border border-border";
-	const label =
-		priority === "critical"
-			? "kritis"
-			: priority === "high"
-				? "tinggi"
-				: priority === "medium"
-					? "sedang"
-					: "rendah";
-
-	return (
-		<span
-			className={cn(
-				"rounded-md px-2 py-0.5 text-xs font-medium",
-				tone,
-			)}>
-			{label}
-		</span>
 	);
 }

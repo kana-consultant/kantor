@@ -53,7 +53,7 @@ const BOARD = '#konten [data-spot="board"]';
 const FIRST_CARD = `${BOARD} [data-card]`;
 const FIRST_CAMPAIGN = `${BOARD} [id^="campaign-card-"]`;
 const STATS = "#konten .stat-strip";
-const FILTERS = "#konten .filter-bar";
+const FILTERS = "#konten :is(.filter-bar, .filter-panel)";
 const TABLE = "#konten .table-shell";
 const INVOICE_ITEMS = '[data-modal-root="open"] section[aria-label="Item invoice"]';
 

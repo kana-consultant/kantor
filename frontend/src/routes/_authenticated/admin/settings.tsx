@@ -439,7 +439,7 @@ function AdminSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Atur akses awal pengguna baru, profil karyawan otomatis, email, dan pengingat."
+        description="Akun baru, email, dan pengingat."
         title="Pengaturan"
       />
 
@@ -477,7 +477,7 @@ function AdminSettingsPage() {
                 Role
               </label>
               <select
-                className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+                className="h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
                 disabled={!canManageSettings}
                 id="default-role"
                 onChange={(event) => setSelectedDefaultRoleID(event.target.value)}
@@ -584,7 +584,7 @@ function AdminSettingsPage() {
               Departemen default
             </label>
             <select
-              className="h-9 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+              className="h-10 w-full rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
               disabled={!canManageSettings || !autoCreateEmployeeEnabled}
               id="default-department"
               onChange={(event) => setDefaultDepartmentID(event.target.value || null)}

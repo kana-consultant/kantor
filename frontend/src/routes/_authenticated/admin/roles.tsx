@@ -296,7 +296,7 @@ function AdminRolesPage() {
       header: "Aksi",
       align: "right",
       cell: (role) => (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center justify-end gap-1.5">
           <Button
             size="xs"
             type="button"
@@ -324,7 +324,7 @@ function AdminRolesPage() {
           <Button
             size="xs"
             type="button"
-            variant="ghost"
+            variant="dangerSoft"
             disabled={role.is_system || role.users_count > 0}
             onClick={() => setDeleteTarget(role)}
           >
@@ -354,7 +354,7 @@ function AdminRolesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Buat role sendiri, ubah izin role bawaan, dan kelola akses tiap modul."
+        description="Siapa boleh melihat dan mengubah apa."
         title="Role"
       >
         {canManageRoles ? (
@@ -365,8 +365,8 @@ function AdminRolesPage() {
         ) : null}
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_180px_180px]">
-        <div className="relative">
+      <div className="filter-bar">
+        <div className="filter-search relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
           <Input
             className="pl-10"
@@ -384,7 +384,7 @@ function AdminRolesPage() {
           />
         </div>
         <select
-          className="h-9 rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+          className="field-select"
           onChange={(event) =>
             setFilters((current) => ({
               ...current,
@@ -401,7 +401,7 @@ function AdminRolesPage() {
           <option value="false">Custom</option>
         </select>
         <select
-          className="h-9 rounded-lg border border-border-strong bg-input px-3 text-sm text-text-primary outline-none transition-all focus:border-module focus:shadow-field"
+          className="field-select"
           onChange={(event) =>
             setFilters((current) => ({
               ...current,

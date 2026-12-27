@@ -101,7 +101,7 @@ function WABroadcastPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Kelola WhatsApp broadcast, template pesan, dan jadwal pengiriman otomatis."
+        description="Pesan, template, dan jadwal kirim."
         title="WA Broadcast"
       />
 
@@ -513,7 +513,7 @@ function TemplatesTab() {
       header: "Aksi",
       align: "right",
       cell: (template) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex justify-end gap-1.5">
           <Button
             className="h-8 w-8"
             onClick={() => void handlePreview(template)}
@@ -538,12 +538,12 @@ function TemplatesTab() {
           ) : null}
           {canManage && !template.is_system ? (
             <Button
-              className="h-8 w-8 text-error hover:text-error"
+              className="h-8 w-8"
               onClick={() => setTemplateToDelete(template)}
               size="icon"
               title="Hapus"
               type="button"
-              variant="ghost"
+              variant="dangerSoft"
             >
               <Trash2 className="h-4 w-4" />
             </Button>
@@ -960,7 +960,7 @@ function SchedulesTab() {
       header: "Aksi",
       align: "right",
       cell: (schedule) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex justify-end gap-1.5">
           {canManage ? (
             <>
               <Button
@@ -984,12 +984,12 @@ function SchedulesTab() {
                 <Pencil className="h-4 w-4" />
               </Button>
               <Button
-                className="h-8 w-8 text-error hover:text-error"
+                className="h-8 w-8"
                 onClick={() => setScheduleAction({ kind: "delete", schedule })}
                 size="icon"
                 title="Hapus"
                 type="button"
-                variant="ghost"
+                variant="dangerSoft"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

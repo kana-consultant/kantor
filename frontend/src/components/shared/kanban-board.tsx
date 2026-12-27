@@ -341,7 +341,7 @@ export function KanbanBoard({ projectId, members, initialTaskId, onInitialTaskCl
 				className="flex gap-3 overflow-hidden">
 				{[0, 1, 2, 3].map((index) => (
 					<Skeleton
-						className="h-[420px] w-[min(82vw,288px)] shrink-0 rounded-xl"
+						className="h-[420px] w-[min(82vw,320px)] shrink-0 rounded-2xl"
 						key={index}
 					/>
 				))}
@@ -387,7 +387,7 @@ export function KanbanBoard({ projectId, members, initialTaskId, onInitialTaskCl
 					{/* No negative margin: the page <section> clips anything wider than
 					    itself, which hid the last column's edge and the end of the scrollbar.
 					    pr-3 keeps the last column clear of the page's overlay scrollbar. */}
-					<div className="relative overflow-x-auto pb-3" data-spot="board">
+					<div className="relative -mb-5 overflow-x-auto pb-8" data-spot="board">
 						<div className="flex min-w-max gap-3 pr-3">
 							{columns
 								.filter(

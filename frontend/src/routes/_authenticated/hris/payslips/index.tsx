@@ -288,7 +288,7 @@ function PayslipsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Buat draf slip dari data gaji, bonus yang disetujui, dan reimbursement yang sudah dibayar. Periksa pratinjau PDF, lalu kirim ke email login karyawan."
+        description="Buat draf, cek PDF-nya, lalu kirim ke email karyawan."
         title={<>Slip Gaji {formatPayslipPeriod(year, month)}</>}
       >
         <MonthYearPicker current={today} onChange={setPeriod} value={{ year, month }} yearsBack={PAYSLIP_YEARS_BACK} />
@@ -329,27 +329,27 @@ function PayslipsPage() {
       ) : null}
 
       <div className="stat-strip">
-        <StatCard helper="Karyawan aktif/probation periode ini" icon={Users} label="Total" tone="hr" value={String(summary?.total ?? 0)} />
+        <StatCard icon={Users} label="Total" tone="hr" value={String(summary?.total ?? 0)} />
         <StatCard
-          helper={summary && summary.blocked > 0 ? `${summary.blocked} diblokir data gaji` : "Belum ada draf"}
+          helper={summary && summary.blocked > 0 ? `${summary.blocked} diblokir data gaji` : undefined}
           icon={FileClock}
           label="Belum dibuat"
           tone="warning"
           value={String(summary?.not_generated ?? 0)}
         />
-        <StatCard helper="Siap diperiksa dan dikirim" icon={FilePen} label="Draf" tone="info" value={String(summary?.draft ?? 0)} />
-        <StatCard helper="Email slip terkirim" icon={MailCheck} label="Terkirim" tone="success" value={String(summary?.sent ?? 0)} />
-        <StatCard helper="PDF atau email gagal" icon={TriangleAlert} label="Gagal" tone="error" value={String(summary?.failed ?? 0)} />
+        <StatCard icon={FilePen} label="Draf" tone="info" value={String(summary?.draft ?? 0)} />
+        <StatCard icon={MailCheck} label="Terkirim" tone="success" value={String(summary?.sent ?? 0)} />
+        <StatCard helper="PDF atau email" icon={TriangleAlert} label="Gagal" tone="error" value={String(summary?.failed ?? 0)} />
       </div>
 
       <section className="space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative w-full sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
               <Input
                 aria-label="Cari karyawan"
-                className="h-9 pl-9"
+                className="pl-9"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Cari nama, kode, nomor slip"
                 value={query}

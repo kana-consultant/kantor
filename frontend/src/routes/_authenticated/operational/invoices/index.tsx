@@ -106,7 +106,7 @@ function InvoicesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Tagihan ke klien, dari draf sampai lunas. Bisa dibuat langsung dari milestone di SOW." title="Invoice">
+      <PageHeader description="Tagihan ke klien, dari draf sampai lunas." title="Invoice">
         {canManage ? (
           <Button onClick={() => setCreateOpen(true)} type="button" variant="ops">
             <Plus className="h-4 w-4" />
@@ -123,7 +123,7 @@ function InvoicesPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
             <Input
               aria-label="Cari invoice"
-              className="h-9 pl-9"
+              className="pl-9"
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Cari judul, nomor, atau klien"
               value={query}

@@ -81,7 +81,6 @@ function HrisOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Karyawan aktif, langganan berjalan, arus kas, dan reimbursement terbaru dalam satu layar."
         title="Ringkasan HRIS"
       >
         <Button onClick={() => void navigate({ to: "/hris/employees" })}>Buka karyawan</Button>
@@ -97,7 +96,7 @@ function HrisOverviewPage() {
 
       <div className="stat-strip">
         <StatCard
-          helper="Karyawan berstatus aktif."
+          helper="Berstatus aktif"
           icon={Users}
           label="Total karyawan"
           tone="hr"
@@ -105,7 +104,7 @@ function HrisOverviewPage() {
         />
         {canViewSalary && (
           <StatCard
-            helper="Total gaji bersih per bulan seluruh karyawan aktif."
+            helper="Bersih, per bulan"
             icon={Wallet}
             label="Total gaji"
             mono
@@ -117,7 +116,7 @@ function HrisOverviewPage() {
           helper={
             canViewSubscription
               ? `${formatIDR(overview.active_subscription_monthly_cost)} per bulan`
-              : "Langganan aktif saat ini."
+              : undefined
           }
           icon={CreditCard}
           label="Langganan aktif"
@@ -126,9 +125,9 @@ function HrisOverviewPage() {
         />
         {canViewFinance && (
           <StatCard
-            helper="Pemasukan dikurangi pengeluaran bulan ini."
+            helper="Pemasukan − pengeluaran"
             icon={Landmark}
-            label="Bersih per bulan"
+            label="Bersih bulan ini"
             mono
             tone={monthlyNetTone}
             value={formatIDR(overview.monthly_net)}
@@ -136,7 +135,7 @@ function HrisOverviewPage() {
         )}
         {canViewReimbursement && (
           <StatCard
-            helper={`${formatIDR(overview.monthly_reimbursement_total)} diajukan bulan ini`}
+            helper={`${formatIDR(overview.monthly_reimbursement_total)} bulan ini`}
             icon={Receipt}
             label="Reimbursement menunggu"
             tone="warning"

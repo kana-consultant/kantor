@@ -45,13 +45,14 @@ import {
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { backLinkClass } from "@/components/shared/detail-list";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRBAC } from "@/hooks/use-rbac";
 import { triggerDownload } from "@/lib/download";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 import {
   contractsKeys,
   downloadContractDocx,
@@ -295,7 +296,7 @@ function ContractDetailPage() {
           <div className="flex flex-wrap gap-3 text-sm">
             {detail.previous_contract_id ? (
               <Link
-                className="inline-flex items-center gap-1.5 font-semibold text-hr hover:underline"
+                className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-auto min-h-9 whitespace-normal py-1.5 text-left")}
                 params={{ contractId: detail.previous_contract_id }}
                 to="/hris/contracts/$contractId"
               >
@@ -306,7 +307,7 @@ function ContractDetailPage() {
             ) : null}
             {detail.renewed_by_id ? (
               <Link
-                className="inline-flex items-center gap-1.5 font-semibold text-hr hover:underline"
+                className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-auto min-h-9 whitespace-normal py-1.5 text-left")}
                 params={{ contractId: detail.renewed_by_id }}
                 to="/hris/contracts/$contractId"
               >
@@ -416,13 +417,12 @@ function ContractDetailPage() {
           ) : null}
           {canManage && cancellable ? (
             <Button
-              className="text-error hover:text-error"
               data-testid="contract-action-cancel"
               disabled={sendBusy}
               onClick={() => setDialog("cancel")}
               size="sm"
               type="button"
-              variant="ghost"
+              variant="dangerSoft"
             >
               <Ban className="h-4 w-4" />
               Batalkan

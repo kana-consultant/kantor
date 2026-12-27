@@ -80,7 +80,7 @@ export function WhatsNewPanel({
             <h2 className="text-base font-semibold" id="whats-new-title">
               Yang baru di KANTOR
             </h2>
-            <p className="mt-0.5 text-sm text-text-secondary">Tampilan baru, menu berbahasa Indonesia.</p>
+            <p className="mt-0.5 text-sm text-text-secondary">Menunya berbahasa Indonesia, fiturnya nambah.</p>
           </div>
           <Button aria-label="Tutup" onClick={onClose} size="icon" variant="ghost">
             <X className="h-4 w-4" />

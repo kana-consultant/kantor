@@ -119,7 +119,7 @@ function KasbonPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description={seesAll ? "Pinjaman karyawan dan utang kantor ke pihak luar: pengajuan, persetujuan, pencairan, sampai cicilan terakhir, lengkap dengan bukti transfer." : "Ajukan kasbon ke kantor dan pantau sisa cicilanmu. Bukti pencairan dan setiap cicilan tersimpan di sini."}
+        description={seesAll ? "Pinjaman karyawan dan utang kantor ke pihak luar." : "Ajukan kasbon dan pantau sisa cicilanmu."}
         title="Kasbon"
       >
         {canManage ? (
@@ -148,10 +148,8 @@ function KasbonPage() {
           <StatCard
             helper={
               summary.pending_repayments > 0
-                ? `+ ${summary.pending_repayments} bukti cicilan menunggu verifikasi`
-                : summary.self
-                  ? "Pengajuan yang belum ditinjau HR"
-                  : "Perlu disetujui atau ditolak"
+                ? `+ ${summary.pending_repayments} bukti cicilan`
+                : undefined
             }
             icon={Clock3}
             label="Menunggu persetujuan"
@@ -159,7 +157,7 @@ function KasbonPage() {
             value={String(summary.pending_requests)}
           />
           <StatCard
-            helper="Disetujui, dana belum ditransfer"
+            helper="Sudah disetujui"
             icon={Wallet}
             label="Belum dicairkan"
             tone="info"
@@ -190,12 +188,12 @@ function KasbonPage() {
       ) : null}
 
       <section className="space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative w-full lg:max-w-xs">
+        <div className="filter-bar">
+          <div className="filter-search relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
             <Input
               aria-label="Cari kasbon"
-              className="h-9 pl-9"
+              className="pl-9"
               onChange={(event) => {
                 setQuery(event.target.value);
                 if (search.page) setSearch({});
@@ -204,7 +202,7 @@ function KasbonPage() {
               value={query}
             />
           </div>
-          <div className="w-full lg:w-[240px]">
+          <div>
             <Select
               aria-label="Filter status"
               onValueChange={(value) => setSearch({ status: (value || undefined) as DebtStatus | undefined })}

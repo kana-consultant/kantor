@@ -133,7 +133,7 @@ const serverFieldMap: Record<string, keyof IdentityFormInput> = {
 
 const inputClass = "focus-visible:border-hr focus-visible:ring-hr/10";
 const selectClass =
-  "flex h-9 w-full rounded-lg border border-border-strong bg-input px-3.5 text-sm text-text-primary outline-none transition-all duration-150 focus-visible:border-hr focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
+  "flex h-10 w-full rounded-lg border border-border-strong bg-input px-3.5 text-sm text-text-primary outline-none transition-all duration-150 focus-visible:border-hr focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
 const textareaClass =
   "min-h-24 w-full rounded-lg border border-border-strong bg-input px-3.5 py-2 text-sm text-text-primary outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-hr focus-visible:bg-surface focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-text-tertiary";
 

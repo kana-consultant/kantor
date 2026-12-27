@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ChevronRight, Globe, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ChevronRight, Globe, Pencil, Plus, RefreshCw, Trash2, CalendarClock, CalendarX, TriangleAlert } from "lucide-react";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { StatCard } from "@/components/shared/stat-card";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -75,7 +76,7 @@ function DomainListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Daftar domain, pengingat perpanjangan, cek DNS, dan sinkron WHOIS. Klik domain untuk detail."
+        description="Masa aktif dan status DNS semua domain."
         title="Domain"
       >
         <Button variant="ghost" size="sm" onClick={() => listQuery.refetch()}>
@@ -89,10 +90,10 @@ function DomainListPage() {
       </PageHeader>
 
       <div className="stat-strip">
-        <SummaryCard label="Total" value={totals.total} tone="neutral" />
-        <SummaryCard label="Habis ≤30 hari" value={totals.expiringSoon} tone="warning" />
-        <SummaryCard label="DNS Down" value={totals.dnsDown} tone="error" />
-        <SummaryCard label="Kedaluwarsa" value={totals.expired} tone="error" />
+        <StatCard icon={Globe} label="Total" value={String(totals.total)} />
+        <StatCard icon={CalendarClock} label="Habis ≤30 hari" tone="warning" value={String(totals.expiringSoon)} />
+        <StatCard icon={TriangleAlert} label="DNS Down" tone="error" value={String(totals.dnsDown)} />
+        <StatCard icon={CalendarX} label="Kedaluwarsa" tone="error" value={String(totals.expired)} />
       </div>
 
       <div className="filter-bar">
@@ -180,20 +181,6 @@ function aggregate(domains: Domain[]) {
   return { total: domains.length, expiringSoon, dnsDown, expired };
 }
 
-function SummaryCard({ label, value, tone }: { label: string; value: number; tone: "neutral" | "warning" | "error" }) {
-  const toneCls: Record<typeof tone, string> = {
-    neutral: "text-text-primary",
-    warning: "text-warning",
-    error: "text-error",
-  };
-  return (
-    <Card className="p-4">
-      <div className="text-sm text-text-secondary">{label}</div>
-      <div className={cn("mt-2 text-xl font-semibold sm:text-2xl", value > 0 ? toneCls[tone] : "text-text-primary")}>{value}</div>
-    </Card>
-  );
-}
-
 function DomainCard({
   domain, canEdit, canDelete, onEdit, onDelete,
 }: {
@@ -255,19 +242,19 @@ function DomainCard({
         <Link
           to="/operational/domains/$domainID"
           params={{ domainID: domain.id }}
-          className="inline-flex items-center text-xs font-medium text-info hover:underline"
+          className={buttonVariants({ size: "sm", variant: "row" })}
         >
-          Buka detail <ChevronRight className="h-3 w-3" />
+          Buka detail <ChevronRight className="h-4 w-4" />
         </Link>
-        <div className="flex gap-1">
+        <div className="flex gap-1.5">
           {canEdit && (
             <Button variant="ghost" size="sm" onClick={onEdit} title="Edit domain">
               <Pencil className="h-4 w-4" />
             </Button>
           )}
           {canDelete && (
-            <Button variant="ghost" size="sm" onClick={onDelete} title="Hapus domain">
-              <Trash2 className="h-4 w-4 text-error" />
+            <Button variant="dangerSoft" size="sm" onClick={onDelete} title="Hapus domain">
+              <Trash2 className="h-4 w-4" />
             </Button>
           )}
         </div>

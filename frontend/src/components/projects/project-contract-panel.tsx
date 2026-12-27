@@ -151,11 +151,11 @@ export function ProjectContractPanel({ projectId }: { projectId: string }) {
             header: "",
             align: "right" as const,
             cell: (revision: ProjectRevision) => (
-              <div className="flex justify-end gap-1">
+              <div className="flex justify-end gap-1.5">
                 <Button onClick={() => setRevisionForm({ revision })} size="sm" type="button" variant="ghost">
                   Edit
                 </Button>
-                <Button onClick={() => setDeleting(revision)} size="sm" type="button" variant="ghost">
+                <Button onClick={() => setDeleting(revision)} size="sm" type="button" variant="dangerSoft">
                   Hapus
                 </Button>
               </div>

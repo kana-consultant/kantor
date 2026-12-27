@@ -153,9 +153,9 @@ function ProjectsListPage() {
       header: "Aksi",
       align: "right",
       cell: (project) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex justify-end gap-1.5">
           <Link
-            className={buttonVariants({ size: "sm", variant: "outline" })}
+            className={buttonVariants({ size: "sm", variant: "row" })}
             params={{ projectId: project.id }}
             search={{ view: "board" }}
             to="/operational/projects/$projectId"
@@ -176,7 +176,7 @@ function ProjectsListPage() {
               onClick={() => setProjectToDelete(project)}
               size="sm"
               type="button"
-              variant="ghost"
+              variant="dangerSoft"
             >
               Hapus
             </Button>
@@ -189,7 +189,7 @@ function ProjectsListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Pantau project aktif, buka board langsung, atau atur konfigurasi project dari satu tempat."
+        description="Klik Buka untuk masuk ke board-nya."
         title="Project"
       >
         <PermissionGate permission={permissions.operationalProjectView}>

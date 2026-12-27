@@ -446,7 +446,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           aria-label={labelledBy ? undefined : ariaLabel}
           aria-labelledby={labelledBy}
           className={cn(
-            "flex h-9 w-full items-center justify-between gap-3 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:text-base rounded-lg border border-border-strong bg-input px-3.5 py-2 text-left text-sm text-text-primary shadow-none outline-none transition-all duration-150 hover:border-text-tertiary/60 focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary disabled:opacity-60 aria-[invalid=true]:border-error",
+            "flex h-10 w-full items-center justify-between gap-3 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:text-base rounded-lg border border-border-strong bg-input px-3.5 py-2 text-left text-sm text-text-primary shadow-none outline-none transition-all duration-150 hover:border-text-tertiary/60 focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-tertiary disabled:opacity-60 aria-[invalid=true]:border-error",
             triggerClassName,
           )}
           disabled={disabled}

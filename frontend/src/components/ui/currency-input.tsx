@@ -25,8 +25,8 @@ const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputProps>(
         {...props}
         className={cn(
           variant === "field"
-            ? cn(inputBaseClassName, "h-9 py-1.5 pl-9 pr-3 tabular-nums")
-            : "flex h-9 w-full rounded-lg border border-border-strong bg-input py-2 pl-10 pr-3 text-sm tabular-nums text-text-primary shadow-none outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:text-text-tertiary",
+            ? cn(inputBaseClassName, "h-10 py-1.5 pl-9 pr-3 tabular-nums")
+            : "flex h-10 w-full rounded-lg border border-border-strong bg-input py-2 pl-10 pr-3 text-sm tabular-nums text-text-primary shadow-none outline-none transition-all duration-150 placeholder:text-text-tertiary focus-visible:border-module focus-visible:shadow-field disabled:cursor-not-allowed disabled:text-text-tertiary",
           className,
         )}
         inputMode="numeric"

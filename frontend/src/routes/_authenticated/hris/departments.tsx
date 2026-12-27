@@ -120,7 +120,7 @@ function DepartmentsPage() {
       header: "Aksi",
       align: "right",
       cell: (department) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex justify-end gap-1.5">
           <PermissionGate permission={permissions.hrisDepartmentEdit}>
             <Button onClick={() => setEditingDepartment(department)} size="sm" variant="outline">
               Edit
@@ -131,7 +131,7 @@ function DepartmentsPage() {
               disabled={deleteMutation.isPending && deleteMutation.variables === department.id}
               onClick={() => setDepartmentToDelete(department)}
               size="sm"
-              variant="ghost"
+              variant="dangerSoft"
             >
               Hapus
             </Button>
@@ -144,7 +144,7 @@ function DepartmentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Atur departemen, fungsinya, dan kepala departemennya."
+        description="Tim dan kepala departemennya."
         title="Departemen"
       >
         <PermissionGate permission={permissions.hrisDepartmentCreate}>

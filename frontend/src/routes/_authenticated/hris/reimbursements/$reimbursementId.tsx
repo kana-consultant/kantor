@@ -133,7 +133,7 @@ function ReimbursementDetailPage() {
                   <Button
                     disabled={reviewMutation.isPending}
                     onClick={() => setIsRejectDialogOpen(true)}
-                    variant="ghost"
+                    variant="dangerSoft"
                   >
                     Tolak reimbursement
                   </Button>
@@ -230,13 +230,15 @@ function AttachmentPreview({
     <div className="rounded-lg border border-border p-3">
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-sm font-medium text-text-primary" title={fileName}>{fileName}</p>
-        <button
-          className="shrink-0 rounded text-sm font-medium text-module hover:underline"
+        <Button
+          className="shrink-0"
           onClick={() => void openProtectedFile("reimbursements", reimbursementId, fileName)}
+          size="xs"
           type="button"
+          variant="outline"
         >
           Buka
-        </button>
+        </Button>
       </div>
       {isPDF ? (
         <div className="flex min-h-[220px] flex-col items-center justify-center rounded-lg bg-surface-muted px-6 text-center">

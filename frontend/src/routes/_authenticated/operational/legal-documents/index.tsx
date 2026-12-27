@@ -66,7 +66,7 @@ function LegalDocumentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Buat perjanjian kemitraan freelance, subkontrak, lingkup kerja (SOW), SLA, dan berita acara serah terima (BAST) dari template perusahaan. Generate PDF, kirim ke email pihak terkait, lalu simpan salinan yang sudah ditandatangani."
+        description="Perjanjian, SOW, SLA, dan BAST dari template perusahaan."
         title="Dokumen Legal"
       >
         {canManage ? (
@@ -177,7 +177,7 @@ function DocumentsTab({
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
           <Input
             aria-label="Cari dokumen"
-            className="h-9 pl-9"
+            className="pl-9"
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Cari judul, pihak, nomor"
             value={query}
@@ -274,7 +274,7 @@ function PartiesTab({ canManage }: { canManage: boolean }) {
             }}
             size="icon"
             type="button"
-            variant="ghost"
+            variant="dangerSoft"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -289,7 +289,7 @@ function PartiesTab({ canManage }: { canManage: boolean }) {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
           <Input
             aria-label="Cari pihak"
-            className="h-9 pl-9"
+            className="pl-9"
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Cari nama atau email"
             value={query}

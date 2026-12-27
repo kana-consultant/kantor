@@ -143,7 +143,7 @@ function EmployeesPage() {
               onClick={() => setEmployeeToDelete(employee)}
               size="sm"
               type="button"
-              variant="ghost"
+              variant="dangerSoft"
             >
               Hapus
             </Button>
@@ -156,7 +156,7 @@ function EmployeesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Karyawan otomatis terdaftar saat membuat akun. Kelola profil, departemen, dan statusnya di sini."
+        description="Terdaftar otomatis begitu membuat akun."
         title="Karyawan"
       >
         <PermissionGate permission={permissions.hrisEmployeeView}>

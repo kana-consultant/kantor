@@ -311,7 +311,7 @@ function FinancePage() {
                 onClick={() => setRecordToDelete(record)}
                 size="sm"
                 type="button"
-                variant="ghost"
+                variant="dangerSoft"
               >
                 Hapus
               </Button>
@@ -335,7 +335,7 @@ function FinancePage() {
                 onClick={() => setRecordToReject(record)}
                 size="sm"
                 type="button"
-                variant="ghost"
+                variant="dangerSoft"
               >
                 Tolak
               </Button>
@@ -365,7 +365,7 @@ function FinancePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Catat pemasukan dan pengeluaran, ajukan untuk disetujui, dan lihat tren setahun."
+        description="Pemasukan dan pengeluaran kantor."
         title="Keuangan"
       >
         <PermissionGate permission={permissions.hrisFinanceView}>
@@ -515,7 +515,7 @@ function FinancePage() {
                             >
                               Edit
                             </Button>
-                            <Button onClick={() => setCategoryToDelete(category)} size="sm" type="button" variant="ghost">
+                            <Button onClick={() => setCategoryToDelete(category)} size="sm" type="button" variant="dangerSoft">
                               Hapus
                             </Button>
                           </div>
@@ -532,7 +532,7 @@ function FinancePage() {
         <div className="space-y-6">
           <div className="stat-strip">
             <StatCard
-              helper="Pemasukan disetujui tahun ini"
+              helper={`Disetujui, ${filters.year}`}
               icon={ArrowUpCircle}
               label="Total pemasukan"
               mono
@@ -540,7 +540,7 @@ function FinancePage() {
               value={formatIDR(summaryQuery.data?.total_income ?? 0)}
             />
             <StatCard
-              helper="Pengeluaran disetujui tahun ini"
+              helper={`Disetujui, ${filters.year}`}
               icon={ArrowDownCircle}
               label="Total pengeluaran"
               mono
@@ -548,7 +548,7 @@ function FinancePage() {
               value={formatIDR(summaryQuery.data?.total_outcome ?? 0)}
             />
             <StatCard
-              helper="Selisih pemasukan dan pengeluaran bulan ini"
+              helper="Pemasukan − pengeluaran"
               icon={Scale}
               mono
               tone={(summaryQuery.data?.net_profit_this_month ?? 0) >= 0 ? "success" : "error"}
