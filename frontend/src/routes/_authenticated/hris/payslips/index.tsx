@@ -72,6 +72,9 @@ function isFailed(item: PayslipListItem) {
 /** Years before the current one the period picker offers (older slips stay reachable). */
 const PAYSLIP_YEARS_BACK = 5;
 
+/** Next month's slips are made and sent at the end of the current month. */
+const PAYSLIP_MONTHS_AHEAD = 1;
+
 function isSelectable(item: PayslipListItem) {
   return !(item.status === "none" && item.blocked);
 }
@@ -291,7 +294,13 @@ function PayslipsPage() {
         description="Buat draf, cek PDF-nya, lalu kirim ke email karyawan."
         title={<>Slip Gaji {formatPayslipPeriod(year, month)}</>}
       >
-        <MonthYearPicker current={today} onChange={setPeriod} value={{ year, month }} yearsBack={PAYSLIP_YEARS_BACK} />
+        <MonthYearPicker
+          current={today}
+          monthsAhead={PAYSLIP_MONTHS_AHEAD}
+          onChange={setPeriod}
+          value={{ year, month }}
+          yearsBack={PAYSLIP_YEARS_BACK}
+        />
       </PageHeader>
 
       {data ? (

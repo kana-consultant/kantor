@@ -102,7 +102,7 @@ function VPSDetailPage() {
           </Link>
         }
         description={[server.provider, server.region].filter(Boolean).join(" · ") || "Tanpa info provider"}
-        meta={<HealthPill status={server.last_status} />}
+        meta={<HealthPill monitored={checks.length > 0} status={server.last_status} />}
         title={server.label}
       >
         <Button variant="ghost" size="sm" onClick={() => detailQuery.refetch()}>

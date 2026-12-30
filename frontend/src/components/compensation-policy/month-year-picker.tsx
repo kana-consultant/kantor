@@ -19,25 +19,30 @@ type MonthYearPickerProps = {
   value: SalarySafetyPeriod;
   /**
    * The current period in the policy timezone (from the server). Months after
-   * it cannot be picked: a period that has not started has nothing to
-   * evaluate.
+   * it cannot be picked (a period that has not started has nothing to
+   * evaluate), unless `monthsAhead` allows them.
    */
   current: SalarySafetyPeriod;
   onChange: (period: SalarySafetyPeriod) => void;
   /** How many years before the current one can be picked (default 1). */
   yearsBack?: number;
+  /** How many months after the current one can be picked (default 0). */
+  monthsAhead?: number;
 };
 
-/** Month + year selects, limited to the current period and earlier. */
-export function MonthYearPicker({ value, current, onChange, yearsBack = 1 }: MonthYearPickerProps) {
-  const yearOptions = Array.from({ length: Math.max(0, yearsBack) + 1 }, (_, index) => current.year - index);
+/** Month + year selects, limited to the current period (plus `monthsAhead`) and earlier. */
+export function MonthYearPicker({ value, current, onChange, yearsBack = 1, monthsAhead = 0 }: MonthYearPickerProps) {
+  const latestIndex = current.year * 12 + (current.month - 1) + Math.max(0, monthsAhead);
+  const latest = { year: Math.floor(latestIndex / 12), month: (latestIndex % 12) + 1 };
+  const firstYear = current.year - Math.max(0, yearsBack);
+  const yearOptions = Array.from({ length: latest.year - firstYear + 1 }, (_, index) => latest.year - index);
   // A deep link to an older period must not show another year in the select.
-  if (value.year <= current.year && !yearOptions.includes(value.year)) {
+  if (value.year < firstYear && !yearOptions.includes(value.year)) {
     yearOptions.push(value.year);
   }
   const isFutureMonth = (candidateYear: number, candidateMonth: number) =>
-    candidateYear > current.year ||
-    (candidateYear === current.year && candidateMonth > current.month);
+    candidateYear > latest.year ||
+    (candidateYear === latest.year && candidateMonth > latest.month);
 
   return (
     <div className="flex gap-2">
@@ -64,11 +69,11 @@ export function MonthYearPicker({ value, current, onChange, yearsBack = 1 }: Mon
         className="h-10 rounded-lg border border-border-strong bg-input px-2 text-sm text-text-primary outline-none focus:border-module focus:bg-surface"
         onChange={(event) => {
           const nextYear = Number(event.target.value);
-          // Switching back to the current year may leave a future month
-          // selected; clamp it to the current month.
+          // Switching to the latest year may leave a month that is not open yet
+          // selected; clamp it to the latest open month.
           onChange({
             year: nextYear,
-            month: isFutureMonth(nextYear, value.month) ? current.month : value.month,
+            month: isFutureMonth(nextYear, value.month) ? latest.month : value.month,
           });
         }}
         value={value.year}

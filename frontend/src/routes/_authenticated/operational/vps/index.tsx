@@ -203,7 +203,7 @@ function VPSCard({
             {[server.provider, server.region].filter(Boolean).join(" · ") || "—"}
           </div>
         </div>
-        <HealthPill status={server.last_status} />
+        <HealthPill monitored={server.checks_count > 0} status={server.last_status} />
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-xs">

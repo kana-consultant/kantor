@@ -41,11 +41,12 @@ export const HEALTH_LABELS: Record<VPSHealthStatus, string> = {
   unknown: "Belum diketahui",
 };
 
-export function HealthPill({ status }: { status: VPSHealthStatus }) {
+/** `monitored` is false for a VPS without a health check: it has no status to wait for. */
+export function HealthPill({ status, monitored = true }: { status: VPSHealthStatus; monitored?: boolean }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium", HEALTH_TONES[status])}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {HEALTH_LABELS[status]}
+      {monitored ? HEALTH_LABELS[status] : "Belum dipantau"}
     </span>
   );
 }
