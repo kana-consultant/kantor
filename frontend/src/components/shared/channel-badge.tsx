@@ -27,21 +27,22 @@ export function ChannelBadge({ channel, kind = "channel", className }: ChannelBa
   );
 }
 
-/** Where a lead came from, in the colour of that channel. */
-export function LeadSourceBadge({ className, source }: { source: LeadSourceChannel; className?: string }) {
+/** Where a lead came from, in the colour of that channel. `wrap` lets a long
+ *  name take two lines when a table column is short of room. */
+export function LeadSourceBadge({ className, source, wrap = false }: { source: LeadSourceChannel; className?: string; wrap?: boolean }) {
   const meta = leadSourceMeta(source);
   const Icon = meta.icon;
 
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white",
+        "inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white",
         meta.dotClassName,
         className,
       )}
     >
       <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate">{meta.label}</span>
+      <span className={wrap ? undefined : "truncate"}>{meta.label}</span>
     </span>
   );
 }

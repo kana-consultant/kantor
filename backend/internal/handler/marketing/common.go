@@ -17,7 +17,7 @@ import (
 // newValidator returns the validator of the marketing handlers. It is a
 // fresh instance (httputil.NewValidator), so the two marketing-only settings
 // below do not reach any other module:
-//   - the channel/platform/stage tags backed by the shared lists in the dto
+//   - the channel/platform/stage/source tags backed by the shared lists in the dto
 //     package, and
 //   - validation details keyed by the JSON field name (end_date,
 //     pic_employee_id) instead of the Go field name, so a client can attach

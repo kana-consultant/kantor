@@ -37,7 +37,7 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { useRBAC } from "@/hooks/use-rbac";
 import { formatIDR } from "@/lib/currency";
-import { leadSourceOptions, leadStatusOptions } from "@/lib/marketing";
+import { leadSourceOptions, leadSources, leadStatusOptions } from "@/lib/marketing";
 import { permissions } from "@/lib/permissions";
 import { ensureModuleAccess, ensurePermission } from "@/lib/rbac";
 import { formatDate, formatDateInputValue, formatDateTime } from "@/lib/date";
@@ -67,7 +67,7 @@ const leadSchema = z
     name: z.string().trim().min(2, "Nama minimal 2 karakter").max(180),
     phone: z.string().trim(),
     email: z.string().trim().email("Format email tidak valid").or(z.literal("")),
-    source_channel: z.enum(["whatsapp", "email", "instagram", "facebook", "website", "referral", "cold_reach", "other"]),
+    source_channel: z.enum(leadSources),
     pipeline_status: z.enum(["new", "contacted", "follow_up", "initial_meeting", "proposal", "qualified", "negotiation", "won", "lost"]),
     campaign_id: z.string(),
     assigned_to: z.string(),
@@ -360,7 +360,7 @@ function MarketingLeadsPage() {
       accessor: "source_channel",
       sortable: true,
       cell: (lead) => {
-        return <LeadSourceBadge source={lead.source_channel} />;
+        return <LeadSourceBadge source={lead.source_channel} wrap />;
       },
     },
     {

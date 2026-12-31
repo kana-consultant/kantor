@@ -1,4 +1,4 @@
-import type { adsMetricPlatforms, campaignChannels, campaignStatuses } from "@/lib/marketing";
+import type { adsMetricPlatforms, campaignChannels, campaignStatuses, leadSources } from "@/lib/marketing";
 
 // The value lists live in lib/marketing.ts (one `as const` array each) so the
 // types, zod schemas and option lists can never drift apart.
@@ -185,15 +185,7 @@ export interface AdsMetricsSummary {
   items: AdsMetricsSummaryRow[];
 }
 
-export type LeadSourceChannel =
-  | "whatsapp"
-  | "email"
-  | "instagram"
-  | "facebook"
-  | "website"
-  | "referral"
-  | "cold_reach"
-  | "other";
+export type LeadSourceChannel = (typeof leadSources)[number];
 
 export type LeadPipelineStatus =
   | "new"

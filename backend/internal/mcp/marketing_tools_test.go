@@ -55,6 +55,9 @@ func TestMarketingToolsExposeAllowedValues(t *testing.T) {
 	if got := enumOf("get_marketing_ads_metrics", "platform"); !reflect.DeepEqual(got, marketingdto.AdsMetricPlatforms) {
 		t.Errorf("ads platform enum = %v, want %v", got, marketingdto.AdsMetricPlatforms)
 	}
+	if got := enumOf("get_marketing_leads", "source_channel"); !reflect.DeepEqual(got, marketingdto.LeadSources) {
+		t.Errorf("lead source enum = %v, want %v", got, marketingdto.LeadSources)
+	}
 	if got := enumOf("get_marketing_ads_metrics_summary", "group_by"); !reflect.DeepEqual(got, []string{"campaign", "platform", "month"}) {
 		t.Errorf("group_by enum = %v", got)
 	}
@@ -64,6 +67,8 @@ func TestMarketingToolsExposeAllowedValues(t *testing.T) {
 		"put_marketing_campaigns_campaignid":        {`"meta_ads"`, "FULL replacement"},
 		"post_marketing_ads_metrics":                {`"meta_ads"`, "campaign_id"},
 		"put_marketing_ads_metrics_metricid":        {`"meta_ads"`},
+		"post_marketing_leads":                      {`"linkedin"`, `"tender"`, "phone or email"},
+		"put_marketing_leads_leadid":                {`"linkedin"`, "FULL replacement"},
 		"get_marketing_campaigns_pic_options":       {"person in charge"},
 		"patch_marketing_campaigns_campaignid_move": {"custom column", "column_id"},
 		"get_marketing_columns":                     {"stage"},
