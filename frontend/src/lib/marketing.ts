@@ -1,11 +1,20 @@
 import {
+  AtSign,
+  BriefcaseBusiness,
+  Clapperboard,
   Facebook,
+  Gavel,
   Globe,
+  Handshake,
+  History,
   Instagram,
+  Linkedin,
   Mail,
   Megaphone,
   MessageCircle,
+  MessagesSquare,
   PhoneOutgoing,
+  Presentation,
   Search,
   Users,
   Youtube,
@@ -24,8 +33,8 @@ import type {
   LeadSourceChannel,
 } from "@/types/marketing";
 
-// Single source of truth for the campaign channels, ads platforms and campaign
-// stages. Types (types/marketing.ts), zod schemas and option lists derive from
+// Single source of truth for the campaign channels, ads platforms, campaign
+// stages and lead sources. Types (types/marketing.ts), zod schemas and option lists derive from
 // these arrays; the backend keeps the same lists in dto/marketing/options.go.
 export const campaignChannels = [
   "meta_ads",
@@ -55,6 +64,28 @@ export const campaignStatuses = [
   "live",
   "completed",
   "archived",
+] as const;
+
+// In the order the form and the filter show them.
+export const leadSources = [
+  "whatsapp",
+  "email",
+  "instagram",
+  "facebook",
+  "website",
+  "referral",
+  "cold_reach",
+  "linkedin",
+  "threads",
+  "tiktok_youtube",
+  "paid_ads",
+  "event_webinar",
+  "community",
+  "partner",
+  "existing_client",
+  "job_portal",
+  "tender",
+  "other",
 ] as const;
 
 // Default stage names; the board shows the tenant's own column names, these
@@ -228,16 +259,32 @@ function humanizeValue(value: string) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "-";
 }
 
-export const leadSourceOptions: Array<{ value: LeadSourceChannel; label: string }> = [
-  { value: "whatsapp", label: "WhatsApp" },
-  { value: "email", label: "Email" },
-  { value: "instagram", label: "Instagram" },
-  { value: "facebook", label: "Facebook" },
-  { value: "website", label: "Website" },
-  { value: "referral", label: "Referral" },
-  { value: "cold_reach", label: "Cold Reach" },
-  { value: "other", label: "Lainnya" },
-];
+// The colours carry white text in LeadSourceBadge.
+const leadSourceMetaMap: Record<LeadSourceChannel, PlatformMeta> = {
+  whatsapp: { label: "WhatsApp", icon: MessageCircle, dotClassName: "bg-platform-whatsapp" },
+  email: { label: "Email", icon: Mail, dotClassName: "bg-platform-email" },
+  instagram: { label: "Instagram", icon: Instagram, dotClassName: "bg-platform-instagram" },
+  facebook: { label: "Facebook", icon: Facebook, dotClassName: "bg-platform-facebook" },
+  website: { label: "Website", icon: Globe, dotClassName: "bg-platform-website" },
+  referral: { label: "Referral", icon: Users, dotClassName: "bg-platform-referral" },
+  cold_reach: { label: "Cold Reach", icon: PhoneOutgoing, dotClassName: "bg-platform-cold-reach" },
+  linkedin: { label: "LinkedIn", icon: Linkedin, dotClassName: "bg-platform-linkedin" },
+  threads: { label: "Threads", icon: AtSign, dotClassName: "bg-platform-threads" },
+  tiktok_youtube: { label: "TikTok / YouTube", icon: Clapperboard, dotClassName: "bg-platform-tiktok-youtube" },
+  paid_ads: { label: "Iklan Berbayar", icon: Megaphone, dotClassName: "bg-platform-paid-ads" },
+  event_webinar: { label: "Event / Webinar", icon: Presentation, dotClassName: "bg-platform-event-webinar" },
+  community: { label: "Komunitas", icon: MessagesSquare, dotClassName: "bg-platform-community" },
+  partner: { label: "Partner", icon: Handshake, dotClassName: "bg-platform-partner" },
+  existing_client: { label: "Klien Lama", icon: History, dotClassName: "bg-platform-existing-client" },
+  job_portal: { label: "Portal Loker", icon: BriefcaseBusiness, dotClassName: "bg-platform-job-portal" },
+  tender: { label: "Tender / Pengadaan", icon: Gavel, dotClassName: "bg-platform-tender" },
+  other: { label: "Lainnya", icon: Globe, dotClassName: "bg-platform-other" },
+};
+
+export const leadSourceOptions: Array<{ value: LeadSourceChannel; label: string }> = leadSources.map((source) => ({
+  value: source,
+  label: leadSourceMetaMap[source].label,
+}));
 
 export const leadStatusOptions: Array<{ value: LeadPipelineStatus; label: string }> = [
   { value: "new", label: "Baru" },
@@ -402,57 +449,8 @@ export function splitTextLinks(text: string): Array<{ type: "text" | "link"; val
   return parts;
 }
 
-export function leadSourceMeta(source: LeadSourceChannel) {
-  switch (source) {
-    case "whatsapp":
-      return {
-        label: "WhatsApp",
-        icon: MessageCircle,
-        dotClassName: "bg-platform-whatsapp",
-      };
-    case "email":
-      return {
-        label: "Email",
-        icon: Mail,
-        dotClassName: "bg-platform-email",
-      };
-    case "instagram":
-      return {
-        label: "Instagram",
-        icon: Instagram,
-        dotClassName: "bg-platform-instagram",
-      };
-    case "facebook":
-      return {
-        label: "Facebook",
-        icon: Facebook,
-        dotClassName: "bg-platform-facebook",
-      };
-    case "website":
-      return {
-        label: "Website",
-        icon: Globe,
-        dotClassName: "bg-platform-website",
-      };
-    case "referral":
-      return {
-        label: "Referral",
-        icon: Users,
-        dotClassName: "bg-platform-referral",
-      };
-    case "cold_reach":
-      return {
-        label: "Cold Reach",
-        icon: PhoneOutgoing,
-        dotClassName: "bg-platform-cold-reach",
-      };
-    default:
-      return {
-        label: "Lainnya",
-        icon: Globe,
-        dotClassName: "bg-platform-other",
-      };
-  }
+export function leadSourceMeta(source: LeadSourceChannel): PlatformMeta {
+  return leadSourceMetaMap[source] ?? leadSourceMetaMap.other;
 }
 
 export function formatLeadStatus(status: LeadPipelineStatus) {

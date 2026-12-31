@@ -15,6 +15,10 @@ var (
 		", pic_employee_id?: employee uuid from the pic-options tool (null = no PIC), description?: string (max 5000), brief_text?: string (max 20000), budget_currency?: string (default IDR)}"
 	adsMetricBodyHint = "{campaign_id: campaign uuid, platform: " + quotedChoice(marketingdto.AdsMetricPlatforms) +
 		", period_start: \"YYYY-MM-DD\", period_end: \"YYYY-MM-DD\", amount_spent: integer rupiah >= 0, impressions: integer >= 0, clicks: integer >= 0, conversions: integer >= 0, revenue: integer rupiah >= 0, notes?: string}"
+	leadBodyHint = "{name: string (2-180), phone?: string, email?: string (phone or email is required), source_channel: " + quotedChoice(marketingdto.LeadSources) +
+		" (tiktok_youtube = TikTok / YouTube, paid_ads = Iklan Berbayar, existing_client = Klien Lama, job_portal = Portal Loker, tender = Tender / Pengadaan)" +
+		", pipeline_status: \"new\" | \"contacted\" | \"follow_up\" | \"initial_meeting\" | \"proposal\" | \"qualified\" | \"negotiation\" | \"won\" | \"lost\"" +
+		", campaign_id?: uuid, assigned_to?: employee uuid, company_name?: string, estimated_value?: integer rupiah >= 0, notes?: string}"
 	projectRevisionBodyHint = "{title: string (2-200), requested_on: \"YYYY-MM-DD\" (the day the client asked), status: \"new\" | \"in_progress\" | \"done\" | \"rejected\", description?: string, requested_by?: string (who at the client), extra_fee?: integer rupiah >= 0 (agreed extra cost)}"
 	clientInvoiceBodyHint   = "{party_id: client uuid from the options tool, title: string, currency: \"IDR\" | \"USD\" | \"SGD\", items: [{description: string, quantity: integer >= 1, unit_price: integer >= 0 in whole units of the currency, milestone?: string from the sow-prefill tool}] (max 50), tax_rate_bp: integer (1100 = 11%, 0 = no tax; ask the human), sow_document_id?: uuid, project_id?: uuid, issue_date?: \"YYYY-MM-DD\", due_date?: \"YYYY-MM-DD\" (default 14 days after the issue date), payment_bank?: string, payment_account_number?: string, payment_account_name?: string (all three are needed to issue), notes?: string}"
 )
@@ -398,13 +402,21 @@ var endpointAnnotations = map[string]EndpointMeta{
 		Query: []QueryParam{
 			qb("needs_follow_up", "true lists only the open leads that need a follow-up."),
 			qs("pipeline_status", "Pipeline stage filter, in board order: new, contacted, follow_up, initial_meeting, proposal, qualified, negotiation, won or lost."),
-			qs("source_channel", "Acquisition channel filter: whatsapp, email, instagram, facebook, website, referral, cold_reach or other."),
+			qe("source_channel", "Where the lead came from.", marketingdto.LeadSources...),
 			qs("campaign_id", "Filter by campaign (UUID)."),
 			qs("assigned_to", "Filter by assignee."),
 			qs("search", "Free-text search."),
 			qs("date_from", "On/after this date (YYYY-MM-DD)."),
 			qs("date_to", "On/before this date (YYYY-MM-DD)."),
 		},
+	},
+	"POST /api/v1/marketing/leads": {
+		Description: "Record a lead by hand",
+		Body:        leadBodyHint,
+	},
+	"PUT /api/v1/marketing/leads/{leadID}": {
+		Description: "Update a lead. FULL replacement: read the lead first and send every field again",
+		Body:        leadBodyHint,
 	},
 
 	// ---- Operational ----
